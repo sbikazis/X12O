@@ -112,19 +112,35 @@ class MatchTransition {
     required this.revision,
     required this.game,
     this.arena,
-    required this.command,
+    this.command,
   });
 
   final MatchMode mode;
   final int revision;
   final GameState game;
   final ArenaState? arena;
-  final MatchCommand command;
+  final MatchCommand? command;
 }
 
 /// The same deterministic rules entry point can be used by local replay and
 /// by a future trusted online match host.
 abstract final class MatchReducer {
+  static bool _sameGame(GameState a, GameState b) {
+    if (a.turn != b.turn ||
+        a.xScore != b.xScore ||
+        a.oScore != b.oScore ||
+        a.moves != b.moves ||
+        a.finished != b.finished ||
+        a.lastMove != b.lastMove ||
+        a.board.length != b.board.length) {
+      return false;
+    }
+    for (var i = 0; i < a.board.length; i++) {
+      if (a.board[i] != b.board[i]) return false;
+    }
+    return true;
+  }
+
   static MatchTransition apply({
     required MatchMode mode,
     required int revision,
@@ -150,7 +166,7 @@ abstract final class MatchReducer {
           if (arena != null) throw StateError('Classic match cannot contain Arena state.');
           nextGame = GameEngine.play(game, cell);
         } else {
-          if (arena == null || !identical(arena.game, game)) {
+          if (arena == null || !_sameGame(arena.game, game)) {
             throw StateError('Arena state is required and must match the game state.');
           }
           nextArena = ArenaEngine.play(arena, cell);
@@ -187,11 +203,7 @@ abstract final class MatchReducer {
     var game = GameState();
     ArenaState? arena = mode == MatchMode.arena ? ArenaState(game: game) : null;
     var revision = 0;
-    var lastCommand = MatchCommand.place(
-      sequence: 0,
-      actor: Mark.x,
-      cell: 0,
-    );
+    MatchCommand? lastCommand;
     for (final command in commands) {
       final transition = apply(
         mode: mode,
