@@ -17,7 +17,8 @@ A premium hybrid strategy game built around a 12×12 XO battlefield.
 ## Player progress
 - Completed Classic, AI and Arena matches are saved locally on the device.
 - The profile shows match totals, X-side wins/losses/draws, win rate, points and recent results.
-- The local history keeps the latest 50 completed matches. It is not synced to a server or other devices.
+- The local history keeps the latest 50 completed matches, including versioned move/ability command logs for deterministic replay. It is not synced to a server or other devices.
+- Classic, AI and Arena gameplay now pass through one deterministic match reducer that validates turn ownership and command sequence numbers. This is the foundation for a future server-authoritative multiplayer host; online play is not active yet.
 - Daily missions grant a one-time 50 XP reward, track consecutive completion streaks and preserve the personal best streak locally.
 - Seven-day and 30-day streak milestones unlock profile achievements.
 
