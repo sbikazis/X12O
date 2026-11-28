@@ -108,10 +108,10 @@ jobs:
           guestSocket.send(JSON.stringify({type: 'place', seq: 0, cell: 66}));
           assert.match((await rejectedMove).message, /STALE_COMMAND/);
 
-          const guestUpdate = nextMessage(guestSocket);
+          const guestUpdateTwo = nextMessage(guestSocket);
           const hostSecondUpdate = nextMessage(hostSocket);
           guestSocket.send(JSON.stringify({type: 'place', seq: 1, cell: 66}));
-          const [guestMoveTwo, hostMoveTwo] = await Promise.all([guestUpdate, hostSecondUpdate]);
+          const [guestMoveTwo, hostMoveTwo] = await Promise.all([guestUpdateTwo, hostSecondUpdate]);
           assert.equal(guestMoveTwo.state.revision, 2);
           assert.equal(hostMoveTwo.state.board[66], 'o');
           assert.equal(hostMoveTwo.state.turn, 'x');
