@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../app.dart';
 import '../game/arena_abilities.dart';
+import '../game/arena_engine.dart';
 import '../game/game_state.dart';
 import '../game/game_engine.dart';
 import '../game/match_repository.dart';
