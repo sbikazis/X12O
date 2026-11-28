@@ -78,5 +78,44 @@ jobs:
             body: JSON.stringify({name: 'Third'}),
           });
           assert.equal(thirdJoin.status, 409);
-          console.log('Room creation, joining, state persistence and full-room rejection passed.');
+
+          const { default: WebSocket } = await import('ws');
+          const socketUrl = base.replace('http:', 'ws:') + '/v1/rooms/' + created.roomCode + '/connect';
+          const openSocket = (token) => new Promise((resolve, reject) => {
+            const socket = new WebSocket(socketUrl, {headers: {Authorization: 'Bearer ' + token}});
+            socket.once('open', () => resolve(socket));
+            socket.once('error', reject);
+          });
+          const nextMessage = (socket) => new Promise((resolve, reject) => {
+            socket.once('message', (data) => resolve(JSON.parse(data.toString())));
+            socket.once('error', reject);
+          });
+
+          const hostSocket = await openSocket(created.token);
+          assert.equal((await nextMessage(hostSocket)).state.status, 'playing');
+          const guestSocket = await openSocket(joined.token);
+          assert.equal((await nextMessage(guestSocket)).state.status, 'playing');
+
+          const hostUpdate = nextMessage(hostSocket);
+          const guestUpdate = nextMessage(guestSocket);
+          hostSocket.send(JSON.stringify({type: 'place', seq: 0, cell: 65}));
+          const [hostMove, guestMove] = await Promise.all([hostUpdate, guestUpdate]);
+          assert.equal(hostMove.state.revision, 1);
+          assert.equal(guestMove.state.board[65], 'x');
+          assert.equal(guestMove.state.turn, 'o');
+
+          const rejectedMove = nextMessage(guestSocket);
+          guestSocket.send(JSON.stringify({type: 'place', seq: 0, cell: 66}));
+          assert.match((await rejectedMove).message, /STALE_COMMAND/);
+
+          const guestUpdate = nextMessage(guestSocket);
+          const hostSecondUpdate = nextMessage(hostSocket);
+          guestSocket.send(JSON.stringify({type: 'place', seq: 1, cell: 66}));
+          const [guestMoveTwo, hostMoveTwo] = await Promise.all([guestUpdate, hostSecondUpdate]);
+          assert.equal(guestMoveTwo.state.revision, 2);
+          assert.equal(hostMoveTwo.state.board[66], 'o');
+          assert.equal(hostMoveTwo.state.turn, 'x');
+          hostSocket.close();
+          guestSocket.close();
+          console.log('Room lifecycle, WebSocket authentication, move broadcast and stale-command rejection passed.');
           NODE
