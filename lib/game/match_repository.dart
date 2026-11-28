@@ -1,21 +1,24 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'game_state.dart';
+import 'match_protocol.dart';
 
 class MatchRecord {
-  const MatchRecord({required this.mode, required this.xScore, required this.oScore, required this.moves, required this.playedAt});
+  const MatchRecord({required this.mode, required this.xScore, required this.oScore, required this.moves, required this.playedAt,this.replay=const []});
   final String mode;
   final int xScore, oScore, moves;
   final DateTime playedAt;
+  final List<MatchCommand> replay;
   Mark? get winner => xScore == oScore ? null : xScore > oScore ? Mark.x : Mark.o;
   int get xpEarned => (winner == Mark.x ? 60 : winner == null ? 35 : 20) + xScore.clamp(0, 20).toInt() * 2;
-  Map<String,Object> toJson()=>{'mode':mode,'x':xScore,'o':oScore,'moves':moves,'at':playedAt.toIso8601String()};
+  Map<String,Object> toJson()=>{'mode':mode,'x':xScore,'o':oScore,'moves':moves,'at':playedAt.toIso8601String(),'replay':replay.map((command)=>command.toJson()).toList()};
   factory MatchRecord.fromJson(Map<String,dynamic> json)=>MatchRecord(
     mode:json['mode'] as String? ?? 'Classic',
     xScore:(json['x'] as num?)?.toInt() ?? 0,
     oScore:(json['o'] as num?)?.toInt() ?? 0,
     moves:(json['moves'] as num?)?.toInt() ?? 0,
     playedAt:DateTime.tryParse(json['at'] as String? ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0),
+    replay:_decodeReplay(json['replay']),
   );
 }
 
@@ -72,10 +75,20 @@ abstract final class MatchRepository {
     return {'matches':count,'wins':wins,'losses':losses,'draws':draws,'points':points,'best':best,'xp':xp};
   }
 
-  static Future<void> record({required String mode,required int xScore,required int oScore,required int moves,DateTime? playedAt}) async {
+  static List<MatchCommand> _decodeReplay(Object? raw) {
+    if (raw is! List) return const [];
+    try {
+      return List.unmodifiable(raw.map((entry) =>
+        MatchCommand.fromJson(Map<String,dynamic>.from(entry as Map))));
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static Future<void> record({required String mode,required int xScore,required int oScore,required int moves,DateTime? playedAt,List<MatchCommand> replay=const []}) async {
     final prefs=await SharedPreferences.getInstance();
     final current=await history();
-    final record=MatchRecord(mode:mode,xScore:xScore,oScore:oScore,moves:moves,playedAt:playedAt??DateTime.now());
+    final record=MatchRecord(mode:mode,xScore:xScore,oScore:oScore,moves:moves,playedAt:playedAt??DateTime.now(),replay:List.unmodifiable(replay));
     final totals=_readCareer(prefs.getString(_careerKey))??_summarize(current);
     totals['matches']=(totals['matches']??0)+1;
     if(record.winner==Mark.x) { totals['wins']=(totals['wins']??0)+1; }
