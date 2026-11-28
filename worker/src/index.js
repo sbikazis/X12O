@@ -1,0 +1,282 @@
+import { DurableObject } from "cloudflare:workers";
+import { applyMove, BOARD_CELLS } from "./rules.js";
+
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const ROOM_LIFETIME_MS = 24 * 60 * 60 * 1000;
+const MAX_NAME_LENGTH = 18;
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  "Access-Control-Max-Age": "86400",
+};
+
+function json(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", ...corsHeaders },
+  });
+}
+
+function cleanName(value) {
+  if (typeof value !== "string") return "Player";
+  const name = value.replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, MAX_NAME_LENGTH);
+  return name || "Player";
+}
+
+function randomString(length, alphabet) {
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("");
+}
+
+function randomToken() {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function publicState(state) {
+  return {
+    roomCode: state.code,
+    status: state.status,
+    players: { x: state.players.x?.name ?? null, o: state.players.o?.name ?? null },
+    board: state.board,
+    turn: state.turn,
+    xScore: state.xScore,
+    oScore: state.oScore,
+    moves: state.moves,
+    revision: state.revision,
+    lastMove: state.lastMove,
+    winner: state.status === "finished"
+      ? state.xScore === state.oScore ? "draw" : state.xScore > state.oScore ? "x" : "o"
+      : null,
+    expiresAt: state.expiresAt,
+  };
+}
+
+function validCode(code) {
+  return /^[A-HJ-NP-Z2-9]{8}$/.test(code);
+}
+
+export class MatchRoom extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    ctx.blockConcurrencyWhile(async () => {
+      this.ctx.storage.sql.exec(
+        "CREATE TABLE IF NOT EXISTS room_state (id INTEGER PRIMARY KEY CHECK (id = 1), data TEXT NOT NULL)"
+      );
+    });
+  }
+
+  loadState() {
+    const rows = this.ctx.storage.sql.exec("SELECT data FROM room_state WHERE id = 1").toArray();
+    if (!rows.length) return null;
+    try { return JSON.parse(rows[0].data); } catch { return null; }
+  }
+
+  saveState(state) {
+    this.ctx.storage.sql.exec(
+      "INSERT INTO room_state (id, data) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data",
+      JSON.stringify(state)
+    );
+  }
+
+  async createRoom({ code, hostToken, hostName, now }) {
+    if (this.loadState()) throw new Error("ROOM_CODE_TAKEN");
+    const state = {
+      version: 1,
+      code,
+      createdAt: now,
+      expiresAt: now + ROOM_LIFETIME_MS,
+      status: "waiting",
+      players: { x: { name: cleanName(hostName) }, o: null },
+      tokens: { x: hostToken, o: null },
+      board: Array(BOARD_CELLS).fill(null),
+      turn: "x",
+      xScore: 0,
+      oScore: 0,
+      moves: 0,
+      revision: 0,
+      lastMove: null,
+    };
+    this.saveState(state);
+    await this.ctx.storage.setAlarm(state.expiresAt);
+    return publicState(state);
+  }
+
+  async joinRoom({ guestToken, guestName }) {
+    const state = this.loadState();
+    if (!state || Date.now() >= state.expiresAt) throw new Error("ROOM_NOT_FOUND");
+    if (state.status !== "waiting" || state.players.o) throw new Error("ROOM_FULL");
+    state.players.o = { name: cleanName(guestName) };
+    state.tokens.o = guestToken;
+    state.status = "playing";
+    this.saveState(state);
+    this.broadcast({ type: "state", state: publicState(state) });
+    return publicState(state);
+  }
+
+  async getRoomState() {
+    const state = this.loadState();
+    if (!state || Date.now() >= state.expiresAt) return null;
+    return publicState(state);
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (url.pathname !== "/connect") return new Response("Not found", { status: 404 });
+    if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+      return new Response("WebSocket upgrade required", { status: 426 });
+    }
+
+    const state = this.loadState();
+    if (!state || Date.now() >= state.expiresAt) {
+      return new Response("Room not found or expired", { status: 404 });
+    }
+    const authorization = request.headers.get("Authorization") ?? "";
+    const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    const seat = token && token === state.tokens.x ? "x"
+      : token && token === state.tokens.o ? "o" : null;
+    if (!seat) return new Response("Invalid room credential", { status: 401 });
+
+    const pair = new WebSocketPair();
+    const client = pair[0];
+    const server = pair[1];
+    server.serializeAttachment({ seat });
+    this.ctx.acceptWebSocket(server);
+    server.send(JSON.stringify({ type: "state", state: publicState(state), seat }));
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  webSocketMessage(socket, message) {
+    const attachment = socket.deserializeAttachment();
+    const seat = attachment?.seat;
+    try {
+      if (!seat || typeof message !== "string" || message.length > 1024) {
+        throw new Error("INVALID_MESSAGE");
+      }
+      const command = JSON.parse(message);
+      if (command.type !== "place" || !Number.isInteger(command.seq) ||
+          !Number.isInteger(command.cell)) throw new Error("INVALID_COMMAND");
+
+      const state = this.loadState();
+      if (!state || Date.now() >= state.expiresAt) throw new Error("ROOM_EXPIRED");
+      if (command.seq !== state.revision) throw new Error("STALE_COMMAND");
+      const next = applyMove(state, seat, command.cell);
+      this.saveState(next);
+      this.broadcast({ type: "state", state: publicState(next) });
+    } catch (error) {
+      socket.send(JSON.stringify({
+        type: "error",
+        message: error instanceof Error ? error.message : "INVALID_COMMAND",
+      }));
+    }
+  }
+
+  webSocketClose(socket, code, reason) {
+    // Reconnection is allowed; a disconnect does not forfeit a seat.
+    if (code >= 1000 && code < 5000 && ![1004, 1005, 1006, 1015].includes(code)) {
+      try { socket.close(code, reason); } catch { /* already closed */ }
+    }
+  }
+
+  broadcast(message) {
+    const encoded = JSON.stringify(message);
+    for (const socket of this.ctx.getWebSockets()) {
+      if (socket.readyState === WebSocket.OPEN) {
+        try { socket.send(encoded); } catch { /* disconnected peer */ }
+      }
+    }
+  }
+
+  async alarm() {
+    this.ctx.storage.sql.exec("DELETE FROM room_state WHERE id = 1");
+    for (const socket of this.ctx.getWebSockets()) {
+      try { socket.close(4000, "Room expired"); } catch { /* already closed */ }
+    }
+  }
+}
+
+export default {
+  async fetch(request, env) {
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/$/, "") || "/";
+
+    if (path === "/v1/health" && request.method === "GET") {
+      return json({ service: "X12O Match", status: "ok", protocol: 1 });
+    }
+
+    if (path === "/v1/rooms" && request.method === "POST") {
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
+      const hostName = cleanName(body?.name);
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const code = randomString(8, CODE_ALPHABET);
+        const hostToken = randomToken();
+        const stub = env.MATCH_ROOMS.getByName(code);
+        try {
+          const state = await stub.createRoom({ code, hostToken, hostName, now: Date.now() });
+          return json({
+            roomCode: code,
+            seat: "x",
+            token: hostToken,
+            state,
+            inviteUrl: new URL("/invite/" + code, url.origin).toString(),
+          }, 201);
+        } catch (error) {
+          if (!(error instanceof Error) || error.message !== "ROOM_CODE_TAKEN") throw error;
+        }
+      }
+      return json({ error: "ROOM_CREATION_FAILED" }, 503);
+    }
+
+    const joinMatch = path.match(/^\/v1\/rooms\/([A-HJ-NP-Z2-9]{8})\/join$/);
+    if (joinMatch && request.method === "POST") {
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
+      const code = joinMatch[1];
+      const guestToken = randomToken();
+      try {
+        const stub = env.MATCH_ROOMS.getByName(code);
+        const state = await stub.joinRoom({ guestToken, guestName: cleanName(body?.name) });
+        return json({ roomCode: code, seat: "o", token: guestToken, state }, 200);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "ROOM_JOIN_FAILED";
+        const status = message === "ROOM_FULL" ? 409 : message === "ROOM_NOT_FOUND" ? 404 : 400;
+        return json({ error: message }, status);
+      }
+    }
+
+    const roomMatch = path.match(/^\/v1\/rooms\/([A-HJ-NP-Z2-9]{8})$/);
+    if (roomMatch && request.method === "GET") {
+      const state = await env.MATCH_ROOMS.getByName(roomMatch[1]).getRoomState();
+      return state ? json({ state }) : json({ error: "ROOM_NOT_FOUND" }, 404);
+    }
+
+    const connectMatch = path.match(/^\/v1\/rooms\/([A-HJ-NP-Z2-9]{8})\/connect$/);
+    if (connectMatch && request.method === "GET") {
+      if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+        return json({ error: "WEBSOCKET_REQUIRED" }, 426);
+      }
+      const internalUrl = new URL(request.url);
+      internalUrl.pathname = "/connect";
+      return env.MATCH_ROOMS.getByName(connectMatch[1]).fetch(
+        new Request(internalUrl, request)
+      );
+    }
+
+    const inviteMatch = path.match(/^\/invite\/([A-HJ-NP-Z2-9]{8})$/);
+    if (inviteMatch && request.method === "GET") {
+      const state = await env.MATCH_ROOMS.getByName(inviteMatch[1]).getRoomState();
+      if (!state) return new Response("This X12O room has expired.", { status: 404 });
+      const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Join X12O room</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#080d19;color:#fff;font:16px system-ui}.card{max-width:420px;margin:24px;padding:32px;border:1px solid #26334a;border-radius:24px;background:#111a2b;text-align:center}h1{letter-spacing:4px}strong{display:block;color:#55e6e0;font-size:38px;letter-spacing:8px;margin:22px 0}p{color:#8e9ab0;line-height:1.6}</style><main class="card"><h1>X12O</h1><p>${state.players.x ?? "A player"} invited you to a private 12×12 match.</p><strong>${state.roomCode}</strong><p>Open X12O, choose <b>Online Rooms</b>, and enter this code to join.</p></main></html>`;
+      return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+    }
+
+    return json({ error: "NOT_FOUND" }, 404);
+  },
+};
