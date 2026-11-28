@@ -35,7 +35,7 @@ test("scores overlapping windows in a run of four", () => {
 
 test("scores both diagonal directions and independent crossings", () => {
   const board = Array(BOARD_CELLS).fill(null);
-  for (const cell of [39, 51, 63, 75, 87]) board[cell] = "x";
+  for (const cell of [61, 62, 63, 39, 51, 37, 50, 41, 52]) board[cell] = "x";
   assert.equal(pointsForMove(board, 63, "x"), 4);
 });
 
