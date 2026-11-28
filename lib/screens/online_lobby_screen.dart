@@ -1,0 +1,195 @@
+import 'package:flutter/material.dart';
+
+import '../app.dart';
+import '../online/online_match_client.dart';
+import 'online_match_screen.dart';
+
+class OnlineLobbyScreen extends StatefulWidget {
+  const OnlineLobbyScreen({super.key});
+
+  @override
+  State<OnlineLobbyScreen> createState() => _OnlineLobbyScreenState();
+}
+
+class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> {
+  final _nameController = TextEditingController(text: 'Player');
+  final _codeController = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _openRoom({required bool create}) async {
+    if (_busy) return;
+    setState(() { _busy = true; _error = null; });
+    try {
+      final name = _nameController.text.trim().isEmpty
+          ? 'Player'
+          : _nameController.text.trim();
+      final session = create
+          ? await OnlineMatchClient.createRoom(name)
+          : await OnlineMatchClient.joinRoom(_codeController.text, name);
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => OnlineMatchScreen(session: session),
+      ));
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString().replaceFirst('Bad state: ', ''));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _codeController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('ONLINE ROOMS', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: 2)),
+    ),
+    body: SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(22, 14, 22, 30),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 58,
+              height: 58,
+              decoration: BoxDecoration(
+                color: Palette.cyan.withValues(alpha: .12),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: Palette.cyan.withValues(alpha: .3)),
+              ),
+              child: const Icon(Icons.public_rounded, color: Palette.cyan, size: 29),
+            ),
+            const SizedBox(height: 22),
+            Text('Bring your rival.', style: Theme.of(context).textTheme.headlineLarge),
+            const SizedBox(height: 9),
+            const Text(
+              'Create a private room, share its invite code, and battle on the same 12×12 board from two devices.',
+              style: TextStyle(color: Palette.muted, height: 1.55),
+            ),
+            const SizedBox(height: 27),
+            const Text('YOUR PLAYER NAME', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.3)),
+            const SizedBox(height: 9),
+            TextField(
+              controller: _nameController,
+              maxLength: 18,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                counterText: '',
+                hintText: 'Enter a name',
+                filled: true,
+                fillColor: Palette.panel,
+                border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14)), borderSide: BorderSide(color: Palette.line)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14)), borderSide: BorderSide(color: Palette.line)),
+              ),
+            ),
+            const SizedBox(height: 22),
+            _ActionPanel(
+              title: 'CREATE A ROOM',
+              subtitle: 'You play as X. Your friend joins as O.',
+              icon: Icons.add_circle_outline_rounded,
+              onTap: _busy ? null : () => _openRoom(create: true),
+            ),
+            const SizedBox(height: 23),
+            const Row(children: [
+              Expanded(child: Divider(color: Palette.line)),
+              Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: Text('OR JOIN A FRIEND', style: TextStyle(color: Palette.muted, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1))),
+              Expanded(child: Divider(color: Palette.line)),
+            ]),
+            const SizedBox(height: 20),
+            const Text('ROOM INVITE CODE', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.3)),
+            const SizedBox(height: 9),
+            TextField(
+              controller: _codeController,
+              textCapitalization: TextCapitalization.characters,
+              maxLength: 8,
+              onChanged: (value) => _codeController.value = _codeController.value.copyWith(
+                text: value.toUpperCase().replaceAll(RegExp(r'[^A-HJ-NP-Z2-9]'), ''),
+                selection: TextSelection.collapsed(offset: value.length),
+              ),
+              style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: 5),
+              decoration: const InputDecoration(
+                counterText: '',
+                hintText: 'ABCDEFGH',
+                filled: true,
+                fillColor: Palette.panel,
+                border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14)), borderSide: BorderSide(color: Palette.line)),
+                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14)), borderSide: BorderSide(color: Palette.line)),
+              ),
+            ),
+            const SizedBox(height: 13),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _busy || _codeController.text.trim().length != 8
+                    ? null
+                    : () => _openRoom(create: false),
+                icon: const Icon(Icons.login_rounded),
+                label: const Text('JOIN ROOM'),
+              ),
+            ),
+            if (_busy) ...[
+              const SizedBox(height: 20),
+              const Center(child: CircularProgressIndicator(color: Palette.cyan)),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 18),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(13),
+                decoration: BoxDecoration(color: Palette.coral.withValues(alpha: .1), borderRadius: BorderRadius.circular(12), border: Border.all(color: Palette.coral.withValues(alpha: .3))),
+                child: Text(_error!, style: const TextStyle(color: Palette.coral, fontSize: 12)),
+              ),
+            ],
+            const SizedBox(height: 24),
+            const Text(
+              'Private rooms are for two players. Room codes expire after 24 hours. A disconnected player can reconnect using the same app session.',
+              style: TextStyle(color: Palette.muted, fontSize: 10, height: 1.5),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _ActionPanel extends StatelessWidget {
+  const _ActionPanel({required this.title, required this.subtitle, required this.icon, required this.onTap});
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Palette.panel,
+    borderRadius: BorderRadius.circular(18),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.all(17),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: Palette.cyan.withValues(alpha: .32)),
+        ),
+        child: Row(children: [
+          Container(width: 44, height: 44, decoration: BoxDecoration(color: Palette.cyan.withValues(alpha: .12), borderRadius: BorderRadius.circular(13)), child: Icon(icon, color: Palette.cyan)),
+          const SizedBox(width: 13),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1)),
+            const SizedBox(height: 4),
+            Text(subtitle, style: const TextStyle(color: Palette.muted, fontSize: 10)),
+          ])),
+          const Icon(Icons.arrow_forward_rounded, color: Palette.cyan),
+        ]),
+      ),
+    ),
+  );
+}
