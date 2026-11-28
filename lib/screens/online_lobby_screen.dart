@@ -70,7 +70,7 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> {
             Text('Bring your rival.', style: Theme.of(context).textTheme.headlineLarge),
             const SizedBox(height: 9),
             const Text(
-              'Create a private room, share its invite code, and battle on the same 12×12 board from two devices.',
+              'Play Classic online from two devices. Create a private room, share its invite code, and challenge your rival. Arena online is coming next.',
               style: TextStyle(color: Palette.muted, height: 1.55),
             ),
             const SizedBox(height: 27),
