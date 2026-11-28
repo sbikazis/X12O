@@ -5,6 +5,7 @@ import 'arena_screen.dart';
 import 'rules_screen.dart';
 import 'profile_screen.dart';
 import 'daily_challenge_screen.dart';
+import 'online_lobby_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -58,7 +59,7 @@ class HomeScreen extends StatelessWidget {
           Row(children: [
             Expanded(child: _ModeCard(icon: Icons.bolt_rounded, title: 'ARENA', subtitle: 'Abilities & tactics', tint: Palette.coral, onTap: () => _open(context, const ArenaScreen()))),
             const SizedBox(width: 12),
-            Expanded(child: _ModeCard(icon: Icons.people_alt_outlined, title: 'LOCAL DUEL', subtitle: 'Two players, one phone', tint: Palette.cyan, onTap: () => _open(context, const GameScreen()))),
+            Expanded(child: _ModeCard(icon: Icons.public_rounded, title: 'ONLINE ROOMS', subtitle: 'Invite a rival', tint: Palette.cyan, onTap: () => _open(context, const OnlineLobbyScreen()))),
           ]),
           const SizedBox(height: 12),
           Row(children: [
