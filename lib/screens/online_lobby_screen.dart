@@ -109,10 +109,16 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> {
               controller: _codeController,
               textCapitalization: TextCapitalization.characters,
               maxLength: 8,
-              onChanged: (value) => _codeController.value = _codeController.value.copyWith(
-                text: value.toUpperCase().replaceAll(RegExp(r'[^A-HJ-NP-Z2-9]'), ''),
-                selection: TextSelection.collapsed(offset: value.length),
-              ),
+              onChanged: (value) {
+                final normalized = value.toUpperCase().replaceAll(RegExp(r'[^A-HJ-NP-Z2-9]'), '');
+                if (normalized != value) {
+                  _codeController.value = _codeController.value.copyWith(
+                    text: normalized,
+                    selection: TextSelection.collapsed(offset: normalized.length),
+                  );
+                }
+                setState(() {});
+              },
               style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900, letterSpacing: 5),
               decoration: const InputDecoration(
                 counterText: '',
