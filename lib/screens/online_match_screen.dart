@@ -32,6 +32,8 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
 
   Future<void> _connect() async {
     await _subscription?.cancel();
+    await _channel?.sink.close();
+    if (mounted) setState(() { _connecting = true; _connectionError = null; });
     try {
       final channel = widget.session.connect();
       _channel = channel;
@@ -53,6 +55,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
         },
       );
     } catch (_) {
+      await _channel?.sink.close();
       if (mounted) setState(() { _connecting = false; _connectionError = 'Could not connect to the match server.'; });
     }
   }
