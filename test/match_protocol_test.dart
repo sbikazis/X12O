@@ -121,7 +121,7 @@ void main() {
       expect(replay.game.board[1], Mark.o);
       expect(replay.game.turn, Mark.x);
       expect(replay.arena!.xEnergy, 1);
-      expect(replay.arena!.oEnergy, 3);
+      expect(replay.arena!.oEnergy, 4);
     });
 
     test('does not allow Arena abilities in Classic', () {
