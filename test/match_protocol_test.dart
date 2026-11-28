@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:x12o/game/arena_abilities.dart';
-import 'package:x12o/game/arena_engine.dart';
 import 'package:x12o/game/game_state.dart';
 import 'package:x12o/game/match_protocol.dart';
 
