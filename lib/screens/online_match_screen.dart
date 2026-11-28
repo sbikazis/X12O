@@ -87,7 +87,9 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
         _state.turn != widget.session.seat ||
         _state.board[cell] != null ||
         _channel == null ||
-        _connectionError != null) return;
+        _connectionError != null) {
+      return;
+    }
     _channel!.sink.add(jsonEncode({
       'type': 'place',
       'seq': _state.revision,
