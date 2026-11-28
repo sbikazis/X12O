@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:x12o/game/match_repository.dart';
+import 'package:x12o/game/game_state.dart';
+import 'package:x12o/game/match_protocol.dart';
 
 void main(){
  TestWidgetsFlutterBinding.ensureInitialized();
@@ -17,6 +19,18 @@ void main(){
    expect(stats.achievements.first.unlocked,isTrue);
    expect(stats.achievements[3].unlocked,isTrue);
    expect(stats.recent.single.mode,'Classic local');
+  });
+  test('persists versioned replay commands with match history',()async{
+   final commands=[
+    MatchCommand.place(sequence:0,actor:Mark.x,cell:60),
+    MatchCommand.place(sequence:1,actor:Mark.o,cell:0),
+    MatchCommand.place(sequence:2,actor:Mark.x,cell:61),
+   ];
+   await MatchRepository.record(mode:'Classic local',xScore:0,oScore:0,moves:3,replay:commands);
+   final saved=(await MatchRepository.history()).single;
+   expect(saved.replay.length,3);
+   expect(saved.replay[1].actor,Mark.o);
+   expect(saved.replay[2].cell,61);
   });
   test('records draws and losses from the X player perspective',()async{
    await MatchRepository.record(mode:'Arena local',xScore:2,oScore:2,moves:144);
