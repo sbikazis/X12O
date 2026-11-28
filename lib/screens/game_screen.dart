@@ -5,6 +5,7 @@ import '../game/ai_opponent.dart';
 import '../game/game_engine.dart';
 import '../game/game_state.dart';
 import '../game/match_repository.dart';
+import '../game/match_protocol.dart';
 
 class GameScreen extends StatefulWidget {
   const GameScreen({super.key, this.vsAi = false});
@@ -18,6 +19,8 @@ class _GameScreenState extends State<GameScreen> {
   bool aiThinking = false;
   bool _recorded = false;
   int lastMovePoints = 0;
+  int _revision = 0;
+  final List<MatchCommand> _commands = [];
   AiDifficulty difficulty = AiDifficulty.medium;
 
   void _move(int index) {
@@ -29,8 +32,21 @@ class _GameScreenState extends State<GameScreen> {
     );
     HapticFeedback.selectionClick();
     if (movePoints > 0) HapticFeedback.mediumImpact();
+    final command = MatchCommand.place(
+      sequence: _revision,
+      actor: state.turn,
+      cell: index,
+    );
+    final transition = MatchReducer.apply(
+      mode: MatchMode.classic,
+      revision: _revision,
+      game: state,
+      command: command,
+    );
     setState(() {
-      state = GameEngine.play(state, index);
+      state = transition.game;
+      _revision = transition.revision;
+      _commands.add(command);
       lastMovePoints = movePoints;
     });
     if (state.finished) {
@@ -54,8 +70,21 @@ class _GameScreenState extends State<GameScreen> {
       );
       HapticFeedback.selectionClick();
       if (movePoints > 0) HapticFeedback.mediumImpact();
+      final command = MatchCommand.place(
+        sequence: _revision,
+        actor: state.turn,
+        cell: index,
+      );
+      final transition = MatchReducer.apply(
+        mode: MatchMode.classic,
+        revision: _revision,
+        game: state,
+        command: command,
+      );
       setState(() {
-        state = GameEngine.play(state, index);
+        state = transition.game;
+        _revision = transition.revision;
+        _commands.add(command);
         lastMovePoints = movePoints;
         aiThinking = false;
       });
@@ -68,7 +97,7 @@ class _GameScreenState extends State<GameScreen> {
   Future<void> _result() async {
     if (!_recorded) {
       _recorded = true;
-      await MatchRepository.record(mode: widget.vsAi ? 'AI / ' + difficulty.name : 'Classic local', xScore: state.xScore, oScore: state.oScore, moves: state.moves);
+      await MatchRepository.record(mode: widget.vsAi ? 'AI / ' + difficulty.name : 'Classic local', xScore: state.xScore, oScore: state.oScore, moves: state.moves, replay: _commands);
     }
     if (!mounted) return;
     final title = state.winner == null ? 'A PERFECT DRAW' : 'PLAYER ' + state.winner!.symbol + ' WINS';
@@ -84,7 +113,7 @@ class _GameScreenState extends State<GameScreen> {
         const Text('The board is full. Every line counted.', textAlign: TextAlign.center, style: TextStyle(color: Palette.muted, fontSize: 12)),
       ]),
       actions: [
-        FilledButton(onPressed: () { Navigator.pop(dialogContext); setState(() { state = GameState(); _recorded = false; aiThinking = false; lastMovePoints = 0; }); }, child: const Text('PLAY AGAIN')),
+        FilledButton(onPressed: () { Navigator.pop(dialogContext); setState(() { state = GameState(); _recorded = false; aiThinking = false; lastMovePoints = 0; _revision = 0; _commands.clear(); }); }, child: const Text('PLAY AGAIN')),
         TextButton(onPressed: () { Navigator.pop(dialogContext); Navigator.pop(context); }, child: const Text('HOME')),
       ],
     ));
