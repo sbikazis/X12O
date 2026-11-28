@@ -126,8 +126,6 @@ export class MatchRoom extends DurableObject {
   }
 
   async fetch(request) {
-    const url = new URL(request.url);
-    if (url.pathname !== "/connect") return new Response("Not found", { status: 404 });
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
       return new Response("WebSocket upgrade required", { status: 426 });
     }
@@ -262,11 +260,7 @@ export default {
       if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
         return json({ error: "WEBSOCKET_REQUIRED" }, 426);
       }
-      const internalUrl = new URL(request.url);
-      internalUrl.pathname = "/connect";
-      return env.MATCH_ROOMS.getByName(connectMatch[1]).fetch(
-        new Request(internalUrl, request)
-      );
+      return env.MATCH_ROOMS.getByName(connectMatch[1]).fetch(request);
     }
 
     const inviteMatch = path.match(/^\/invite\/([A-HJ-NP-Z2-9]{8})$/);
