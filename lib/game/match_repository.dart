@@ -3,6 +3,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'game_state.dart';
 import 'match_protocol.dart';
 
+List<MatchCommand> _decodeReplay(Object? raw) {
+  if (raw is! List) return const [];
+  try {
+    return List.unmodifiable(raw.map((entry) =>
+      MatchCommand.fromJson(Map<String,dynamic>.from(entry as Map))));
+  } catch (_) {
+    return const [];
+  }
+}
+
 class MatchRecord {
   const MatchRecord({required this.mode, required this.xScore, required this.oScore, required this.moves, required this.playedAt,this.replay=const []});
   final String mode;
@@ -73,16 +83,6 @@ abstract final class MatchRepository {
       xp+=match.xpEarned;
     }
     return {'matches':count,'wins':wins,'losses':losses,'draws':draws,'points':points,'best':best,'xp':xp};
-  }
-
-  static List<MatchCommand> _decodeReplay(Object? raw) {
-    if (raw is! List) return const [];
-    try {
-      return List.unmodifiable(raw.map((entry) =>
-        MatchCommand.fromJson(Map<String,dynamic>.from(entry as Map))));
-    } catch (_) {
-      return const [];
-    }
   }
 
   static Future<void> record({required String mode,required int xScore,required int oScore,required int moves,DateTime? playedAt,List<MatchCommand> replay=const []}) async {
