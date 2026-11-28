@@ -2,6 +2,8 @@
 
 Private, invite-code Classic matches for X12O, backed by one Cloudflare Durable Object per room.
 
+Production API: `https://x12o-match.pubget.workers.dev`. The Flutter client uses this endpoint by default; override it with `--dart-define=X12O_MATCH_API=https://your-worker.example` for another deployment.
+
 ## API
 
 - `GET /v1/health`
