@@ -1,0 +1,139 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:web_socket_channel/io.dart';
+
+const _defaultApiBase = 'https://x12o-match.pubget.workers.dev';
+
+class OnlineRoomState {
+  const OnlineRoomState({
+    required this.roomCode,
+    required this.status,
+    required this.playerX,
+    required this.playerO,
+    required this.board,
+    required this.turn,
+    required this.xScore,
+    required this.oScore,
+    required this.moves,
+    required this.revision,
+    required this.lastMove,
+    required this.winner,
+  });
+
+  final String roomCode;
+  final String status;
+  final String? playerX;
+  final String? playerO;
+  final List<String?> board;
+  final String turn;
+  final int xScore;
+  final int oScore;
+  final int moves;
+  final int revision;
+  final int? lastMove;
+  final String? winner;
+
+  factory OnlineRoomState.fromJson(Map<String, dynamic> json) {
+    final players = Map<String, dynamic>.from(json['players'] as Map);
+    final rawBoard = json['board'] as List<dynamic>;
+    if (rawBoard.length != 144) {
+      throw const FormatException('The room returned an invalid board.');
+    }
+    return OnlineRoomState(
+      roomCode: json['roomCode'] as String,
+      status: json['status'] as String,
+      playerX: players['x'] as String?,
+      playerO: players['o'] as String?,
+      board: List.unmodifiable(rawBoard.map((mark) => mark as String?)),
+      turn: json['turn'] as String,
+      xScore: (json['xScore'] as num).toInt(),
+      oScore: (json['oScore'] as num).toInt(),
+      moves: (json['moves'] as num).toInt(),
+      revision: (json['revision'] as num).toInt(),
+      lastMove: (json['lastMove'] as num?)?.toInt(),
+      winner: json['winner'] as String?,
+    );
+  }
+}
+
+class OnlineRoomSession {
+  const OnlineRoomSession({
+    required this.roomCode,
+    required this.seat,
+    required this.token,
+    required this.inviteUrl,
+    required this.apiBase,
+    required this.initialState,
+  });
+
+  final String roomCode;
+  final String seat;
+  final String token;
+  final String inviteUrl;
+  final String apiBase;
+  final OnlineRoomState initialState;
+
+  IOWebSocketChannel connect() {
+    final uri = Uri.parse('$apiBase/v1/rooms/$roomCode/connect')
+        .replace(scheme: 'wss');
+    return IOWebSocketChannel.connect(
+      uri,
+      headers: {'Authorization': 'Bearer $token'},
+      pingInterval: const Duration(seconds: 25),
+    );
+  }
+}
+
+abstract final class OnlineMatchClient {
+  static const apiBase = String.fromEnvironment(
+    'X12O_MATCH_API',
+    defaultValue: _defaultApiBase,
+  );
+
+  static Future<OnlineRoomSession> createRoom(String name) =>
+      _requestRoom('/v1/rooms', name, method: 'POST');
+
+  static Future<OnlineRoomSession> joinRoom(String code, String name) =>
+      _requestRoom('/v1/rooms/${code.trim().toUpperCase()}/join', name, method: 'POST');
+
+  static Future<OnlineRoomSession> _requestRoom(
+    String path,
+    String name, {
+    required String method,
+  }) async {
+    final uri = Uri.parse('$apiBase$path');
+    final response = method == 'POST'
+        ? await http.post(
+            uri,
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'name': name.trim()}),
+          ).timeout(const Duration(seconds: 15))
+        : await http.get(uri).timeout(const Duration(seconds: 15));
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('The match server returned an invalid response.');
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw StateError(_friendlyError(decoded['error'] as String?));
+    }
+    return OnlineRoomSession(
+      roomCode: decoded['roomCode'] as String,
+      seat: decoded['seat'] as String,
+      token: decoded['token'] as String,
+      inviteUrl: decoded['inviteUrl'] as String? ??
+          '$apiBase/invite/${decoded['roomCode']}',
+      apiBase: apiBase,
+      initialState: OnlineRoomState.fromJson(
+        Map<String, dynamic>.from(decoded['state'] as Map),
+      ),
+    );
+  }
+
+  static String _friendlyError(String? code) => switch (code) {
+    'ROOM_FULL' => 'This room already has two players.',
+    'ROOM_NOT_FOUND' => 'Room not found. Check the code or create a new room.',
+    'ROOM_CREATION_FAILED' => 'Could not create a room. Please try again.',
+    _ => 'Could not connect to the room. Please try again.',
+  };
+}
