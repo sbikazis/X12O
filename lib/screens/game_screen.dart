@@ -131,10 +131,10 @@ class _GameScreenState extends State<GameScreen> {
           if (widget.vsAi) PopupMenuButton<AiDifficulty>(
             tooltip: 'AI difficulty',
             icon: const Icon(Icons.tune_rounded),
-            onSelected: (value) => setState(() { difficulty = value; state = GameState(); _recorded = false; aiThinking = false; lastMovePoints = 0; }),
+            onSelected: (value) => setState(() { difficulty = value; state = GameState(); _recorded = false; aiThinking = false; lastMovePoints = 0; _revision = 0; _commands.clear(); }),
             itemBuilder: (_) => AiDifficulty.values.map((d) => PopupMenuItem(value: d, child: Text(d.name.toUpperCase() + (d == difficulty ? '  ✓' : '')))).toList(),
           ),
-          IconButton(onPressed: () => setState(() { state = GameState(); _recorded = false; aiThinking = false; lastMovePoints = 0; }), icon: const Icon(Icons.refresh_rounded), tooltip: 'Restart'),
+          IconButton(onPressed: () => setState(() { state = GameState(); _recorded = false; aiThinking = false; lastMovePoints = 0; _revision = 0; _commands.clear(); }), icon: const Icon(Icons.refresh_rounded), tooltip: 'Restart'),
         ],
       ),
       body: SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(13, 4, 13, 12), child: Column(children: [
