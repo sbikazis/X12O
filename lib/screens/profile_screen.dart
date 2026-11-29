@@ -20,8 +20,8 @@ class _ProfileScreenState extends State<ProfileScreen>{
     Container(padding:EdgeInsets.all(21),decoration:BoxDecoration(borderRadius:BorderRadius.circular(23),gradient:LinearGradient(colors:[Color(0xFF20384C),Palette.panel],begin:Alignment.topLeft,end:Alignment.bottomRight),border:Border.all(color:Palette.cyan.withValues(alpha:.25))),
      child:Column(children:[
       CircleAvatar(radius:31,backgroundColor:Color(0xFF254354),child:Icon(Icons.person_rounded,size:32,color:Palette.cyan)),
-      SizedBox(height:12),Text(x12oText(context, x12oText(context, 'LEVEL {level}').replaceAll('{level}', stats.level.toString())),style:TextStyle(fontSize:19,fontWeight:FontWeight.w900,letterSpacing:1.2)),
-      SizedBox(height:4),Text(x12oText(context, x12oText(context, '{xp} XP  ·  {remaining} XP TO NEXT LEVEL').replaceAll('{xp}', stats.xp.toString()).replaceAll('{remaining}', (100-stats.levelProgress).toString())),style:TextStyle(color:Palette.muted,fontSize:10,fontWeight:FontWeight.w800)),
+      SizedBox(height:12),Text(x12oText(context, 'LEVEL {level}').replaceAll('{level}', stats.level.toString()),style:TextStyle(fontSize:19,fontWeight:FontWeight.w900,letterSpacing:1.2)),
+      SizedBox(height:4),Text(x12oText(context, '{xp} XP  ·  {remaining} XP TO NEXT LEVEL').replaceAll('{xp}', stats.xp.toString()).replaceAll('{remaining}', (100-stats.levelProgress).toString()),style:TextStyle(color:Palette.muted,fontSize:10,fontWeight:FontWeight.w800)),
       SizedBox(height:11),
       ClipRRect(borderRadius:BorderRadius.circular(20),child:LinearProgressIndicator(value:stats.levelProgress/100,minHeight:8,backgroundColor:Palette.ink,color:Palette.cyan)),
       SizedBox(height:17),
