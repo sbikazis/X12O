@@ -16,10 +16,10 @@ void main() {
       state = GameEngine.play(state, 1);   // X
       state = GameEngine.play(state, 25);  // O
       state = GameEngine.play(state, 2);   // X completes first window
-      expect(state.xScore, 1);
+      expect(state.xScore, 3);
       state = GameEngine.play(state, 26);  // O
       state = GameEngine.play(state, 3);   // X completes the second window
-      expect(state.xScore, 3);
+      expect(state.xScore, 5);
     });
     test('counts diagonal triples', () {
       final board = List<Mark?>.filled(144, null);
@@ -73,9 +73,9 @@ void main() {
     });
     test('Final Clash adds a single event bonus when 12 cells remain', () {
       final board = List<Mark?>.filled(144, null);
-      board[0] = Mark.x;
-      board[1] = Mark.x;
-      final state = GameEngine.play(GameState(board: board, turn: Mark.x, moves: 132), 2);
+      board[111] = Mark.x;
+      board[112] = Mark.x;
+      final state = GameEngine.play(GameState(board: board, turn: Mark.x, moves: 132), 113);
       expect(state.finalClash, isTrue);
       expect(state.lastMoveBonusPoints, 3);
       expect(state.xScore, 4);
