@@ -74,7 +74,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
         ));
       }
     } catch (_) {
-      if (mounted) setState(() => _connectionError = 'Received an invalid update from the match server.');
+      if (mounted) setState(() => _connectionError = x12oText(context, 'Received an invalid update from the match server.'));
     }
   }
 
