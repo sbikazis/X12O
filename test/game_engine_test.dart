@@ -73,10 +73,11 @@ void main() {
     });
     test('Final Clash adds a single event bonus when 12 cells remain', () {
       final board = List<Mark?>.filled(144, Mark.o);
-      board[111] = Mark.x;
-      board[112] = Mark.x;
-      board[113] = null;
-      final state = GameEngine.play(GameState(board: board, turn: Mark.x, moves: 132, totalMoveCount: 132), 113);
+      for (var i = 0; i < 12; i++) { board[i] = null; }
+      board[81] = Mark.x;
+      board[82] = Mark.x;
+      board[83] = null;
+      final state = GameEngine.play(GameState(board: board, turn: Mark.x, moves: 132, totalMoveCount: 132), 83);
       expect(state.finalClash, isTrue);
       expect(state.lastMoveBonusPoints, 3);
       expect(state.xScore, 4);
