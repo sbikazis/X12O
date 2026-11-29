@@ -216,6 +216,9 @@ const Map<String, Map<String, String>> _translations = {
     'KNOWLEDGE': 'المعرفة',
     'THE X12O PRINCIPLE': 'مبدأ X12O',
     'A line is never just a line. Read the board, predict the next move, and turn every space into a decision.': 'الخط ليس مجرد خط. اقرأ اللوحة، وتوقّع الحركة التالية، وحوّل كل خانة إلى قرار.',
+    'ONLINE': 'عبر الإنترنت',
+    'AI DUEL': 'مواجهة الذكاء الاصطناعي',
+    'FIELD GUIDE': 'دليل اللعب',
   },'fr': {
     'THINK BIGGER.': 'VOYEZ PLUS GRAND.',
     'A new way\nto play XO.': 'Une nouvelle façon\nde jouer au XO.',
@@ -416,6 +419,9 @@ const Map<String, Map<String, String>> _translations = {
     'KNOWLEDGE': 'CONNAISSANCE',
     'THE X12O PRINCIPLE': 'LE PRINCIPE X12O',
     'A line is never just a line. Read the board, predict the next move, and turn every space into a decision.': 'Une ligne n’est jamais anodine. Lisez le plateau, anticipez le prochain coup et transformez chaque case en décision.',
+    'ONLINE': 'EN LIGNE',
+    'AI DUEL': 'DUEL IA',
+    'FIELD GUIDE': 'GUIDE DU JEU',
   },'ja': {
     'THINK BIGGER.': 'もっと大きく考えよう。',
     'A new way\nto play XO.': 'XOの\n新しい遊び方。',
@@ -616,6 +622,9 @@ const Map<String, Map<String, String>> _translations = {
     'KNOWLEDGE': 'ルール',
     'THE X12O PRINCIPLE': 'X12Oの原則',
     'A line is never just a line. Read the board, predict the next move, and turn every space into a decision.': '一本の線にも意味がある。盤面を読み、次の一手を予測し、すべてのマスを戦略に変えよう。',
+    'ONLINE': 'オンライン',
+    'AI DUEL': 'AI対決',
+    'FIELD GUIDE': 'プレイガイド',
   },'es': {
     'THINK BIGGER.': 'PIENSA EN GRANDE.',
     'A new way\nto play XO.': 'Una nueva forma\nde jugar al XO.',
@@ -816,6 +825,9 @@ const Map<String, Map<String, String>> _translations = {
     'KNOWLEDGE': 'CONOCIMIENTO',
     'THE X12O PRINCIPLE': 'EL PRINCIPIO X12O',
     'A line is never just a line. Read the board, predict the next move, and turn every space into a decision.': 'Una línea nunca es solo una línea. Lee el tablero, predice el siguiente movimiento y convierte cada casilla en una decisión.',
+    'ONLINE': 'EN LÍNEA',
+    'AI DUEL': 'DUELO IA',
+    'FIELD GUIDE': 'GUÍA DEL JUEGO',
   },'pt': {
     'THINK BIGGER.': 'PENSE MAIS ALTO.',
     'A new way\nto play XO.': 'Uma nova forma\nde jogar XO.',
@@ -1016,6 +1028,9 @@ const Map<String, Map<String, String>> _translations = {
     'KNOWLEDGE': 'CONHECIMENTO',
     'THE X12O PRINCIPLE': 'O PRINCÍPIO X12O',
     'A line is never just a line. Read the board, predict the next move, and turn every space into a decision.': 'Uma linha nunca é apenas uma linha. Lê o tabuleiro, prevê a próxima jogada e transforma cada casa numa decisão.',
+    'ONLINE': 'ONLINE',
+    'AI DUEL': 'DUELO IA',
+    'FIELD GUIDE': 'GUIA DO JOGO',
   },
 };
 
