@@ -33,9 +33,9 @@ class TacticModeScreen extends StatelessWidget {
             boxShadow: [BoxShadow(color: Palette.coral.withValues(alpha: .10), blurRadius: 28)],
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('CONTROL THE BOARD.', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, height: 1.05)),
+            Text(x12oText(context, 'CONTROL THE BOARD.'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, height: 1.05)),
             const SizedBox(height: 8),
-            const Text('A tactical duel of energy, disruption, protection and timing. RIVALRY scoring is active in every match.',
+            Text(x12oText(context, 'A tactical duel of energy, disruption, protection and timing. RIVALRY scoring is active in every match.'),
                 style: TextStyle(color: Palette.muted, fontSize: 12, height: 1.5)),
             const SizedBox(height: 15),
             Row(children: [
@@ -46,7 +46,7 @@ class TacticModeScreen extends StatelessWidget {
           ]),
         ),
         const SizedBox(height: 23),
-        const Text('CHOOSE YOUR OPPONENT', style: TextStyle(color: Palette.cyan, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 2)),
+        Text(x12oText(context, 'CHOOSE YOUR OPPONENT'), style: TextStyle(color: Palette.cyan, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 2)),
         const SizedBox(height: 10),
         _choice(
           context,
@@ -130,11 +130,11 @@ class TacticModeScreen extends StatelessWidget {
             Container(width: 45, height: 45, decoration: BoxDecoration(color: color.withValues(alpha: .12), borderRadius: BorderRadius.circular(13)), child: Icon(icon, color: color, size: 22)),
             const SizedBox(width: 12),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: .8)),
+              Text(x12oText(context, title), style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: .8)),
               const SizedBox(height: 3),
-              Text(subtitle, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
+              Text(x12oText(context, subtitle), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w800)),
               const SizedBox(height: 4),
-              Text(detail, style: const TextStyle(color: Palette.muted, fontSize: 9, height: 1.4)),
+              Text(x12oText(context, detail), style: const TextStyle(color: Palette.muted, fontSize: 9, height: 1.4)),
             ])),
             const SizedBox(width: 7),
             Text(number, style: TextStyle(color: color.withValues(alpha: .6), fontSize: 10, fontWeight: FontWeight.w900)),
