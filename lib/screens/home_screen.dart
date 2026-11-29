@@ -9,7 +9,7 @@ import 'daily_challenge_screen.dart';
 import 'online_lobby_screen.dart';
 
 class HomeScreen extends StatelessWidget {
-  HomeScreen({super.key});
+  const HomeScreen({super.key});
 
   void _open(BuildContext context, Widget page) {
     Navigator.of(context).push(PageRouteBuilder<void>(
