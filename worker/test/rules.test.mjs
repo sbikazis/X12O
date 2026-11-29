@@ -90,6 +90,7 @@ test("claims the Hot Zone only once", () => {
   const next = applyMove(emptyState({ board, moves: 8, revision: 8 }), "x", 2);
   assert.equal(next.xScore, 3);
   assert.equal(next.hotZoneClaimedZone, 0);
+  assert.equal(next.hotZoneClaimedBy, "x");
   assert.equal(next.lastMoveEvents.includes("HOT ZONE"), true);
 });
 
