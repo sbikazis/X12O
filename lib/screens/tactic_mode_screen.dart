@@ -18,7 +18,7 @@ class TacticModeScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Palette.ink,
     appBar: AppBar(
-      title: Text(x12oText(context, 'TACTIC // DOMINION'),
+      title: Text(x12oText(context, 'X12O // DOMINION'),
           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
     ),
     body: ListView(

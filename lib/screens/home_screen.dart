@@ -6,13 +6,11 @@ import '../app.dart';
 import '../game/match_repository.dart';
 import '../game/player_profile.dart';
 import '../l10n/translations.dart';
-import 'tactic_mode_screen.dart';
 import 'daily_challenge_screen.dart';
-import 'game_screen.dart';
-import 'online_lobby_screen.dart';
 import 'profile_screen.dart';
 import 'rules_screen.dart';
 import 'tactical_academy_screen.dart';
+import 'match_setup_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -108,7 +106,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         animation: _ambient,
                         builder: (context, _) => _MainArenaCard(
                           phase: _ambient.value,
-                          onTap: () => _open(const GameScreen()),
+                          onTap: () => _open(const MatchSetupScreen()),
                         ),
                       ),
                       const SizedBox(height: 14),
@@ -134,17 +132,17 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       const SizedBox(height: 13),
                       Row(
                         children: [
-                          Expanded(child: _ModeCard(index: '01', title: 'TACTIC: DOMINION', subtitle: 'Abilities & control', icon: Icons.shield_moon_rounded, color: Palette.coral, tag: 'TACTICAL', onTap: () => _open(const TacticModeScreen()))),
+                          Expanded(child: _ModeCard(index: '01', title: 'START A MATCH', subtitle: 'Choose rival, then mode', icon: Icons.sports_esports_rounded, color: Palette.cyan, tag: 'PLAY', onTap: () => _open(const MatchSetupScreen()))),
                           const SizedBox(width: 11),
-                          Expanded(child: _ModeCard(index: '02', title: 'ONLINE', subtitle: 'Challenge a rival', icon: Icons.public_rounded, color: Palette.cyan, tag: '1 VS 1', onTap: () => _open(const OnlineLobbyScreen()))),
+                          Expanded(child: _ModeCard(index: '02', title: 'DOMINION', subtitle: 'Abilities & board control', icon: Icons.shield_moon_rounded, color: Palette.coral, tag: 'TACTICAL', onTap: () => _open(const MatchSetupScreen(initialMode: 'dominion')))),
                         ],
                       ),
                       const SizedBox(height: 11),
                       Row(
                         children: [
-                          Expanded(child: _ModeCard(index: '03', title: 'AI DUEL', subtitle: 'Face the X12O brain', icon: Icons.psychology_alt_rounded, color: Palette.gold, tag: 'SMART PLAY', onTap: () => _open(const GameScreen(vsAi: true)))),
+                          Expanded(child: _ModeCard(index: '03', title: 'TACTICAL ACADEMY', subtitle: 'Train your instincts', icon: Icons.school_rounded, color: Palette.violet, tag: 'TRAINING', onTap: () => _open(const TacticalAcademyScreen()))),
                           const SizedBox(width: 11),
-                          Expanded(child: _ModeCard(index: '04', title: 'TACTICAL ACADEMY', subtitle: 'Train your instincts', icon: Icons.school_rounded, color: Palette.violet, tag: 'TRAINING', onTap: () => _open(const TacticalAcademyScreen()))),
+                          Expanded(child: _ModeCard(index: '04', title: 'FIELD GUIDE', subtitle: 'Understand every rule', icon: Icons.auto_stories_rounded, color: Palette.gold, tag: 'KNOWLEDGE', onTap: () => _open(const RulesScreen()))),
                         ],
                       ),
                       const SizedBox(height: 11),

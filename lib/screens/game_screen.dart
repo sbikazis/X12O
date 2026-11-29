@@ -11,6 +11,7 @@ import '../game/game_state.dart';
 import '../game/match_repository.dart';
 import '../game/match_protocol.dart';
 import '../game/player_profile.dart';
+import 'rules_screen.dart';
 
 class GameScreen extends StatefulWidget {
   const GameScreen({super.key, this.vsAi = false});
@@ -197,6 +198,7 @@ class _GameScreenState extends State<GameScreen> {
                     onSelected: (value) { setState(() => difficulty = value); _resetMatch(); },
                     itemBuilder: (_) => AiDifficulty.values.map((d) => PopupMenuItem(value: d, child: Text(x12oText(context, d.name.toUpperCase()) + (d == difficulty ? '  ✓' : '')))).toList(),
                   ),
+                IconButton(tooltip: x12oText(context, 'FIELD GUIDE'), onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RulesScreen())), icon: const Icon(Icons.menu_book_rounded, color: Palette.gold)),
                 _TopIcon(icon: Icons.refresh_rounded, onTap: _resetMatch),
               ]),
             ),
