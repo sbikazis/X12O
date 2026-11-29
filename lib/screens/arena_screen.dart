@@ -87,4 +87,3 @@ class _ArenaScreenState extends State<ArenaScreen>{
   ])));
  }
 }
-}
