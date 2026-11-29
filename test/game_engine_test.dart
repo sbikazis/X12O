@@ -70,6 +70,7 @@ void main() {
       final first = GameEngine.play(GameState(board: board, turn: Mark.x, moves: 8), 2);
       expect(first.lastMoveBonusPoints, 2);
       expect(first.hotZoneClaimedZone, 0);
+      expect(first.hotZoneClaimedBy, Mark.x);
     });
     test('Final Clash adds a single event bonus when 12 cells remain', () {
       final board = List<Mark?>.filled(144, Mark.o);
