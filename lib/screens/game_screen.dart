@@ -101,7 +101,7 @@ class _GameScreenState extends State<GameScreen> {
       await MatchRepository.record(mode: widget.vsAi ? 'AI / ' + difficulty.name : 'Classic local', xScore: state.xScore, oScore: state.oScore, moves: state.moves, replay: _commands);
     }
     if (!mounted) return;
-    final title = state.winner == null ? 'A PERFECT DRAW' : 'PLAYER ' + state.winner!.symbol + ' WINS';
+    final title = state.winner == null ? x12oText(context, 'A PERFECT DRAW') : x12oText(context, 'PLAYER {mark} WINS').replaceAll('{mark}', state.winner!.symbol);
     showDialog<void>(context: context, barrierDismissible: false, builder: (dialogContext) => AlertDialog(
       backgroundColor: Palette.panel,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -130,12 +130,12 @@ class _GameScreenState extends State<GameScreen> {
         title: Text(widget.vsAi ? 'AI CHALLENGE' : 'CLASSIC MATCH', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 1.7)),
         actions: [
           if (widget.vsAi) PopupMenuButton<AiDifficulty>(
-            tooltip: 'AI difficulty',
+            tooltip: x12oText(context, 'AI difficulty'),
             icon: Icon(Icons.tune_rounded),
             onSelected: (value) => setState(() { difficulty = value; state = GameState(); _recorded = false; aiThinking = false; lastMovePoints = 0; _revision = 0; _commands.clear(); }),
             itemBuilder: (_) => AiDifficulty.values.map((d) => PopupMenuItem(value: d, child: Text(d.name.toUpperCase() + (d == difficulty ? '  ✓' : '')))).toList(),
           ),
-          IconButton(onPressed: () => setState(() { state = GameState(); _recorded = false; aiThinking = false; lastMovePoints = 0; _revision = 0; _commands.clear(); }), icon: Icon(Icons.refresh_rounded), tooltip: 'Restart'),
+          IconButton(onPressed: () => setState(() { state = GameState(); _recorded = false; aiThinking = false; lastMovePoints = 0; _revision = 0; _commands.clear(); }), icon: Icon(Icons.refresh_rounded), tooltip: x12oText(context, 'Restart')),
         ],
       ),
       body: SafeArea(child: Padding(padding: EdgeInsets.fromLTRB(13, 4, 13, 12), child: Column(children: [
@@ -150,8 +150,8 @@ class _GameScreenState extends State<GameScreen> {
           child: Row(children: [
             Container(width: 7, height: 7, decoration: BoxDecoration(shape: BoxShape.circle, color: xTurn ? Palette.cyan : Palette.coral)),
             SizedBox(width: 9),
-            Expanded(child: Text(state.finished ? 'MATCH COMPLETE' : 'PLAYER ' + state.turn.symbol + ' — YOUR MOVE', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1))),
-            Text(widget.vsAi ? difficulty.name.toUpperCase() + ' · ' + state.moves.toString() + '/144' : state.moves.toString() + '/144 MOVES', style: TextStyle(color: Palette.muted, fontSize: 9, fontWeight: FontWeight.w800)),
+            Expanded(child: Text(state.finished ? x12oText(context, 'MATCH COMPLETE') : x12oText(context, 'PLAYER {mark} — YOUR MOVE').replaceAll('{mark}', state.turn.symbol), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1))),
+            Text(widget.vsAi ? x12oText(context, difficulty.name.toUpperCase()) + ' · ' + state.moves.toString() + '/144' : state.moves.toString() + '/144 ' + x12oText(context, 'MOVES'), style: TextStyle(color: Palette.muted, fontSize: 9, fontWeight: FontWeight.w800)),
           ]),
         ),
         SizedBox(height: 12),
@@ -198,7 +198,7 @@ class _Score extends StatelessWidget {
         Text(mark.symbol, style: TextStyle(color: tint, fontSize: 25, fontWeight: FontWeight.w900)),
         SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(isAi && mark == Mark.o ? 'X12O AI' : 'PLAYER ' + mark.symbol, style: TextStyle(color: Palette.muted, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .7)),
+          Text(isAi && mark == Mark.o ? x12oText(context, 'X12O AI') : x12oText(context, 'PLAYER {mark}').replaceAll('{mark}', mark.symbol), style: TextStyle(color: Palette.muted, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .7)),
           AnimatedSwitcher(
             duration: Duration(milliseconds: 260),
             transitionBuilder: (child, animation) =>
