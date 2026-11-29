@@ -42,3 +42,7 @@ Install Flutter and Android SDK, then run:
 5. **Release — not active:** Arabic, English and French localization, privacy disclosures, store assets and real-device QA.
 
 Online multiplayer, private rooms, matchmaking and online rankings are not active yet. Daily challenges currently run locally on the device.
+
+## Languages
+
+The app includes English, Arabic, French, Japanese, Spanish, and Portuguese UI translations. Arabic uses right-to-left layout through Flutter's localization delegates. Players can switch languages from the globe menu on the home screen; the selection is saved on the device.
