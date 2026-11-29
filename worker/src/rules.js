@@ -98,6 +98,7 @@ export function applyMove(state, seat, cell) {
     xMomentum: seat === "x" ? nextMomentum : (state.xMomentum ?? 0),
     oMomentum: seat === "o" ? nextMomentum : (state.oMomentum ?? 0),
     hotZoneClaimedZone: hotZone > 0 ? zone : (state.hotZoneClaimedZone ?? -1),
+    hotZoneClaimedBy: hotZone > 0 ? seat : (state.hotZoneClaimedBy ?? null),
     lastMoveBasePoints: base,
     lastMoveBonusPoints: bonus,
     lastMoveEvents: events,
