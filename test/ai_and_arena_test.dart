@@ -76,6 +76,29 @@ void main() {
       expect(action.target, 0);
     });
 
+    test('uses Swap to create a fork with two scoring threats', () {
+      final board = List<Mark?>.filled(144, null)
+        ..[65] = Mark.x
+        ..[64] = Mark.o
+        ..[53] = Mark.o;
+      final state = ArenaState(game: GameState(board: board, turn: Mark.o, moves: 3), oEnergy: 4);
+      final action = TacticOpponent.chooseAction(state);
+      expect(action.ability, ArenaAbility.swap);
+      expect(action.target, 65);
+    });
+
+    test('shields a key mark when the rival can disrupt it', () {
+      final board = List<Mark?>.filled(144, null)..[65] = Mark.o;
+      final state = ArenaState(
+        game: GameState(board: board, turn: Mark.o, moves: 1),
+        xEnergy: 3,
+        oEnergy: 2,
+      );
+      final action = TacticOpponent.chooseAction(state, difficulty: AiDifficulty.hard);
+      expect(action.ability, ArenaAbility.shield);
+      expect(action.target, 65);
+    });
+
     test('arms Double Move when the board is safe and energy is ready', () {
       final state = ArenaState(game: GameState(turn: Mark.o, moves: 4), oEnergy: 5);
       final action = TacticOpponent.chooseAction(state, difficulty: AiDifficulty.hard);
