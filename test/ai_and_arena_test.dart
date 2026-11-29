@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:x12o/game/ai_opponent.dart';
 import 'package:x12o/game/arena_abilities.dart';
+import 'package:x12o/game/arena_engine.dart';
+import 'package:x12o/game/tactic_opponent.dart';
 import 'package:x12o/game/game_engine.dart';
 import 'package:x12o/game/game_state.dart';
 
@@ -49,3 +51,35 @@ void main() {
     });
   });
 }
+
+  group('TACTIC opponent', () {
+    test('takes an immediate RIVALRY scoring move', () {
+      final board = List<Mark?>.filled(144, null)..[0] = Mark.o..[1] = Mark.o;
+      final state = ArenaState(game: GameState(board: board, turn: Mark.o, moves: 8, hotZoneClaimedZone: 0));
+      final action = TacticOpponent.chooseAction(state);
+      expect(action.cell, 2);
+      expect(action.ability, isNull);
+    });
+
+    test('uses Eraser when one mark removes multiple immediate threats', () {
+      final board = List<Mark?>.filled(144, null)
+        ..[0] = Mark.x
+        ..[1] = Mark.x
+        ..[12] = Mark.x
+        ..[13] = Mark.x;
+      final state = ArenaState(
+        game: GameState(board: board, turn: Mark.o, moves: 4),
+        oEnergy: 3,
+      );
+      final action = TacticOpponent.chooseAction(state);
+      expect(action.ability, ArenaAbility.erase);
+      expect(action.target, 0);
+    });
+
+    test('arms Double Move when the board is safe and energy is ready', () {
+      final state = ArenaState(game: GameState(turn: Mark.o, moves: 4), oEnergy: 5);
+      final action = TacticOpponent.chooseAction(state, difficulty: AiDifficulty.hard);
+      expect(action.ability, ArenaAbility.doubleMove);
+    });
+  });
+
