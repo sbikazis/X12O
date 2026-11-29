@@ -133,7 +133,7 @@ class _GameScreenState extends State<GameScreen> {
             tooltip: x12oText(context, 'AI difficulty'),
             icon: Icon(Icons.tune_rounded),
             onSelected: (value) => setState(() { difficulty = value; state = GameState(); _recorded = false; aiThinking = false; lastMovePoints = 0; _revision = 0; _commands.clear(); }),
-            itemBuilder: (_) => AiDifficulty.values.map((d) => PopupMenuItem(value: d, child: Text(d.name.toUpperCase() + (d == difficulty ? '  ✓' : '')))).toList(),
+            itemBuilder: (_) => AiDifficulty.values.map((d) => PopupMenuItem(value: d, child: Text(x12oText(context, d.name.toUpperCase()) + (d == difficulty ? '  ✓' : '')))).toList(),
           ),
           IconButton(onPressed: () => setState(() { state = GameState(); _recorded = false; aiThinking = false; lastMovePoints = 0; _revision = 0; _commands.clear(); }), icon: Icon(Icons.refresh_rounded), tooltip: x12oText(context, 'Restart')),
         ],
