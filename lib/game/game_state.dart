@@ -35,7 +35,7 @@ class GameState {
   final bool finished;
   final int? lastMove;
 
-  /// RIVALRY metadata. It is deterministic and travels with replays.
+  /// Shared match metadata. It is deterministic and travels with replays.
   final int xMomentum;
   final int oMomentum;
   final int hotZoneClaimedZone;

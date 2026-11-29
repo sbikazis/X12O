@@ -93,7 +93,7 @@ abstract final class GameEngine {
     }
 
     // Final Clash starts once 12 cells remain. It adds one tactical point
-    // when at least one RIVALRY event is triggered, without multiplying base score.
+    // when at least one shared bonus is triggered, without multiplying base score.
     final playableEmptyCells = board.asMap().entries.where((entry) => entry.value == null && !blockedCells.contains(entry.key)).length;
     final finalClash = playableEmptyCells <= 12;
     var bonus = comboBonus + momentumBonus + zoneBonus;

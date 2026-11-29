@@ -162,7 +162,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
   IconData _abilityIcon(ArenaAbility ability) => switch (ability) {
     ArenaAbility.erase => Icons.bolt_rounded,
     ArenaAbility.shield => Icons.shield_rounded,
-    ArenaAbility.block => Icons.grid_3x3_rounded,
+    ArenaAbility.block => Icons.grid_on_rounded,
     ArenaAbility.swap => Icons.swap_horiz_rounded,
     ArenaAbility.doubleMove => Icons.double_arrow_rounded,
     ArenaAbility.scanner => Icons.radar_rounded,
