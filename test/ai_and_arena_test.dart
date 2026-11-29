@@ -50,11 +50,11 @@ void main() {
       expect(() => ArenaRules.validateTarget(board, 10, currentPlayer: Mark.x, ability: ArenaAbility.block), throwsStateError);
     });
   });
-}
-
   group('TACTIC opponent', () {
     test('takes an immediate RIVALRY scoring move', () {
-      final board = List<Mark?>.filled(144, null)..[0] = Mark.o..[1] = Mark.o;
+      final board = List<Mark?>.filled(144, null);
+      board[0] = Mark.o;
+      board[1] = Mark.o;
       final state = ArenaState(game: GameState(board: board, turn: Mark.o, moves: 8, hotZoneClaimedZone: 0));
       final action = TacticOpponent.chooseAction(state);
       expect(action.cell, 2);
@@ -82,4 +82,4 @@ void main() {
       expect(action.ability, ArenaAbility.doubleMove);
     });
   });
-
+}
