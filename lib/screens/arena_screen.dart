@@ -8,6 +8,7 @@ import '../game/game_state.dart';
 import '../game/game_engine.dart';
 import '../game/match_repository.dart';
 import '../game/match_protocol.dart';
+import '../game/player_profile.dart';
 
 class ArenaScreen extends StatefulWidget {
  const ArenaScreen({super.key});
@@ -20,6 +21,8 @@ class _ArenaScreenState extends State<ArenaScreen>{
  bool _recorded=false;
  int lastMovePoints=0;
  int _revision=0;
+ String _playerName='Player';
+ @override void initState(){super.initState();X12OProfileStore.load().then((profile){if(mounted)setState(()=>_playerName=profile.name);});}
  final List<MatchCommand> _commands=[];
  Color tint(Mark m)=>m==Mark.x?Palette.cyan:Palette.coral;
  void message(String s){ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(x12oText(context,s)), duration:Duration(seconds:2)));}
@@ -71,5 +74,5 @@ class _ArenaScreenState extends State<ArenaScreen>{
     ]))
    ])));
  }
- Widget player(Mark m){final active=state.game.turn==m;return Expanded(child:Container(padding:EdgeInsets.all(9),decoration:BoxDecoration(color:active?tint(m).withValues(alpha:.1):Palette.panel,borderRadius:BorderRadius.circular(11),border:Border.all(color:active?tint(m):Palette.line)),child:Row(children:[Text(m.symbol,style:TextStyle(color:tint(m),fontSize:21,fontWeight:FontWeight.w900)),SizedBox(width:7),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(x12oText(context,'PLAYER')+' '+m.symbol,style:TextStyle(fontSize:9,fontWeight:FontWeight.w900)),Text(state.energyFor(m).toString()+' '+x12oText(context,'ENERGY'),style:TextStyle(fontSize:8,color:Palette.muted))])),Text((m==Mark.x?state.game.xScore:state.game.oScore).toString(),style:TextStyle(fontSize:19,fontWeight:FontWeight.w900))])));}
+ Widget player(Mark m){final active=state.game.turn==m;return Expanded(child:Container(padding:EdgeInsets.all(9),decoration:BoxDecoration(color:active?tint(m).withValues(alpha:.1):Palette.panel,borderRadius:BorderRadius.circular(11),border:Border.all(color:active?tint(m):Palette.line)),child:Row(children:[Text(m.symbol,style:TextStyle(color:tint(m),fontSize:21,fontWeight:FontWeight.w900)),SizedBox(width:7),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(m==Mark.x?_playerName:'Opponent',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(fontSize:10,fontWeight:FontWeight.w900)),Text(state.energyFor(m).toString()+' '+x12oText(context,'ENERGY'),style:TextStyle(fontSize:8,color:Palette.muted))])),Text((m==Mark.x?state.game.xScore:state.game.oScore).toString(),style:TextStyle(fontSize:19,fontWeight:FontWeight.w900))])));}
 }
