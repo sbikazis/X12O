@@ -117,5 +117,75 @@ jobs:
           assert.equal(hostMoveTwo.state.turn, 'x');
           hostSocket.close();
           guestSocket.close();
-          console.log('Room lifecycle, WebSocket authentication, move broadcast and stale-command rejection passed.');
+          const domCreateResponse = await fetch(base + '/v1/rooms', {
+            method: 'POST',
+            headers: {'content-type': 'application/json'},
+            body: JSON.stringify({name: 'Dom Host', mode: 'dominion'}),
+          });
+          assert.equal(domCreateResponse.status, 201);
+          const domCreated = await domCreateResponse.json();
+          assert.equal(domCreated.state.mode, 'dominion');
+          assert.equal(domCreated.state.xEnergy, 2);
+          const domJoinResponse = await fetch(base + '/v1/rooms/' + domCreated.roomCode + '/join', {
+            method: 'POST',
+            headers: {'content-type': 'application/json'},
+            body: JSON.stringify({name: 'Dom Guest'}),
+          });
+          assert.equal(domJoinResponse.status, 200);
+          const domJoined = await domJoinResponse.json();
+          assert.equal(domJoined.state.mode, 'dominion');
+          const domSocketUrl = base.replace('http:', 'ws:') + '/v1/rooms/' + domCreated.roomCode + '/connect';
+          const openDomSocket = (token) => new Promise((resolve, reject) => {
+            const socket = new WebSocket(domSocketUrl, {headers: {Authorization: 'Bearer ' + token}});
+            socket.once('open', () => resolve(socket));
+            socket.once('error', reject);
+          });
+          const domHost = await openDomSocket(domCreated.token);
+          const domGuest = await openDomSocket(domJoined.token);
+          assert.equal((await nextMessage(domHost)).state.mode, 'dominion');
+          assert.equal((await nextMessage(domGuest)).state.mode, 'dominion');
+
+          let domHostUpdate = nextMessage(domHost);
+          domHost.send(JSON.stringify({type: 'ability', ability: 'scanner', seq: 0}));
+          let domState = (await domHostUpdate).state;
+          assert.equal(domState.revision, 1);
+          assert.equal(domState.turn, 'x');
+          assert.equal(domState.xEnergy, 1);
+
+          domHostUpdate = nextMessage(domHost);
+          domHost.send(JSON.stringify({type: 'place', cell: 65, seq: 1}));
+          domState = (await domHostUpdate).state;
+          assert.equal(domState.turn, 'o');
+          assert.equal(domState.xEnergy, 1, 'scanner must suppress the next energy regeneration');
+
+          let domGuestUpdate = nextMessage(domGuest);
+          domGuest.send(JSON.stringify({type: 'ability', ability: 'block', target: 66, seq: 2}));
+          domState = (await domGuestUpdate).state;
+          assert.deepEqual(domState.blockedCells, [66]);
+          assert.equal(domState.turn, 'x');
+
+          domHostUpdate = nextMessage(domHost);
+          domHost.send(JSON.stringify({type: 'place', cell: 67, seq: 3}));
+          domState = (await domHostUpdate).state;
+          assert.equal(domState.xEnergy, 2);
+
+          domGuestUpdate = nextMessage(domGuest);
+          domGuest.send(JSON.stringify({type: 'place', cell: 68, seq: 4}));
+          await domGuestUpdate;
+
+          domHostUpdate = nextMessage(domHost);
+          domHost.send(JSON.stringify({type: 'place', cell: 69, seq: 5}));
+          await domHostUpdate;
+
+          domGuestUpdate = nextMessage(domGuest);
+          domGuest.send(JSON.stringify({type: 'ability', ability: 'shield', target: 68, seq: 6}));
+          domState = (await domGuestUpdate).state;
+          assert.deepEqual(domState.protectedCells, [68]);
+
+          const protectedTargetError = nextMessage(domHost);
+          domHost.send(JSON.stringify({type: 'ability', ability: 'erase', target: 68, seq: 7}));
+          assert.match((await protectedTargetError).message, /TARGET_PROTECTED_OR_BLOCKED/);
+          domHost.close();
+          domGuest.close();
+          console.log('Classic and Dominion room lifecycle, tactical abilities, turn order, energy and protected-target validation passed.');
           NODE
