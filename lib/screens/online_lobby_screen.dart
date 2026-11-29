@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app.dart';
 import '../l10n/translations.dart';
 import '../online/online_match_client.dart';
+import '../game/player_profile.dart';
 import 'online_match_screen.dart';
 
 class OnlineLobbyScreen extends StatefulWidget {
@@ -17,6 +18,14 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> {
   final _codeController = TextEditingController();
   bool _busy = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    X12OProfileStore.load().then((profile) {
+      if (mounted) setState(() => _nameController.text = profile.name);
+    });
+  }
 
   Future<void> _openRoom({required bool create}) async {
     if (_busy) return;
