@@ -68,7 +68,7 @@ class _TacticalAcademyScreenState extends State<TacticalAcademyScreen> {
                 Text('${answered.length}/4', style: const TextStyle(color: Palette.lime, fontWeight: FontWeight.w900, fontSize: 11)),
               ]),
               const SizedBox(height: 6),
-              Text('${correct} correct · ${lessons.length - answered.length} lessons remaining', style: const TextStyle(color: Palette.muted, fontSize: 10)),
+              Text('$correct correct · ${lessons.length - answered.length} lessons remaining', style: const TextStyle(color: Palette.muted, fontSize: 10)),
             ]),
           ),
           const SizedBox(height: 22),
