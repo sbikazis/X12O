@@ -132,11 +132,20 @@ abstract final class MatchReducer {
         a.moves != b.moves ||
         a.finished != b.finished ||
         a.lastMove != b.lastMove ||
+        a.xMomentum != b.xMomentum ||
+        a.oMomentum != b.oMomentum ||
+        a.hotZoneClaimedZone != b.hotZoneClaimedZone ||
+        a.lastMoveBasePoints != b.lastMoveBasePoints ||
+        a.lastMoveBonusPoints != b.lastMoveBonusPoints ||
+        a.lastMoveEvents.length != b.lastMoveEvents.length ||
         a.board.length != b.board.length) {
       return false;
     }
     for (var i = 0; i < a.board.length; i++) {
       if (a.board[i] != b.board[i]) return false;
+    }
+    for (var i = 0; i < a.lastMoveEvents.length; i++) {
+      if (a.lastMoveEvents[i] != b.lastMoveEvents[i]) return false;
     }
     return true;
   }
