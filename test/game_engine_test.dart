@@ -75,10 +75,11 @@ void main() {
       final board = List<Mark?>.filled(144, null);
       board[0] = Mark.x;
       board[1] = Mark.x;
-      final state = GameEngine.play(GameState(board: board, turn: Mark.x, moves: 132, hotZoneClaimedZone: 0), 2);
+      final state = GameEngine.play(GameState(board: board, turn: Mark.x, moves: 132), 2);
       expect(state.finalClash, isTrue);
-      expect(state.lastMoveBonusPoints, 1);
-      expect(state.xScore, 2);
+      expect(state.lastMoveBonusPoints, 3);
+      expect(state.xScore, 4);
+      expect(state.lastMoveEvents, contains('HOT ZONE'));
       expect(state.lastMoveEvents, contains('FINAL CLASH'));
     });
     test('Hot Zone rotates after every twelve total moves', () {
