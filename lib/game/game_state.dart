@@ -13,7 +13,14 @@ class GameState {
     this.moves = 0,
     this.finished = false,
     this.lastMove,
-  }) : board = List<Mark?>.unmodifiable(board ?? List<Mark?>.filled(144, null));
+    this.xMomentum = 0,
+    this.oMomentum = 0,
+    this.hotZoneClaimedZone = -1,
+    this.lastMoveBasePoints = 0,
+    this.lastMoveBonusPoints = 0,
+    List<String> lastMoveEvents = const [],
+  })  : board = List<Mark?>.unmodifiable(board ?? List<Mark?>.filled(144, null)),
+        lastMoveEvents = List<String>.unmodifiable(lastMoveEvents);
 
   final List<Mark?> board;
   final Mark turn;
@@ -22,6 +29,18 @@ class GameState {
   final int moves;
   final bool finished;
   final int? lastMove;
+
+  /// RIVALRY metadata. It is deterministic and travels with replays.
+  final int xMomentum;
+  final int oMomentum;
+  final int hotZoneClaimedZone;
+  final int lastMoveBasePoints;
+  final int lastMoveBonusPoints;
+  final List<String> lastMoveEvents;
+
+  int get hotZoneIndex => (moves ~/ 12).clamp(0, 15);
+  bool get finalClash => moves >= 132;
+  int momentumFor(Mark mark) => mark == Mark.x ? xMomentum : oMomentum;
 
   Mark? get winner {
     if (!finished || xScore == oScore) return null;
