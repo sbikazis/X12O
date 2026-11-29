@@ -1,7 +1,9 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import '../app.dart';
 import '../l10n/translations.dart';
 import '../game/match_repository.dart';
+import '../game/player_profile.dart';
 import 'profile_editor_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -10,17 +12,24 @@ class ProfileScreen extends StatefulWidget {
 }
 class _ProfileScreenState extends State<ProfileScreen>{
  late Future<PlayerStats> _stats;
- @override void initState(){super.initState();_stats=MatchRepository.stats();}
+ X12OPlayerProfile _profile = X12OPlayerProfile.defaults;
+ @override void initState(){super.initState();_stats=MatchRepository.stats();_loadProfile();}
+ Future<void> _loadProfile() async { final profile=await X12OProfileStore.load(); if(mounted)setState(()=>_profile=profile); }
  void _refresh(){setState(()=>_stats=MatchRepository.stats());}
  @override Widget build(BuildContext context)=>Scaffold(
-  appBar:AppBar(title:Text(x12oText(context, 'PLAYER PROFILE'),style:TextStyle(fontSize:12,fontWeight:FontWeight.w900,letterSpacing:1.5)),actions:[IconButton(onPressed:() async { final changed=await Navigator.of(context).push<bool>(MaterialPageRoute(builder:(_) => const ProfileEditorScreen())); if(changed==true && mounted) setState(() {}); },icon:Icon(Icons.edit_rounded),tooltip:x12oText(context,'EDIT PROFILE')),IconButton(onPressed:_refresh,icon:Icon(Icons.refresh_rounded))]),
+  appBar:AppBar(title:Text(x12oText(context, 'PLAYER PROFILE'),style:TextStyle(fontSize:12,fontWeight:FontWeight.w900,letterSpacing:1.5)),actions:[IconButton(onPressed:() async { final changed=await Navigator.of(context).push<bool>(MaterialPageRoute(builder:(_) => const ProfileEditorScreen())); if(changed==true && mounted) await _loadProfile(); },icon:Icon(Icons.edit_rounded),tooltip:x12oText(context,'EDIT PROFILE')),IconButton(onPressed:_refresh,icon:Icon(Icons.refresh_rounded))]),
   body:FutureBuilder<PlayerStats>(future:_stats,builder:(context,snapshot){
    if(snapshot.connectionState==ConnectionState.waiting)return Center(child:CircularProgressIndicator());
    final stats=snapshot.data??PlayerStats(0,0,0,0,0,0,[]);
    return ListView(padding:EdgeInsets.all(20),children:[
     Container(padding:EdgeInsets.all(21),decoration:BoxDecoration(borderRadius:BorderRadius.circular(23),gradient:LinearGradient(colors:[Color(0xFF20384C),Palette.panel],begin:Alignment.topLeft,end:Alignment.bottomRight),border:Border.all(color:Palette.cyan.withValues(alpha:.25))),
      child:Column(children:[
-      CircleAvatar(radius:31,backgroundColor:Color(0xFF254354),child:Icon(Icons.person_rounded,size:32,color:Palette.cyan)),
+      CircleAvatar(radius:34,backgroundColor:Color(0xFF254354),backgroundImage:X12OProfileStore.avatarExists(_profile.avatarPath)?FileImage(File(_profile.avatarPath!)):null,child:X12OProfileStore.avatarExists(_profile.avatarPath)?null:Icon(Icons.person_rounded,size:34,color:Palette.cyan)),
+      SizedBox(height:10),
+      Text(_profile.name,style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
+      SizedBox(height:3),
+      Text(_profile.title.toUpperCase(),style:TextStyle(color:Palette.gold,fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1)),
+      if(_profile.bio.isNotEmpty) Padding(padding:EdgeInsets.only(top:5),child:Text(_profile.bio,textAlign:TextAlign.center,style:TextStyle(color:Palette.muted,fontSize:10))),
       SizedBox(height:12),Text(x12oText(context, 'LEVEL {level}').replaceAll('{level}', stats.level.toString()),style:TextStyle(fontSize:19,fontWeight:FontWeight.w900,letterSpacing:1.2)),
       SizedBox(height:4),Text(x12oText(context, '{xp} XP  ·  {remaining} XP TO NEXT LEVEL').replaceAll('{xp}', stats.xp.toString()).replaceAll('{remaining}', (100-stats.levelProgress).toString()),style:TextStyle(color:Palette.muted,fontSize:10,fontWeight:FontWeight.w800)),
       SizedBox(height:11),
