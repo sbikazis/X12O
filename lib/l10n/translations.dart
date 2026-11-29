@@ -1092,7 +1092,7 @@ final _extraTranslations = <String, Map<String, String>>{
     'COMBO': 'المجموعات المركّبة',
     'Complete 2 new scoring windows in one move for +1 bonus. Complete 4 or more for +2 instead. Base points are always preserved.': 'إذا أكملت الحركة نافذتين جديدتين للتسجيل تحصل على +1 إضافية. وإذا أكملت 4 نوافذ أو أكثر تحصل على +2 بدلاً منها. تبقى النقاط الأساسية محفوظة.',
     'A highlighted 3×3 zone changes every 12 placements. The first player to complete a new scoring line fully inside it earns +2. Each zone can be claimed once.': 'تتغير منطقة مضيئة بحجم 3×3 كل 12 حركة. أول لاعب يُكمل خطاً جديداً بالكامل داخلها يحصل على +2. يمكن السيطرة على كل منطقة مرة واحدة فقط.',
-    'When 12 playable cells remain (empty and not blocked), the final phase begins. If a RIVALRY bonus triggers, add +1 to the bonus total. Extra points are capped at +6 per move.': 'عندما تبقى 12 خلية فارغة تبدأ المرحلة الأخيرة. إذا تحققت مكافأة من نظام المنافسة تضاف +1 إلى مجموع المكافآت. الحد الأقصى للنقاط الإضافية هو +6 في الحركة الواحدة.',
+    'When 12 playable cells remain (empty and not blocked), the final phase begins. If a RIVALRY bonus triggers, add +1 to the bonus total. Extra points are capped at +6 per move.': 'عندما تبقى 12 خلية متاحة للعب (فارغة وغير مغلقة) تبدأ المرحلة الأخيرة. إذا تحققت مكافأة من نظام المنافسة تضاف +1 إلى مجموع المكافآت. الحد الأقصى للنقاط الإضافية هو +6 في الحركة الواحدة.',
     'MOMENTUM': 'سلسلة التسجيل',
     'HOT ZONE': 'منطقة السيطرة',
     'FINAL CLASH': 'المواجهة الأخيرة',
