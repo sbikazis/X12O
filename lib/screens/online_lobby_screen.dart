@@ -167,7 +167,7 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> {
 }
 
 class _ActionPanel extends StatelessWidget {
-  _ActionPanel({required this.title, required this.subtitle, required this.icon, required this.onTap});
+  const _ActionPanel({required this.title, required this.subtitle, required this.icon, required this.onTap});
   final String title;
   final String subtitle;
   final IconData icon;
