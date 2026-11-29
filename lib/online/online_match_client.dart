@@ -9,6 +9,8 @@ class OnlineRoomState {
   const OnlineRoomState({
     required this.roomCode,
     required this.status,
+    required this.mode,
+    required this.totalMoves,
     required this.playerX,
     required this.playerO,
     required this.board,
@@ -29,10 +31,19 @@ class OnlineRoomState {
     required this.finalClash,
     required this.lastMoveBonusPoints,
     required this.lastMoveEvents,
+    required this.xEnergy,
+    required this.oEnergy,
+    required this.protectedCells,
+    required this.blockedCells,
+    required this.doubleMoveFor,
+    required this.scannerPenaltyPlayers,
+    required this.scannerHints,
   });
 
   final String roomCode;
   final String status;
+  final String mode;
+  final int totalMoves;
   final String? playerX;
   final String? playerO;
   final List<String?> board;
@@ -53,17 +64,27 @@ class OnlineRoomState {
   final bool finalClash;
   final int lastMoveBonusPoints;
   final List<String> lastMoveEvents;
+  final int xEnergy;
+  final int oEnergy;
+  final List<int> protectedCells;
+  final List<int> blockedCells;
+  final String? doubleMoveFor;
+  final List<String> scannerPenaltyPlayers;
+  final List<int> scannerHints;
 
   factory OnlineRoomState.fromJson(Map<String, dynamic> json) {
     final players = Map<String, dynamic>.from(json['players'] as Map);
     final rawBoard = json['board'] as List<dynamic>;
     final moves = (json['moves'] as num).toInt();
+    final totalMoves = (json['totalMoves'] as num? ?? moves).toInt();
     if (rawBoard.length != 144) {
       throw const FormatException('The room returned an invalid board.');
     }
     return OnlineRoomState(
       roomCode: json['roomCode'] as String,
       status: json['status'] as String,
+      mode: json['mode'] as String? ?? 'classic',
+      totalMoves: totalMoves,
       playerX: players['x'] as String?,
       playerO: players['o'] as String?,
       board: List.unmodifiable(rawBoard.map((mark) => mark as String?)),
@@ -76,14 +97,21 @@ class OnlineRoomState {
       winner: json['winner'] as String?,
       xMomentum: (json['xMomentum'] as num? ?? 0).toInt(),
       oMomentum: (json['oMomentum'] as num? ?? 0).toInt(),
-      hotZoneIndex: (json['hotZoneIndex'] as num? ?? (moves ~/ 12).clamp(0, 15)).toInt(),
+      hotZoneIndex: (json['hotZoneIndex'] as num? ?? (totalMoves ~/ 12).clamp(0, 15)).toInt(),
       hotZoneClaimedZone: (json['hotZoneClaimedZone'] as num? ?? -1).toInt(),
       hotZoneClaimedEpoch: (json['hotZoneClaimedEpoch'] as num? ?? -1).toInt(),
-      hotZoneEpoch: (json['hotZoneEpoch'] as num? ?? moves ~/ 12).toInt(),
+      hotZoneEpoch: (json['hotZoneEpoch'] as num? ?? totalMoves ~/ 12).toInt(),
       hotZoneClaimedBy: json['hotZoneClaimedBy'] as String?,
       finalClash: json['finalClash'] as bool? ?? moves >= 132,
       lastMoveBonusPoints: (json['lastMoveBonusPoints'] as num? ?? 0).toInt(),
       lastMoveEvents: List<String>.unmodifiable((json['lastMoveEvents'] as List<dynamic>? ?? const []).map((event) => event.toString())),
+      xEnergy: (json['xEnergy'] as num? ?? 2).toInt(),
+      oEnergy: (json['oEnergy'] as num? ?? 2).toInt(),
+      protectedCells: List<int>.unmodifiable((json['protectedCells'] as List<dynamic>? ?? const []).map((value) => (value as num).toInt())),
+      blockedCells: List<int>.unmodifiable((json['blockedCells'] as List<dynamic>? ?? const []).map((value) => (value as num).toInt())),
+      doubleMoveFor: json['doubleMoveFor'] as String?,
+      scannerPenaltyPlayers: List<String>.unmodifiable((json['scannerPenaltyPlayers'] as List<dynamic>? ?? const []).map((value) => value.toString())),
+      scannerHints: List<int>.unmodifiable((json['scannerHints'] as List<dynamic>? ?? const []).map((value) => (value as num).toInt())),
     );
   }
 }
@@ -122,8 +150,8 @@ abstract final class OnlineMatchClient {
     defaultValue: _defaultApiBase,
   );
 
-  static Future<OnlineRoomSession> createRoom(String name) =>
-      _requestRoom('/v1/rooms', name, method: 'POST');
+  static Future<OnlineRoomSession> createRoom(String name, {String mode = 'classic'}) =>
+      _requestRoom('/v1/rooms', name, method: 'POST', mode: mode);
 
   static Future<OnlineRoomSession> joinRoom(String code, String name) =>
       _requestRoom('/v1/rooms/${code.trim().toUpperCase()}/join', name, method: 'POST');
@@ -132,13 +160,14 @@ abstract final class OnlineMatchClient {
     String path,
     String name, {
     required String method,
+    String mode = 'classic',
   }) async {
     final uri = Uri.parse('$apiBase$path');
     final response = method == 'POST'
         ? await http.post(
             uri,
             headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({'name': name.trim()}),
+            body: jsonEncode({'name': name.trim(), 'mode': mode}),
           ).timeout(const Duration(seconds: 15))
         : await http.get(uri).timeout(const Duration(seconds: 15));
     final decoded = jsonDecode(response.body);

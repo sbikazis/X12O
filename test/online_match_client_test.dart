@@ -6,6 +6,8 @@ void main() {
     final state = OnlineRoomState.fromJson({
       'roomCode': 'ABCDEFGH',
       'status': 'playing',
+      'mode': 'dominion',
+      'totalMoves': 1,
       'players': {'x': 'Host', 'o': 'Guest'},
       'board': List<String?>.filled(144, null)..[65] = 'x',
       'turn': 'o',
@@ -25,9 +27,22 @@ void main() {
       'finalClash': false,
       'lastMoveBonusPoints': 2,
       'lastMoveEvents': ['COMBO', 'HOT ZONE'],
+      'xEnergy': 4,
+      'oEnergy': 2,
+      'protectedCells': [65],
+      'blockedCells': [70],
+      'doubleMoveFor': null,
+      'scannerPenaltyPlayers': ['x'],
+      'scannerHints': [62],
     });
 
     expect(state.roomCode, 'ABCDEFGH');
+    expect(state.mode, 'dominion');
+    expect(state.totalMoves, 1);
+    expect(state.xEnergy, 4);
+    expect(state.protectedCells, [65]);
+    expect(state.blockedCells, [70]);
+    expect(state.scannerHints, [62]);
     expect(state.playerX, 'Host');
     expect(state.playerO, 'Guest');
     expect(state.board, hasLength(144));

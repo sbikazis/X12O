@@ -7,7 +7,8 @@ import '../game/player_profile.dart';
 import 'online_match_screen.dart';
 
 class OnlineLobbyScreen extends StatefulWidget {
-  const OnlineLobbyScreen({super.key});
+  const OnlineLobbyScreen({super.key, this.mode = 'classic'});
+  final String mode;
 
   @override
   State<OnlineLobbyScreen> createState() => _OnlineLobbyScreenState();
@@ -35,7 +36,7 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> {
           ? 'Player'
           : _nameController.text.trim();
       final session = create
-          ? await OnlineMatchClient.createRoom(name)
+          ? await OnlineMatchClient.createRoom(name, mode: widget.mode)
           : await OnlineMatchClient.joinRoom(_codeController.text, name);
       if (!mounted) return;
       await Navigator.of(context).push(MaterialPageRoute<void>(
@@ -80,7 +81,7 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> {
             Text(x12oText(context, 'Bring your rival.'), style: Theme.of(context).textTheme.headlineLarge),
             SizedBox(height: 9),
             Text(
-              'Play Classic online from two devices. Create a private room, share its invite code, and challenge your rival. TACTIC abilities online are coming next.',
+              'Play ${widget.mode == 'dominion' ? 'DOMINION' : 'CLASSIC'} online from two devices. Create a private room, share its invite code, and challenge your rival.',
               style: TextStyle(color: Palette.muted, height: 1.55),
             ),
             SizedBox(height: 27),

@@ -30,14 +30,8 @@ class _MatchSetupScreenState extends State<MatchSetupScreen> {
     final opponent = _opponent;
     if (opponent == null) return;
     if (opponent == _Opponent.online) {
-      if (dominion) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(x12oText(context, 'DOMINION ONLINE IS NOT READY YET.'))),
-        );
-        return;
-      }
       Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => const OnlineLobbyScreen(),
+        builder: (_) => OnlineLobbyScreen(mode: dominion ? 'dominion' : 'classic'),
       ));
       return;
     }
@@ -120,8 +114,7 @@ class _MatchSetupScreenState extends State<MatchSetupScreen> {
         icon: Icons.shield_moon_rounded,
         color: Palette.coral,
         onTap: () => _launch(dominion: true),
-        enabled: _opponent != _Opponent.online,
-        footnote: _opponent == _Opponent.online ? 'ONLINE DOMINION IS BEING PREPARED' : 'TACTICAL RULESET',
+        footnote: _opponent == _Opponent.online ? 'PLAY DOMINION ONLINE' : 'TACTICAL RULESET',
       ),
       if (_opponent == _Opponent.ai) ...[
         const SizedBox(height: 15),
