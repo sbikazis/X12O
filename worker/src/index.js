@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { applyMove, BOARD_CELLS } from "./rules.js";
+import { applyMove, applyAbility, BOARD_CELLS } from "./rules.js";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const ROOM_LIFETIME_MS = 24 * 60 * 60 * 1000;
@@ -42,22 +42,31 @@ function publicState(state) {
   return {
     roomCode: state.code,
     status: state.status,
+    mode: state.mode ?? "classic",
     players: { x: state.players.x?.name ?? null, o: state.players.o?.name ?? null },
     board: state.board,
     turn: state.turn,
     xScore: state.xScore,
     oScore: state.oScore,
     moves: state.moves,
+    totalMoves: state.totalMoves ?? state.moves,
     revision: state.revision,
     lastMove: state.lastMove,
-    hotZoneIndex: Math.floor(state.moves / 12) % 16,
-    hotZoneEpoch: Math.floor(state.moves / 12),
+    hotZoneIndex: Math.floor((state.totalMoves ?? state.moves) / 12) % 16,
+    hotZoneEpoch: Math.floor((state.totalMoves ?? state.moves) / 12),
     xMomentum: state.xMomentum ?? 0,
     oMomentum: state.oMomentum ?? 0,
     hotZoneClaimedZone: state.hotZoneClaimedZone ?? -1,
     hotZoneClaimedEpoch: state.hotZoneClaimedEpoch ?? -1,
     hotZoneClaimedBy: state.hotZoneClaimedBy ?? null,
-    finalClash: state.board.filter((cell) => cell === null).length <= 12,
+    finalClash: state.board.reduce((count, cell, i) => count + (cell === null && !(state.blockedCells ?? []).includes(i) ? 1 : 0), 0) <= 12,
+    xEnergy: state.xEnergy ?? 2,
+    oEnergy: state.oEnergy ?? 2,
+    protectedCells: state.protectedCells ?? [],
+    blockedCells: state.blockedCells ?? [],
+    doubleMoveFor: state.doubleMoveFor ?? null,
+    scannerPenaltyPlayers: state.scannerPenaltyPlayers ?? [],
+    scannerHints: state.scannerHints ?? [],
     lastMoveBasePoints: state.lastMoveBasePoints ?? 0,
     lastMoveBonusPoints: state.lastMoveBonusPoints ?? 0,
     lastMoveEvents: state.lastMoveEvents ?? [],
@@ -95,11 +104,12 @@ export class MatchRoom extends DurableObject {
     );
   }
 
-  async createRoom({ code, hostToken, hostName, now }) {
+  async createRoom({ code, hostToken, hostName, mode, now }) {
     if (this.loadState()) throw new Error("ROOM_CODE_TAKEN");
     const state = {
       version: 1,
       code,
+      mode: mode === "dominion" ? "dominion" : "classic",
       createdAt: now,
       expiresAt: now + ROOM_LIFETIME_MS,
       status: "waiting",
@@ -110,6 +120,7 @@ export class MatchRoom extends DurableObject {
       xScore: 0,
       oScore: 0,
       moves: 0,
+      totalMoves: 0,
       revision: 0,
       lastMove: null,
       xMomentum: 0,
@@ -120,6 +131,13 @@ export class MatchRoom extends DurableObject {
       lastMoveBasePoints: 0,
       lastMoveBonusPoints: 0,
       lastMoveEvents: [],
+      xEnergy: 2,
+      oEnergy: 2,
+      protectedCells: [],
+      blockedCells: [],
+      doubleMoveFor: null,
+      scannerPenaltyPlayers: [],
+      scannerHints: [],
     };
     this.saveState(state);
     await this.ctx.storage.setAlarm(state.expiresAt);
@@ -176,13 +194,16 @@ export class MatchRoom extends DurableObject {
         throw new Error("INVALID_MESSAGE");
       }
       const command = JSON.parse(message);
-      if (command.type !== "place" || !Number.isInteger(command.seq) ||
-          !Number.isInteger(command.cell)) throw new Error("INVALID_COMMAND");
+      if (!Number.isInteger(command.seq) || !["place", "ability"].includes(command.type) ||
+          (command.type === "place" && !Number.isInteger(command.cell)) ||
+          (command.type === "ability" && typeof command.ability !== "string")) throw new Error("INVALID_COMMAND");
 
       const state = this.loadState();
       if (!state || Date.now() >= state.expiresAt) throw new Error("ROOM_EXPIRED");
       if (command.seq !== state.revision) throw new Error("STALE_COMMAND");
-      const next = applyMove(state, seat, command.cell);
+      const next = command.type === "place"
+        ? applyMove(state, seat, command.cell)
+        : applyAbility(state, seat, command.ability, command.target ?? null);
       this.saveState(next);
       this.broadcast({ type: "state", state: publicState(next) });
     } catch (error) {
@@ -236,7 +257,8 @@ export default {
         const hostToken = randomToken();
         const stub = env.MATCH_ROOMS.getByName(code);
         try {
-          const state = await stub.createRoom({ code, hostToken, hostName, now: Date.now() });
+          const requestedMode = body?.mode === "dominion" ? "dominion" : "classic";
+          const state = await stub.createRoom({ code, hostToken, hostName, mode: requestedMode, now: Date.now() });
           return json({
             roomCode: code,
             seat: "x",
@@ -286,7 +308,7 @@ export default {
     if (inviteMatch && request.method === "GET") {
       const state = await env.MATCH_ROOMS.getByName(inviteMatch[1]).getRoomState();
       if (!state) return new Response("This X12O room has expired.", { status: 404 });
-      const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Join X12O room</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#080d19;color:#fff;font:16px system-ui}.card{max-width:420px;margin:24px;padding:32px;border:1px solid #26334a;border-radius:24px;background:#111a2b;text-align:center}h1{letter-spacing:4px}strong{display:block;color:#55e6e0;font-size:38px;letter-spacing:8px;margin:22px 0}p{color:#8e9ab0;line-height:1.6}</style><main class="card"><h1>X12O</h1><p>${state.players.x ?? "A player"} invited you to a private 12×12 match.</p><strong>${state.roomCode}</strong><p>Open X12O, choose <b>Online Rooms</b>, and enter this code to join.</p></main></html>`;
+      const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Join X12O room</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#080d19;color:#fff;font:16px system-ui}.card{max-width:420px;margin:24px;padding:32px;border:1px solid #26334a;border-radius:24px;background:#111a2b;text-align:center}h1{letter-spacing:4px}strong{display:block;color:#55e6e0;font-size:38px;letter-spacing:8px;margin:22px 0}p{color:#8e9ab0;line-height:1.6}</style><main class="card"><h1>X12O</h1><p>${state.players.x ?? "A player"} invited you to a private 12×12 ${state.mode === "dominion" ? "DOMINION" : "CLASSIC"} match.</p><strong>${state.roomCode}</strong><p>Open X12O, choose <b>Online Rooms</b>, and enter this code to join.</p></main></html>`;
       return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
     }
 

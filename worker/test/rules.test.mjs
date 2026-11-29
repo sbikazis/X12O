@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BOARD_CELLS, applyMove, pointsForMove } from "../src/rules.js";
+import { BOARD_CELLS, applyAbility, applyMove, pointsForMove } from "../src/rules.js";
 
 function emptyState(overrides = {}) {
   return {
@@ -11,6 +11,15 @@ function emptyState(overrides = {}) {
     oScore: 0,
     moves: 0,
     revision: 0,
+    totalMoves: 0,
+    mode: "classic",
+    xEnergy: 2,
+    oEnergy: 2,
+    protectedCells: [],
+    blockedCells: [],
+    doubleMoveFor: null,
+    scannerPenaltyPlayers: [],
+    scannerHints: [],
     xMomentum: 0,
     oMomentum: 0,
     hotZoneClaimedZone: -1,
@@ -61,6 +70,7 @@ test("applies a legal move and increments score, turn and revision", () => {
   assert.equal(next.turn, "o");
   assert.equal(next.moves, 3);
   assert.equal(next.revision, 3);
+  assert.equal(next.totalMoves, 3);
   assert.equal(next.board[62], "x");
 });
 
@@ -147,4 +157,56 @@ test("finishes only when all 144 cells are occupied", () => {
   const next = applyMove(state, "x", 143);
   assert.equal(next.status, "finished");
   assert.equal(next.moves, 144);
+});
+
+
+test("DOMINION scanner reveals threats without passing the turn", () => {
+  const board = Array(BOARD_CELLS).fill(null);
+  board[60] = "o"; board[61] = "o";
+  const next = applyAbility(emptyState({ mode: "dominion", board, xEnergy: 2 }), "x", "scanner");
+  assert.deepEqual(next.scannerHints, [62]);
+  assert.equal(next.turn, "x");
+  assert.equal(next.xEnergy, 1);
+  assert.equal(next.revision, 1);
+});
+
+test("DOMINION shield protects a mark from erase", () => {
+  const board = Array(BOARD_CELLS).fill(null); board[20] = "x";
+  const shielded = applyAbility(emptyState({ mode: "dominion", board, xEnergy: 3 }), "x", "shield", 20);
+  assert.deepEqual(shielded.protectedCells, [20]);
+  assert.equal(shielded.turn, "o");
+  assert.equal(shielded.xEnergy, 1);
+  assert.throws(() => applyAbility({ ...shielded, turn: "o", oEnergy: 4 }, "o", "erase", 20), /TARGET_PROTECTED_OR_BLOCKED/);
+});
+
+test("DOMINION eraser removes a rival mark but preserves banked points", () => {
+  const board = Array(BOARD_CELLS).fill(null); board[20] = "o";
+  const next = applyAbility(emptyState({ mode: "dominion", board, moves: 1, xScore: 7, xEnergy: 3 }), "x", "erase", 20);
+  assert.equal(next.board[20], null);
+  assert.equal(next.xScore, 7);
+  assert.equal(next.moves, 0);
+  assert.equal(next.turn, "o");
+});
+
+test("DOMINION block can close the last playable cell", () => {
+  const board = Array(BOARD_CELLS).fill("x"); board[143] = null;
+  const next = applyAbility(emptyState({ mode: "dominion", board, moves: 143, turn: "o" }), "o", "block", 143);
+  assert.equal(next.status, "finished");
+  assert.deepEqual(next.blockedCells, [143]);
+});
+
+test("DOMINION double move grants two placements after the rival replies", () => {
+  const armed = applyAbility(emptyState({ mode: "dominion", xEnergy: 5 }), "x", "doubleMove");
+  assert.equal(armed.turn, "o");
+  const reply = applyMove(armed, "o", 0);
+  assert.equal(reply.turn, "x");
+  const first = applyMove(reply, "x", 1);
+  assert.equal(first.turn, "x");
+  assert.equal(first.doubleMoveFor, null);
+  const second = applyMove(first, "x", 2);
+  assert.equal(second.turn, "o");
+});
+
+test("Classic rejects tactical abilities", () => {
+  assert.throws(() => applyAbility(emptyState(), "x", "scanner"), /ABILITIES_NOT_AVAILABLE/);
 });
