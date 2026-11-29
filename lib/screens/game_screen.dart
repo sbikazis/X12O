@@ -38,6 +38,14 @@ class _GameScreenState extends State<GameScreen> {
     });
   }
 
+  bool _isHotZoneCell(int index, int zone) {
+    final row = index ~/ GameEngine.size;
+    final col = index % GameEngine.size;
+    final top = (zone ~/ 4) * 3;
+    final left = (zone % 4) * 3;
+    return row >= top && row < top + 3 && col >= left && col < left + 3;
+  }
+
   void _resetMatch() {
     setState(() {
       state = GameState();
@@ -60,11 +68,14 @@ class _GameScreenState extends State<GameScreen> {
     if (movePoints > 0) HapticFeedback.mediumImpact();
     final command = MatchCommand.place(sequence: _revision, actor: state.turn, cell: index);
     final transition = MatchReducer.apply(mode: MatchMode.classic, revision: _revision, game: state, command: command);
+    final awarded = state.turn == Mark.x
+        ? transition.game.xScore - state.xScore
+        : transition.game.oScore - state.oScore;
     setState(() {
       state = transition.game;
       _revision = transition.revision;
       _commands.add(command);
-      lastMovePoints = movePoints;
+      lastMovePoints = awarded;
     });
     if (state.finished) {
       Future<void>.delayed(const Duration(milliseconds: 650), () { if (mounted) _result(); });
@@ -83,11 +94,14 @@ class _GameScreenState extends State<GameScreen> {
       if (movePoints > 0) HapticFeedback.mediumImpact();
       final command = MatchCommand.place(sequence: _revision, actor: state.turn, cell: index);
       final transition = MatchReducer.apply(mode: MatchMode.classic, revision: _revision, game: state, command: command);
+      final awarded = state.turn == Mark.x
+          ? transition.game.xScore - state.xScore
+          : transition.game.oScore - state.oScore;
       setState(() {
         state = transition.game;
         _revision = transition.revision;
         _commands.add(command);
-        lastMovePoints = movePoints;
+        lastMovePoints = awarded;
         aiThinking = false;
       });
       if (state.finished) {
@@ -222,6 +236,31 @@ class _GameScreenState extends State<GameScreen> {
               ),
             ),
             const SizedBox(height: 9),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(children: [
+                const Icon(Icons.local_fire_department_rounded, color: Palette.gold, size: 14),
+                const SizedBox(width: 6),
+                Expanded(child: Text(
+                  state.finalClash
+                      ? 'FINAL CLASH  ·  12 CELLS LEFT AT PHASE START'
+                      : 'HOT ZONE  ·  ${(state.hotZoneIndex ~/ 4) * 3 + 1}-${(state.hotZoneIndex ~/ 4) * 3 + 3} / ${(state.hotZoneIndex % 4) * 3 + 1}-${(state.hotZoneIndex % 4) * 3 + 3}',
+                  style: const TextStyle(color: Palette.gold, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: .55),
+                )),
+                Text('STREAK  X ${state.xMomentum}  ·  O ${state.oMomentum}',
+                    style: const TextStyle(color: Palette.muted, fontSize: 8, fontWeight: FontWeight.w800)),
+              ]),
+            ),
+            if (state.lastMoveEvents.isNotEmpty && lastMovePoints > 0)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(state.lastMoveEvents.join('  +  '),
+                      style: const TextStyle(color: Palette.lime, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: .6)),
+                ),
+              ),
+            const SizedBox(height: 5),
             Expanded(
               child: Center(
                 child: ConstrainedBox(
@@ -244,6 +283,7 @@ class _GameScreenState extends State<GameScreen> {
                         itemBuilder: (_, index) => _Cell(
                           mark: state.board[index],
                           last: state.lastMove == index,
+                          hotZone: _isHotZoneCell(index, state.hotZoneIndex),
                           onTap: () => _move(index),
                         ),
                       ),
@@ -340,9 +380,10 @@ class _PlayerPanel extends StatelessWidget {
 }
 
 class _Cell extends StatelessWidget {
-  const _Cell({required this.mark, required this.last, required this.onTap});
+  const _Cell({required this.mark, required this.last, required this.hotZone, required this.onTap});
   final Mark? mark;
   final bool last;
+  final bool hotZone;
   final VoidCallback onTap;
 
   @override
@@ -356,10 +397,12 @@ class _Cell extends StatelessWidget {
         curve: Curves.easeOutCubic,
         decoration: BoxDecoration(
           gradient: mark == null
-              ? LinearGradient(colors: [Palette.panel2.withValues(alpha: .82), Palette.panel.withValues(alpha: .9)])
+              ? LinearGradient(colors: hotZone
+                  ? [Palette.gold.withValues(alpha: .17), Palette.panel2.withValues(alpha: .9)]
+                  : [Palette.panel2.withValues(alpha: .82), Palette.panel.withValues(alpha: .9)])
               : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [tint.withValues(alpha: .23), tint.withValues(alpha: .07)]),
           borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: last ? Palette.lime.withValues(alpha: .95) : mark != null ? tint.withValues(alpha: .32) : Colors.white.withValues(alpha: .055), width: last ? 1.25 : .55),
+          border: Border.all(color: last ? Palette.lime.withValues(alpha: .95) : mark != null ? tint.withValues(alpha: .32) : hotZone ? Palette.gold.withValues(alpha: .32) : Colors.white.withValues(alpha: .055), width: last ? 1.25 : hotZone ? .85 : .55),
           boxShadow: last ? [BoxShadow(color: Palette.lime.withValues(alpha: .25), blurRadius: 9)] : mark != null ? [BoxShadow(color: tint.withValues(alpha: .07), blurRadius: 4)] : null,
         ),
         child: Center(
