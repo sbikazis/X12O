@@ -18,6 +18,8 @@ void main() {
       'xMomentum': 2,
       'oMomentum': 1,
       'hotZoneIndex': 3,
+      'hotZoneClaimedZone': 3,
+      'hotZoneClaimedBy': 'x',
       'finalClash': false,
       'lastMoveBonusPoints': 2,
       'lastMoveEvents': ['COMBO', 'HOT ZONE'],
@@ -34,6 +36,8 @@ void main() {
     expect(state.xMomentum, 2);
     expect(state.oMomentum, 1);
     expect(state.hotZoneIndex, 3);
+    expect(state.hotZoneClaimedZone, 3);
+    expect(state.hotZoneClaimedBy, 'x');
     expect(state.lastMoveBonusPoints, 2);
     expect(state.lastMoveEvents, ['COMBO', 'HOT ZONE']);
   });
