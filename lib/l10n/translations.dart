@@ -228,6 +228,7 @@ const Map<String, Map<String, String>> _translations = {
     'RETURN TO BASE': 'العودة إلى الرئيسية',
     'WINNER': 'الفائز',
     'SEASON 01  /  LIVE MATCH': 'الموسم 01 / مباراة مباشرة',
+    'POINTS': 'نقاط',
   },'fr': {
     'THINK BIGGER.': 'VOYEZ PLUS GRAND.',
     'A new way\nto play XO.': 'Une nouvelle façon\nde jouer au XO.',
@@ -440,6 +441,7 @@ const Map<String, Map<String, String>> _translations = {
     'RETURN TO BASE': 'RETOUR À L’ACCUEIL',
     'WINNER': 'GAGNANT',
     'SEASON 01  /  LIVE MATCH': 'SAISON 01 / MATCH EN COURS',
+    'POINTS': 'POINTS',
   },'ja': {
     'THINK BIGGER.': 'もっと大きく考えよう。',
     'A new way\nto play XO.': 'XOの\n新しい遊び方。',
@@ -652,6 +654,7 @@ const Map<String, Map<String, String>> _translations = {
     'RETURN TO BASE': 'ホームに戻る',
     'WINNER': '勝者',
     'SEASON 01  /  LIVE MATCH': 'シーズン01 / 対戦中',
+    'POINTS': 'ポイント',
   },'es': {
     'THINK BIGGER.': 'PIENSA EN GRANDE.',
     'A new way\nto play XO.': 'Una nueva forma\nde jugar al XO.',
@@ -864,6 +867,7 @@ const Map<String, Map<String, String>> _translations = {
     'RETURN TO BASE': 'VOLVER AL INICIO',
     'WINNER': 'GANADOR',
     'SEASON 01  /  LIVE MATCH': 'TEMPORADA 01 / PARTIDA EN CURSO',
+    'POINTS': 'PUNTOS',
   },'pt': {
     'THINK BIGGER.': 'PENSE MAIS ALTO.',
     'A new way\nto play XO.': 'Uma nova forma\nde jogar XO.',
@@ -1076,6 +1080,7 @@ const Map<String, Map<String, String>> _translations = {
     'RETURN TO BASE': 'VOLTAR AO INÍCIO',
     'WINNER': 'VENCEDOR',
     'SEASON 01  /  LIVE MATCH': 'TEMPORADA 01 / PARTIDA EM CURSO',
+    'POINTS': 'PONTOS',
   },
 };
 
