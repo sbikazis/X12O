@@ -151,7 +151,7 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> {
                 width: double.infinity,
                 padding: EdgeInsets.all(13),
                 decoration: BoxDecoration(color: Palette.coral.withValues(alpha: .1), borderRadius: BorderRadius.circular(12), border: Border.all(color: Palette.coral.withValues(alpha: .3))),
-                child: Text(_error!, style: TextStyle(color: Palette.coral, fontSize: 12)),
+                child: Text(x12oText(context, _error!), style: TextStyle(color: Palette.coral, fontSize: 12)),
               ),
             ],
             SizedBox(height: 24),
