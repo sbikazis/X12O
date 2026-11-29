@@ -156,7 +156,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
               if (_connecting) SizedBox(width: 13, height: 13, child: CircularProgressIndicator(strokeWidth: 2, color: Palette.cyan))
               else Icon(_connectionError == null ? Icons.circle : Icons.wifi_off_rounded, color: _connectionError == null ? Palette.cyan : Palette.coral, size: 12),
               SizedBox(width: 9),
-              Expanded(child: Text(status, style: TextStyle(color: myTurn ? Palette.cyan : Palette.muted, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .7))),
+              Expanded(child: Text(x12oText(context, status), style: TextStyle(color: myTurn ? Palette.cyan : Palette.muted, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .7))),
               Text(x12oText(context, '${_state.moves}/144'), style: TextStyle(color: Palette.muted, fontSize: 10, fontWeight: FontWeight.w800)),
             ]),
           ),
@@ -254,7 +254,7 @@ class _PlayerPanel extends StatelessWidget {
         SizedBox(width: 8),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
-          Text(isMe ? 'YOU' : 'RIVAL', style: TextStyle(color: Palette.muted, fontSize: 8, letterSpacing: 1)),
+          Text(x12oText(context, isMe ? 'YOU' : 'RIVAL'), style: TextStyle(color: Palette.muted, fontSize: 8, letterSpacing: 1)),
         ])),
         Text(x12oText(context, '$score'), style: TextStyle(color: color, fontSize: 22, fontWeight: FontWeight.w900)),
       ]),
