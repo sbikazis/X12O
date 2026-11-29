@@ -78,7 +78,7 @@ test("applies Momentum to the second consecutive scoring turn", () => {
   const board = Array(BOARD_CELLS).fill(null);
   board[0] = "x";
   board[1] = "x";
-  const next = applyMove(emptyState({ board, moves: 8, revision: 8, xMomentum: 1, hotZoneClaimedZone: 0 }), "x", 2);
+  const next = applyMove(emptyState({ board, moves: 8, revision: 8, xMomentum: 1, hotZoneClaimedZone: 0, hotZoneClaimedEpoch: 0 }), "x", 2);
   assert.equal(next.xScore, 2);
   assert.equal(next.xMomentum, 2);
   assert.equal(next.lastMoveEvents.includes("MOMENTUM"), true);
