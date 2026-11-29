@@ -66,7 +66,8 @@ export function applyMove(state, seat, cell) {
   const board = state.board.slice();
   board[cell] = seat;
   const base = pointsForMove(board, cell, seat);
-  const zone = Math.min(15, Math.floor(state.moves / 12));
+  const zoneEpoch = Math.floor(state.moves / 12);
+  const zone = zoneEpoch % 16;
   const events = [];
   let combo = 0;
   if (base >= 4) { combo = 2; events.push("COMBO x4"); }
@@ -78,7 +79,7 @@ export function applyMove(state, seat, cell) {
   if (momentum > 0) events.push("MOMENTUM");
 
   let hotZone = 0;
-  if ((state.hotZoneClaimedZone ?? -1) !== zone && scoresInsideHotZone(board, cell, seat, zone)) {
+  if ((state.hotZoneClaimedEpoch ?? -1) !== zoneEpoch && scoresInsideHotZone(board, cell, seat, zone)) {
     hotZone = 2;
     events.push("HOT ZONE");
   }
@@ -98,6 +99,7 @@ export function applyMove(state, seat, cell) {
     xMomentum: seat === "x" ? nextMomentum : (state.xMomentum ?? 0),
     oMomentum: seat === "o" ? nextMomentum : (state.oMomentum ?? 0),
     hotZoneClaimedZone: hotZone > 0 ? zone : (state.hotZoneClaimedZone ?? -1),
+    hotZoneClaimedEpoch: hotZone > 0 ? zoneEpoch : (state.hotZoneClaimedEpoch ?? -1),
     hotZoneClaimedBy: hotZone > 0 ? seat : (state.hotZoneClaimedBy ?? null),
     lastMoveBasePoints: base,
     lastMoveBonusPoints: bonus,
