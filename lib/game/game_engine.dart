@@ -61,7 +61,7 @@ abstract final class GameEngine {
     return false;
   }
 
-  static GameState play(GameState state, int index) {
+  static GameState play(GameState state, int index, {Set<int> blockedCells = const {}}) {
     if (state.finished) throw StateError('Match has finished.');
     if (index < 0 || index >= cells) throw RangeError.index(index, state.board);
     if (state.board[index] != null) throw StateError('Cell is occupied.');
@@ -93,7 +93,8 @@ abstract final class GameEngine {
 
     // Final Clash starts once 12 cells remain. It adds one tactical point
     // when at least one RIVALRY event is triggered, without multiplying base score.
-    final finalClash = state.moves >= 132;
+    final playableEmptyCells = board.asMap().entries.where((entry) => entry.value == null && !blockedCells.contains(entry.key)).length;
+    final finalClash = playableEmptyCells <= 12;
     var bonus = comboBonus + momentumBonus + zoneBonus;
     if (finalClash && bonus > 0) {
       bonus += 1;
@@ -109,6 +110,7 @@ abstract final class GameEngine {
       xScore: state.xScore + (state.turn == Mark.x ? base + bonus : 0),
       oScore: state.oScore + (state.turn == Mark.o ? base + bonus : 0),
       moves: moves,
+      totalMoveCount: state.totalMoves + 1,
       finished: moves == cells,
       lastMove: index,
       xMomentum: state.turn == Mark.x ? nextMomentum : state.xMomentum,
