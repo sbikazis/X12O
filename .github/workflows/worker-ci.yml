@@ -188,13 +188,23 @@ jobs:
 
           hostUpdate = nextMessage(domHost);
           guestUpdate = nextMessage(domGuest);
-          domGuest.send(JSON.stringify({type: 'ability', ability: 'shield', target: 68, seq: 6}));
+          domGuest.send(JSON.stringify({type: 'place', cell: 70, seq: 6}));
+          await Promise.all([hostUpdate, guestUpdate]);
+
+          hostUpdate = nextMessage(domHost);
+          guestUpdate = nextMessage(domGuest);
+          domHost.send(JSON.stringify({type: 'place', cell: 71, seq: 7}));
+          await Promise.all([hostUpdate, guestUpdate]);
+
+          hostUpdate = nextMessage(domHost);
+          guestUpdate = nextMessage(domGuest);
+          domGuest.send(JSON.stringify({type: 'ability', ability: 'shield', target: 68, seq: 8}));
           updates = await Promise.all([hostUpdate, guestUpdate]);
           domState = updates[1].state;
           assert.deepEqual(domState.protectedCells, [68]);
 
           const protectedTargetError = nextMessage(domHost);
-          domHost.send(JSON.stringify({type: 'ability', ability: 'erase', target: 68, seq: 7}));
+          domHost.send(JSON.stringify({type: 'ability', ability: 'erase', target: 68, seq: 9}));
           assert.match((await protectedTargetError).message, /TARGET_PROTECTED_OR_BLOCKED/);
           domHost.close();
           domGuest.close();
