@@ -1115,6 +1115,8 @@ final _extraTranslations = <String, Map<String, String>>{
     'ONLINE RIVAL': 'منافس عبر الإنترنت',
     'Challenge a friend remotely': 'تحدَّ صديقاً عن بُعد',
     'TACTIC uses the same scoring system, with tactical abilities and energy. Both players start with 2 energy. Each normal placement restores 1 energy, up to a maximum of 6. Abilities that change the board use your turn.': 'يستخدم طور تكتيك نظام التسجيل نفسه مع القدرات والطاقة. يبدأ اللاعبان بطاقتين. كل وضع عادي يعيد نقطة طاقة حتى 6. القدرات التي تغيّر اللوحة تستهلك دورك.',
+    'Score on two of your own consecutive scoring turns to earn +1. From your third consecutive scoring turn onward, earn +2. A non-scoring placement or a TACTIC ability that consumes your turn resets your streak.': 'إذا سجلت في دورين متتاليين لك تحصل على +1. ومن دورك الثالث المتتالي تحصل على +2. الحركة التي لا تسجل أو قدرة تكتيكية تستهلك دورك تعيد السلسلة إلى الصفر.',
+    'TACTIC ends when every playable cell is occupied or blocked. The player with the higher score wins. Use energy carefully: every ability has an opportunity cost.': 'ينتهي طور تكتيك عندما تمتلئ كل الخلايا المتاحة أو تُغلق. يفوز صاحب النتيجة الأعلى. استخدم الطاقة بحكمة، فكل قدرة لها تكلفة استراتيجية.',
   },
   'fr': {
     'TACTIC: DOMINION': 'TACTIC : DOMINION',
