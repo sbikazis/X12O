@@ -50,6 +50,11 @@ function publicState(state) {
     moves: state.moves,
     revision: state.revision,
     lastMove: state.lastMove,
+    hotZoneIndex: Math.min(15, Math.floor(state.moves / 12)),
+    finalClash: state.moves >= 132,
+    lastMoveBasePoints: state.lastMoveBasePoints ?? 0,
+    lastMoveBonusPoints: state.lastMoveBonusPoints ?? 0,
+    lastMoveEvents: state.lastMoveEvents ?? [],
     winner: state.status === "finished"
       ? state.xScore === state.oScore ? "draw" : state.xScore > state.oScore ? "x" : "o"
       : null,
@@ -101,6 +106,12 @@ export class MatchRoom extends DurableObject {
       moves: 0,
       revision: 0,
       lastMove: null,
+      xMomentum: 0,
+      oMomentum: 0,
+      hotZoneClaimedZone: -1,
+      lastMoveBasePoints: 0,
+      lastMoveBonusPoints: 0,
+      lastMoveEvents: [],
     };
     this.saveState(state);
     await this.ctx.storage.setAlarm(state.expiresAt);
