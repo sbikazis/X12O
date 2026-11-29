@@ -55,7 +55,7 @@ void main() {
       final board = List<Mark?>.filled(144, null);
       board[0] = Mark.o;
       board[1] = Mark.o;
-      final state = ArenaState(game: GameState(board: board, turn: Mark.o, moves: 8, hotZoneClaimedZone: 0));
+      final state = ArenaState(game: GameState(board: board, turn: Mark.o, moves: 8, hotZoneClaimedZone: 0, hotZoneClaimedEpoch: 0));
       final action = TacticOpponent.chooseAction(state);
       expect(action.cell, 2);
       expect(action.ability, isNull);
