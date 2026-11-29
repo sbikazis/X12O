@@ -127,7 +127,7 @@ class _GameScreenState extends State<GameScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(onPressed: () => Navigator.pop(context), icon: Icon(Icons.arrow_back_rounded)),
-        title: Text(widget.vsAi ? 'AI CHALLENGE' : 'CLASSIC MATCH', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 1.7)),
+        title: Text(x12oText(context, widget.vsAi ? 'AI CHALLENGE' : 'CLASSIC MATCH'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 1.7)),
         actions: [
           if (widget.vsAi) PopupMenuButton<AiDifficulty>(
             tooltip: x12oText(context, 'AI difficulty'),
