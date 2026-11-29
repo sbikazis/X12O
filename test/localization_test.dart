@@ -12,6 +12,7 @@ void main() {
   testWidgets('Arabic home copy is translated', (tester) async {
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('ar'),
+      supportedLocales: x12oLocales,
       home: Builder(builder: (context) => Text(x12oText(context, 'THINK BIGGER.'))),
     ));
     expect(find.text('فكّر بشكل أكبر.'), findsOneWidget);
@@ -20,6 +21,7 @@ void main() {
   testWidgets('Japanese rulebook copy is translated', (tester) async {
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('ja'),
+      supportedLocales: x12oLocales,
       home: Builder(builder: (context) => Text(x12oText(context, 'THE RULEBOOK'))),
     ));
     expect(find.text('ルールブック'), findsOneWidget);
@@ -28,6 +30,7 @@ void main() {
   testWidgets('Portuguese gameplay copy is translated', (tester) async {
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('pt'),
+      supportedLocales: x12oLocales,
       home: Builder(builder: (context) => Text(x12oText(context, 'PLAY AGAIN'))),
     ));
     expect(find.text('JOGAR NOVAMENTE'), findsOneWidget);
@@ -36,6 +39,7 @@ void main() {
   testWidgets('French interface copy is translated', (tester) async {
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('fr'),
+      supportedLocales: x12oLocales,
       home: Builder(builder: (context) => Text(x12oText(context, 'PLAY AGAIN'))),
     ));
     expect(find.text('REJOUER'), findsOneWidget);
@@ -44,6 +48,7 @@ void main() {
   testWidgets('Spanish interface copy is translated', (tester) async {
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('es'),
+      supportedLocales: x12oLocales,
       home: Builder(builder: (context) => Text(x12oText(context, 'PLAY AGAIN'))),
     ));
     expect(find.text('JUGAR DE NUEVO'), findsOneWidget);
