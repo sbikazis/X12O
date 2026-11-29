@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../app.dart';
 import '../l10n/translations.dart';
 import '../game/match_repository.dart';
+import 'profile_editor_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -12,7 +13,7 @@ class _ProfileScreenState extends State<ProfileScreen>{
  @override void initState(){super.initState();_stats=MatchRepository.stats();}
  void _refresh(){setState(()=>_stats=MatchRepository.stats());}
  @override Widget build(BuildContext context)=>Scaffold(
-  appBar:AppBar(title:Text(x12oText(context, 'PLAYER PROFILE'),style:TextStyle(fontSize:12,fontWeight:FontWeight.w900,letterSpacing:1.5)),actions:[IconButton(onPressed:_refresh,icon:Icon(Icons.refresh_rounded))]),
+  appBar:AppBar(title:Text(x12oText(context, 'PLAYER PROFILE'),style:TextStyle(fontSize:12,fontWeight:FontWeight.w900,letterSpacing:1.5)),actions:[IconButton(onPressed:() async { final changed=await Navigator.of(context).push<bool>(MaterialPageRoute(builder:(_) => const ProfileEditorScreen())); if(changed==true && mounted) setState(() {}); },icon:Icon(Icons.edit_rounded),tooltip:x12oText(context,'EDIT PROFILE')),IconButton(onPressed:_refresh,icon:Icon(Icons.refresh_rounded))]),
   body:FutureBuilder<PlayerStats>(future:_stats,builder:(context,snapshot){
    if(snapshot.connectionState==ConnectionState.waiting)return Center(child:CircularProgressIndicator());
    final stats=snapshot.data??PlayerStats(0,0,0,0,0,0,[]);
