@@ -181,6 +181,8 @@ const Map<String, Map<String, String>> _translations = {
     'AI / EASY': 'ذكاء اصطناعي / سهل',
     'AI / MEDIUM': 'ذكاء اصطناعي / متوسط',
     'AI / HARD': 'ذكاء اصطناعي / صعب',
+    'Three matching symbols in a straight horizontal, vertical or diagonal line score one point. Every distinct three-cell window counts: a run of four scores two points. Crossed lines count separately.': 'ثلاثة رموز متطابقة في خط مستقيم أفقي أو عمودي أو قطري تمنح نقطة واحدة. تُحتسب كل مجموعة مختلفة من ثلاث خانات؛ أربع خانات متتالية تمنح نقطتين. والخطوط المتقاطعة تُحتسب بشكل مستقل.',
+    'Received an invalid update from the match server.': 'وصل تحديث غير صالح من خادم المباراة.',
   },'fr': {
     'THINK BIGGER.': 'VOYEZ PLUS GRAND.',
     'A new way\nto play XO.': 'Une nouvelle façon\nde jouer au XO.',
@@ -346,6 +348,8 @@ const Map<String, Map<String, String>> _translations = {
     'AI / EASY': 'IA / FACILE',
     'AI / MEDIUM': 'IA / MOYEN',
     'AI / HARD': 'IA / DIFFICILE',
+    'Three matching symbols in a straight horizontal, vertical or diagonal line score one point. Every distinct three-cell window counts: a run of four scores two points. Crossed lines count separately.': 'Trois symboles identiques alignés horizontalement, verticalement ou en diagonale rapportent un point. Chaque groupe distinct de trois cases compte ; quatre cases consécutives rapportent deux points. Les lignes croisées comptent séparément.',
+    'Received an invalid update from the match server.': 'Le serveur a envoyé une mise à jour invalide.',
   },'ja': {
     'THINK BIGGER.': 'もっと大きく考えよう。',
     'A new way\nto play XO.': 'XOの\n新しい遊び方。',
@@ -511,6 +515,8 @@ const Map<String, Map<String, String>> _translations = {
     'AI / EASY': 'AI / かんたん',
     'AI / MEDIUM': 'AI / ふつう',
     'AI / HARD': 'AI / むずかしい',
+    'Three matching symbols in a straight horizontal, vertical or diagonal line score one point. Every distinct three-cell window counts: a run of four scores two points. Crossed lines count separately.': '横・縦・斜めに同じ記号を3つ並べると1点です。異なる3マスの組み合わせごとに得点し、4連続は2点です。交差するラインは別々に集計します。',
+    'Received an invalid update from the match server.': '対戦サーバーから無効な更新を受信しました。',
   },'es': {
     'THINK BIGGER.': 'PIENSA EN GRANDE.',
     'A new way\nto play XO.': 'Una nueva forma\nde jugar al XO.',
@@ -676,6 +682,8 @@ const Map<String, Map<String, String>> _translations = {
     'AI / EASY': 'IA / FÁCIL',
     'AI / MEDIUM': 'IA / MEDIO',
     'AI / HARD': 'IA / DIFÍCIL',
+    'Three matching symbols in a straight horizontal, vertical or diagonal line score one point. Every distinct three-cell window counts: a run of four scores two points. Crossed lines count separately.': 'Tres símbolos iguales en línea recta horizontal, vertical o diagonal suman un punto. Cuenta cada grupo distinto de tres casillas; cuatro seguidas suman dos puntos. Las líneas cruzadas puntúan por separado.',
+    'Received an invalid update from the match server.': 'El servidor de la partida envió una actualización no válida.',
   },'pt': {
     'THINK BIGGER.': 'PENSE MAIS ALTO.',
     'A new way\nto play XO.': 'Uma nova forma\nde jogar XO.',
@@ -841,6 +849,8 @@ const Map<String, Map<String, String>> _translations = {
     'AI / EASY': 'IA / FÁCIL',
     'AI / MEDIUM': 'IA / MÉDIO',
     'AI / HARD': 'IA / DIFÍCIL',
+    'Three matching symbols in a straight horizontal, vertical or diagonal line score one point. Every distinct three-cell window counts: a run of four scores two points. Crossed lines count separately.': 'Três símbolos iguais alinhados na horizontal, vertical ou diagonal valem um ponto. Cada grupo distinto de três casas conta; quatro seguidas valem dois pontos. As linhas cruzadas pontuam separadamente.',
+    'Received an invalid update from the match server.': 'O servidor da partida enviou uma atualização inválida.',
   },
 };
 
