@@ -88,11 +88,17 @@ test("claims the Hot Zone only once", () => {
   const board = Array(BOARD_CELLS).fill(null);
   board[0] = "x";
   board[1] = "x";
+  board[12] = "o";
+  board[13] = "o";
   const next = applyMove(emptyState({ board, moves: 8, revision: 8 }), "x", 2);
   assert.equal(next.xScore, 3);
   assert.equal(next.hotZoneClaimedZone, 0);
   assert.equal(next.hotZoneClaimedBy, "x");
   assert.equal(next.lastMoveEvents.includes("HOT ZONE"), true);
+  const second = applyMove(next, "o", 14);
+  assert.equal(second.oScore, 1);
+  assert.equal(second.lastMoveBonusPoints, 0);
+  assert.equal(second.hotZoneClaimedBy, "x");
 });
 
 test("activates Final Clash when twelve playable cells remain", () => {
