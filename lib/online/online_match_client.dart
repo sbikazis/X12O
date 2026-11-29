@@ -19,6 +19,12 @@ class OnlineRoomState {
     required this.revision,
     required this.lastMove,
     required this.winner,
+    required this.xMomentum,
+    required this.oMomentum,
+    required this.hotZoneIndex,
+    required this.finalClash,
+    required this.lastMoveBonusPoints,
+    required this.lastMoveEvents,
   });
 
   final String roomCode;
@@ -33,10 +39,17 @@ class OnlineRoomState {
   final int revision;
   final int? lastMove;
   final String? winner;
+  final int xMomentum;
+  final int oMomentum;
+  final int hotZoneIndex;
+  final bool finalClash;
+  final int lastMoveBonusPoints;
+  final List<String> lastMoveEvents;
 
   factory OnlineRoomState.fromJson(Map<String, dynamic> json) {
     final players = Map<String, dynamic>.from(json['players'] as Map);
     final rawBoard = json['board'] as List<dynamic>;
+    final moves = (json['moves'] as num).toInt();
     if (rawBoard.length != 144) {
       throw const FormatException('The room returned an invalid board.');
     }
@@ -49,10 +62,16 @@ class OnlineRoomState {
       turn: json['turn'] as String,
       xScore: (json['xScore'] as num).toInt(),
       oScore: (json['oScore'] as num).toInt(),
-      moves: (json['moves'] as num).toInt(),
+      moves: moves,
       revision: (json['revision'] as num).toInt(),
       lastMove: (json['lastMove'] as num?)?.toInt(),
       winner: json['winner'] as String?,
+      xMomentum: (json['xMomentum'] as num? ?? 0).toInt(),
+      oMomentum: (json['oMomentum'] as num? ?? 0).toInt(),
+      hotZoneIndex: (json['hotZoneIndex'] as num? ?? (moves ~/ 12).clamp(0, 15)).toInt(),
+      finalClash: json['finalClash'] as bool? ?? moves >= 132,
+      lastMoveBonusPoints: (json['lastMoveBonusPoints'] as num? ?? 0).toInt(),
+      lastMoveEvents: List<String>.unmodifiable((json['lastMoveEvents'] as List<dynamic>? ?? const []).map((event) => event.toString())),
     );
   }
 }
