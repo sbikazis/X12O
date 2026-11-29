@@ -47,7 +47,7 @@ void main() {
       board[66] = Mark.x;
       board[53] = Mark.x;
       board[77] = Mark.x;
-      final state = GameEngine.play(GameState(board: board, turn: Mark.x, moves: 8, hotZoneClaimedZone: 0), 65);
+      final state = GameEngine.play(GameState(board: board, turn: Mark.x, moves: 8, hotZoneClaimedZone: 0, hotZoneClaimedEpoch: 0), 65);
       expect(state.lastMoveBasePoints, 2);
       expect(state.lastMoveBonusPoints, 1);
       expect(state.xScore, 3);
@@ -57,7 +57,7 @@ void main() {
       final board = List<Mark?>.filled(144, null);
       board[0] = Mark.x;
       board[1] = Mark.x;
-      final state = GameEngine.play(GameState(board: board, turn: Mark.x, moves: 8, xMomentum: 1, hotZoneClaimedZone: 0), 2);
+      final state = GameEngine.play(GameState(board: board, turn: Mark.x, moves: 8, xMomentum: 1, hotZoneClaimedZone: 0, hotZoneClaimedEpoch: 0), 2);
       expect(state.xMomentum, 2);
       expect(state.lastMoveBonusPoints, 1);
       expect(state.xScore, 2);
