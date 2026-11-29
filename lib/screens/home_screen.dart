@@ -6,7 +6,7 @@ import '../app.dart';
 import '../game/match_repository.dart';
 import '../game/player_profile.dart';
 import '../l10n/translations.dart';
-import 'arena_screen.dart';
+import 'tactic_mode_screen.dart';
 import 'daily_challenge_screen.dart';
 import 'game_screen.dart';
 import 'online_lobby_screen.dart';
@@ -134,7 +134,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       const SizedBox(height: 13),
                       Row(
                         children: [
-                          Expanded(child: _ModeCard(index: '01', title: 'TACTIC: DOMINION', subtitle: 'Abilities & control', icon: Icons.shield_moon_rounded, color: Palette.coral, tag: 'TACTICAL', onTap: () => _open(const ArenaScreen()))),
+                          Expanded(child: _ModeCard(index: '01', title: 'TACTIC: DOMINION', subtitle: 'Abilities & control', icon: Icons.shield_moon_rounded, color: Palette.coral, tag: 'TACTICAL', onTap: () => _open(const TacticModeScreen()))),
                           const SizedBox(width: 11),
                           Expanded(child: _ModeCard(index: '02', title: 'ONLINE', subtitle: 'Challenge a rival', icon: Icons.public_rounded, color: Palette.cyan, tag: '1 VS 1', onTap: () => _open(const OnlineLobbyScreen()))),
                         ],
