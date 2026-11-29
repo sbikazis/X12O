@@ -3,6 +3,12 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:x12o/l10n/translations.dart';
 
+const testLocalizationDelegates = <LocalizationsDelegate<dynamic>>[
+  GlobalMaterialLocalizations.delegate,
+  GlobalWidgetsLocalizations.delegate,
+  GlobalCupertinoLocalizations.delegate,
+];
+
 void main() {
   test('exposes all requested languages', () {
     expect(x12oLocales.map((locale) => locale.languageCode).toSet(),
@@ -13,6 +19,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('ar'),
       supportedLocales: x12oLocales,
+      localizationsDelegates: testLocalizationDelegates,
       home: Builder(builder: (context) => Text(x12oText(context, 'THINK BIGGER.'))),
     ));
     expect(find.text('فكّر بشكل أكبر.'), findsOneWidget);
@@ -58,7 +65,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('ar'),
       supportedLocales: x12oLocales,
-      localizationsDelegates: const [GlobalWidgetsLocalizations.delegate],
+      localizationsDelegates: testLocalizationDelegates,
       home: Builder(builder: (context) => Text(Directionality.of(context).toString())),
     ));
     expect(find.text('TextDirection.rtl'), findsOneWidget);
