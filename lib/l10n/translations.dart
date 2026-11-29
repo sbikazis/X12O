@@ -229,7 +229,6 @@ const Map<String, Map<String, String>> _translations = {
     'WINNER': 'الفائز',
     'SEASON 01  /  LIVE MATCH': 'الموسم 01 / مباراة مباشرة',
     'THE X12O BATTLEFIELD': 'ساحة معارك X12O',
-    'CHOOSE YOUR BATTLE': 'اختر معركتك',
     'SHARED MATCH SYSTEM': 'نظام المباراة المشترك',
     'DOMINION // ABILITIES': 'الهيمنة // القدرات',
     'MATCH SETUP': 'إعداد المباراة',
