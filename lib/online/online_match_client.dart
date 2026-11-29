@@ -23,6 +23,8 @@ class OnlineRoomState {
     required this.oMomentum,
     required this.hotZoneIndex,
     required this.hotZoneClaimedZone,
+    required this.hotZoneClaimedEpoch,
+    required this.hotZoneEpoch,
     required this.hotZoneClaimedBy,
     required this.finalClash,
     required this.lastMoveBonusPoints,
@@ -45,6 +47,8 @@ class OnlineRoomState {
   final int oMomentum;
   final int hotZoneIndex;
   final int hotZoneClaimedZone;
+  final int hotZoneClaimedEpoch;
+  final int hotZoneEpoch;
   final String? hotZoneClaimedBy;
   final bool finalClash;
   final int lastMoveBonusPoints;
@@ -74,6 +78,8 @@ class OnlineRoomState {
       oMomentum: (json['oMomentum'] as num? ?? 0).toInt(),
       hotZoneIndex: (json['hotZoneIndex'] as num? ?? (moves ~/ 12).clamp(0, 15)).toInt(),
       hotZoneClaimedZone: (json['hotZoneClaimedZone'] as num? ?? -1).toInt(),
+      hotZoneClaimedEpoch: (json['hotZoneClaimedEpoch'] as num? ?? -1).toInt(),
+      hotZoneEpoch: (json['hotZoneEpoch'] as num? ?? moves ~/ 12).toInt(),
       hotZoneClaimedBy: json['hotZoneClaimedBy'] as String?,
       finalClash: json['finalClash'] as bool? ?? moves >= 132,
       lastMoveBonusPoints: (json['lastMoveBonusPoints'] as num? ?? 0).toInt(),
