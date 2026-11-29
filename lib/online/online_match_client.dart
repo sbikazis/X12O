@@ -22,6 +22,8 @@ class OnlineRoomState {
     required this.xMomentum,
     required this.oMomentum,
     required this.hotZoneIndex,
+    required this.hotZoneClaimedZone,
+    required this.hotZoneClaimedBy,
     required this.finalClash,
     required this.lastMoveBonusPoints,
     required this.lastMoveEvents,
@@ -42,6 +44,8 @@ class OnlineRoomState {
   final int xMomentum;
   final int oMomentum;
   final int hotZoneIndex;
+  final int hotZoneClaimedZone;
+  final String? hotZoneClaimedBy;
   final bool finalClash;
   final int lastMoveBonusPoints;
   final List<String> lastMoveEvents;
@@ -69,6 +73,8 @@ class OnlineRoomState {
       xMomentum: (json['xMomentum'] as num? ?? 0).toInt(),
       oMomentum: (json['oMomentum'] as num? ?? 0).toInt(),
       hotZoneIndex: (json['hotZoneIndex'] as num? ?? (moves ~/ 12).clamp(0, 15)).toInt(),
+      hotZoneClaimedZone: (json['hotZoneClaimedZone'] as num? ?? -1).toInt(),
+      hotZoneClaimedBy: json['hotZoneClaimedBy'] as String?,
       finalClash: json['finalClash'] as bool? ?? moves >= 132,
       lastMoveBonusPoints: (json['lastMoveBonusPoints'] as num? ?? 0).toInt(),
       lastMoveEvents: List<String>.unmodifiable((json['lastMoveEvents'] as List<dynamic>? ?? const []).map((event) => event.toString())),
