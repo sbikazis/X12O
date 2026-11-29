@@ -7,6 +7,7 @@ import '../game/game_engine.dart';
 import '../game/game_state.dart';
 import '../game/match_repository.dart';
 import '../game/match_protocol.dart';
+import '../game/player_profile.dart';
 
 class GameScreen extends StatefulWidget {
   const GameScreen({super.key, this.vsAi = false});
@@ -23,6 +24,15 @@ class _GameScreenState extends State<GameScreen> {
   int _revision = 0;
   final List<MatchCommand> _commands = [];
   AiDifficulty difficulty = AiDifficulty.medium;
+  String _playerName = 'Player';
+
+  @override
+  void initState() {
+    super.initState();
+    X12OProfileStore.load().then((profile) {
+      if (mounted) setState(() => _playerName = profile.name);
+    });
+  }
 
   void _move(int index) {
     if (state.finished || state.board[index] != null || aiThinking || (widget.vsAi && state.turn == Mark.o)) return;
@@ -140,9 +150,9 @@ class _GameScreenState extends State<GameScreen> {
       ),
       body: SafeArea(child: Padding(padding: EdgeInsets.fromLTRB(13, 4, 13, 12), child: Column(children: [
         Row(children: [
-          Expanded(child: _Score(mark: Mark.x, score: state.xScore, active: xTurn && !state.finished)),
+          Expanded(child: _Score(mark: Mark.x, name: _playerName, score: state.xScore, active: xTurn && !state.finished)),
           SizedBox(width: 9),
-          Expanded(child: _Score(mark: Mark.o, score: state.oScore, active: !xTurn && !state.finished, isAi: widget.vsAi)),
+          Expanded(child: _Score(mark: Mark.o, name: widget.vsAi ? 'X12O AI' : 'Opponent', score: state.oScore, active: !xTurn && !state.finished, isAi: widget.vsAi)),
         ]),
         SizedBox(height: 12),
         Container(width: double.infinity, padding: EdgeInsets.symmetric(vertical: 10, horizontal: 13),
@@ -186,8 +196,8 @@ class _GameScreenState extends State<GameScreen> {
 }
 
 class _Score extends StatelessWidget {
-  const _Score({required this.mark, required this.score, required this.active, this.isAi = false});
-  final Mark mark; final int score; final bool active; final bool isAi;
+  const _Score({required this.mark, required this.name, required this.score, required this.active, this.isAi = false});
+  final Mark mark; final String name; final int score; final bool active; final bool isAi;
   @override
   Widget build(BuildContext context) {
     final tint = mark == Mark.x ? Palette.cyan : Palette.coral;
@@ -198,7 +208,7 @@ class _Score extends StatelessWidget {
         Text(mark.symbol, style: TextStyle(color: tint, fontSize: 25, fontWeight: FontWeight.w900)),
         SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(isAi && mark == Mark.o ? x12oText(context, 'X12O AI') : x12oText(context, 'PLAYER {mark}').replaceAll('{mark}', mark.symbol), style: TextStyle(color: Palette.muted, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .7)),
+          Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .2)),
           AnimatedSwitcher(
             duration: Duration(milliseconds: 260),
             transitionBuilder: (child, animation) =>
