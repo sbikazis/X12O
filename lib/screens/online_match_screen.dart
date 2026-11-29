@@ -167,7 +167,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
             child: Row(children: [
               const Icon(Icons.local_fire_department_rounded, color: Palette.gold, size: 13),
               const SizedBox(width: 6),
-              Expanded(child: Text(_state.finalClash ? x12oText(context, 'FINAL CLASH') : x12oText(context, 'HOT ZONE') + ' · ${(_state.hotZoneIndex ~/ 4) * 3 + 1}-${(_state.hotZoneIndex ~/ 4) * 3 + 3} / ${(_state.hotZoneIndex % 4) * 3 + 1}-${(_state.hotZoneIndex % 4) * 3 + 3}', style: const TextStyle(color: Palette.gold, fontSize: 8, fontWeight: FontWeight.w900))),
+              Expanded(child: Text(_state.finalClash ? x12oText(context, 'FINAL CLASH') : x12oText(context, 'HOT ZONE') + ' · ${(_state.hotZoneIndex ~/ 4) * 3 + 1}-${(_state.hotZoneIndex ~/ 4) * 3 + 3} / ${(_state.hotZoneIndex % 4) * 3 + 1}-${(_state.hotZoneIndex % 4) * 3 + 3}' + (_state.hotZoneClaimedZone == _state.hotZoneIndex && _state.hotZoneClaimedBy != null ? ' · ${x12oText(context, 'CLAIMED BY')} ${_state.hotZoneClaimedBy!.toUpperCase()}' : ' · ${x12oText(context, 'OPEN')}'), style: const TextStyle(color: Palette.gold, fontSize: 8, fontWeight: FontWeight.w900))),
               Text('${x12oText(context, 'STREAK')} X ${_state.xMomentum} · O ${_state.oMomentum}', style: const TextStyle(color: Palette.muted, fontSize: 8, fontWeight: FontWeight.w800)),
             ]),
           ),
