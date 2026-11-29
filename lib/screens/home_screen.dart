@@ -264,7 +264,7 @@ class _MainArenaCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                       decoration: BoxDecoration(color: Palette.lime.withValues(alpha: .13), borderRadius: BorderRadius.circular(7), border: Border.all(color: Palette.lime.withValues(alpha: .38))),
-                      child: Text(x12oText(context, 'THE CLASSIC'), style: const TextStyle(color: Palette.lime, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+                      child: Text(x12oText(context, 'THE X12O BATTLEFIELD'), style: const TextStyle(color: Palette.lime, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
                     ),
                     const Spacer(),
                     const Icon(Icons.north_east_rounded, color: Palette.cyan, size: 20),
@@ -287,7 +287,7 @@ class _MainArenaCard extends StatelessWidget {
                   Row(children: [
                     const Icon(Icons.play_circle_fill_rounded, color: Palette.lime, size: 20),
                     const SizedBox(width: 7),
-                    Text(x12oText(context, 'ENTER THE CLASSIC'), style: const TextStyle(color: Palette.lime, fontWeight: FontWeight.w900, fontSize: 9, letterSpacing: 1.5)),
+                    Text(x12oText(context, 'CHOOSE YOUR BATTLE'), style: const TextStyle(color: Palette.lime, fontWeight: FontWeight.w900, fontSize: 9, letterSpacing: 1.5)),
                     const Spacer(),
                     Text('144 CELLS  /  4 AXES', style: TextStyle(color: Colors.white.withValues(alpha: .5), fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: .8)),
                   ]),
