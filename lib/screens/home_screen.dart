@@ -159,8 +159,8 @@ class _ModeCard extends StatelessWidget {
     child: Container(padding: EdgeInsets.all(15), decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), border: Border.all(color: Palette.line)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Icon(icon, color: tint, size: 23), SizedBox(height: 14),
-        Text(title, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: .5)),
-        SizedBox(height: 4), Text(subtitle, style: TextStyle(color: Palette.muted, fontSize: 10)),
+        Text(x12oText(context, title), style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: .5)),
+        SizedBox(height: 4), Text(x12oText(context, subtitle), style: TextStyle(color: Palette.muted, fontSize: 10)),
       ]),
     ),
   ));
