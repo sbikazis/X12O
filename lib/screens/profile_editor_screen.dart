@@ -70,6 +70,7 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
       bio: _bio.text.trim(),
       title: _title.text.trim().isEmpty ? 'Rising Rival' : _title.text.trim(),
       avatarPath: _avatarPath,
+      clearAvatar: _avatarPath == null && _profile.avatarPath != null,
     );
     await X12OProfileStore.save(updated);
     if (!mounted) return;
