@@ -90,3 +90,4 @@ class _ArenaScreenState extends State<ArenaScreen>{
    SizedBox(height:5),Row(children:List.generate(6,(i)=>Expanded(child:AnimatedContainer(duration:Duration(milliseconds:220),height:4,margin:EdgeInsets.only(right:i==5?0:3),decoration:BoxDecoration(color:i<energy?accent:Palette.line,borderRadius:BorderRadius.circular(4),boxShadow:i<energy?[BoxShadow(color:accent.withValues(alpha:.28),blurRadius:5)]:null)))))
   ])));
  }
+}
