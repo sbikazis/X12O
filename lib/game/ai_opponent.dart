@@ -59,8 +59,10 @@ abstract final class AiOpponent {
       var opponentBestImmediate = 0;
       for (var candidate = 0; candidate < GameEngine.cells; candidate++) {
         if (copy[candidate] != null) continue;
-        final reply = List<Mark?>.of(copy)..[candidate] = mark.other;
-        final threat = GameEngine.pointsForMove(reply, candidate, mark.other);
+        final replyState = GameEngine.play(simulated, candidate);
+        final threat = mark == Mark.x
+            ? replyState.oScore - simulated.oScore
+            : replyState.xScore - simulated.xScore;
         if (threat > opponentBestImmediate) opponentBestImmediate = threat;
       }
       // A hard opponent treats an immediate enemy scoring move as urgent.
