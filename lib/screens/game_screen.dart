@@ -244,7 +244,7 @@ class _GameScreenState extends State<GameScreen> {
                 Expanded(child: Text(
                   state.finalClash
                       ? x12oText(context, 'FINAL CLASH')
-                      : x12oText(context, 'HOT ZONE') + '  ·  ${(state.hotZoneIndex ~/ 4) * 3 + 1}-${(state.hotZoneIndex ~/ 4) * 3 + 3} / ${(state.hotZoneIndex % 4) * 3 + 1}-${(state.hotZoneIndex % 4) * 3 + 3}',
+                      : x12oText(context, 'HOT ZONE') + '  ·  ${(state.hotZoneIndex ~/ 4) * 3 + 1}-${(state.hotZoneIndex ~/ 4) * 3 + 3} / ${(state.hotZoneIndex % 4) * 3 + 1}-${(state.hotZoneIndex % 4) * 3 + 3}' + (state.hotZoneClaimedZone == state.hotZoneIndex && state.hotZoneClaimedBy != null ? '  ·  ${x12oText(context, 'CLAIMED BY')} ${state.hotZoneClaimedBy!.symbol}' : '  ·  ${x12oText(context, 'OPEN')}'),
                   style: const TextStyle(color: Palette.gold, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: .55),
                 )),
                 Text('${x12oText(context, 'STREAK')}  X ${state.xMomentum}  ·  O ${state.oMomentum}',
