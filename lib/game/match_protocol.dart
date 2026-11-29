@@ -136,6 +136,7 @@ abstract final class MatchReducer {
         a.xMomentum != b.xMomentum ||
         a.oMomentum != b.oMomentum ||
         a.hotZoneClaimedZone != b.hotZoneClaimedZone ||
+        a.hotZoneClaimedEpoch != b.hotZoneClaimedEpoch ||
         a.hotZoneClaimedBy != b.hotZoneClaimedBy ||
         a.lastMoveBasePoints != b.lastMoveBasePoints ||
         a.lastMoveBonusPoints != b.lastMoveBonusPoints ||
