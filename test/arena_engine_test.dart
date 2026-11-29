@@ -23,6 +23,19 @@ void main() {
       expect(state.game.moves, 2);
     });
 
+    test('eraser preserves placement history and resets Momentum', () {
+      final board = List<Mark?>.filled(144, null)..[0] = Mark.o;
+      final state = ArenaState(
+        game: GameState(board: board, turn: Mark.x, moves: 12, totalMoveCount: 12, xMomentum: 2),
+        xEnergy: 3,
+      );
+      final erased = ArenaEngine.useAbility(state, ArenaAbility.erase, target: 0);
+      expect(erased.game.moves, 11);
+      expect(erased.game.totalMoves, 12);
+      expect(erased.game.hotZoneIndex, 1);
+      expect(erased.game.xMomentum, 0);
+    });
+
     test('erasing a mark never removes points already earned', () {
       final board = List<Mark?>.filled(144, null)
         ..[0] = Mark.x
