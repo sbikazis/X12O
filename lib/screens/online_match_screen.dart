@@ -231,7 +231,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
 }
 
 class _PlayerPanel extends StatelessWidget {
-  _PlayerPanel({required this.name, required this.mark, required this.score, required this.active, required this.isMe});
+  const _PlayerPanel({required this.name, required this.mark, required this.score, required this.active, required this.isMe});
   final String name;
   final String mark;
   final int score;
