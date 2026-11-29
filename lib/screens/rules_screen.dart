@@ -31,7 +31,7 @@ class RulesScreen extends StatelessWidget {
         _Rule('01', 'COMBO', 'Complete 2 new scoring windows in one move for +1 bonus. Complete 4 or more for +2 instead. Base points are always preserved.'),
         _Rule('02', 'MOMENTUM', 'Score on two of your own consecutive scoring turns to earn +1. From your third consecutive scoring turn onward, earn +2. A non-scoring placement or a TACTIC ability that consumes your turn resets your streak.'),
         _Rule('03', 'HOT ZONE', 'A highlighted 3×3 zone changes every 12 placements. The first player to complete a new scoring line fully inside it earns +2. Each zone can be claimed once.'),
-        _Rule('04', 'FINAL CLASH', 'When 12 empty cells remain, the final phase begins. If a RIVALRY bonus triggers, add +1 to the bonus total. Extra points are capped at +6 per move.'),
+        _Rule('04', 'FINAL CLASH', 'When 12 playable cells remain (empty and not blocked), the final phase begins. If a RIVALRY bonus triggers, add +1 to the bonus total. Extra points are capped at +6 per move.'),
         SizedBox(height: 18),
         Text(x12oText(context, 'TACTIC // DOMINION RULES'),
           style: TextStyle(color: Palette.coral, fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 1.4)),
