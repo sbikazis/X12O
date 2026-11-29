@@ -12,6 +12,7 @@ import 'game_screen.dart';
 import 'online_lobby_screen.dart';
 import 'profile_screen.dart';
 import 'rules_screen.dart';
+import 'tactical_academy_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -133,7 +134,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       const SizedBox(height: 13),
                       Row(
                         children: [
-                          Expanded(child: _ModeCard(index: '01', title: 'ARENA', subtitle: 'Abilities & tactics', icon: Icons.shield_moon_rounded, color: Palette.coral, tag: 'TACTICAL', onTap: () => _open(const ArenaScreen()))),
+                          Expanded(child: _ModeCard(index: '01', title: 'TACTIC: DOMINION', subtitle: 'Abilities & control', icon: Icons.shield_moon_rounded, color: Palette.coral, tag: 'TACTICAL', onTap: () => _open(const ArenaScreen()))),
                           const SizedBox(width: 11),
                           Expanded(child: _ModeCard(index: '02', title: 'ONLINE', subtitle: 'Challenge a rival', icon: Icons.public_rounded, color: Palette.cyan, tag: '1 VS 1', onTap: () => _open(const OnlineLobbyScreen()))),
                         ],
@@ -143,7 +144,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         children: [
                           Expanded(child: _ModeCard(index: '03', title: 'AI DUEL', subtitle: 'Face the X12O brain', icon: Icons.psychology_alt_rounded, color: Palette.gold, tag: 'SMART PLAY', onTap: () => _open(const GameScreen(vsAi: true)))),
                           const SizedBox(width: 11),
-                          Expanded(child: _ModeCard(index: '04', title: 'FIELD GUIDE', subtitle: 'Learn every rule', icon: Icons.auto_stories_rounded, color: Palette.violet, tag: 'KNOWLEDGE', onTap: () => _open(const RulesScreen()))),
+                          Expanded(child: _ModeCard(index: '04', title: 'TACTICAL ACADEMY', subtitle: 'Train your instincts', icon: Icons.school_rounded, color: Palette.violet, tag: 'TRAINING', onTap: () => _open(const TacticalAcademyScreen()))),
+                        ],
+                      ),
+                      const SizedBox(height: 11),
+                      Row(
+                        children: [
+                          Expanded(child: _ModeCard(index: '05', title: 'FIELD GUIDE', subtitle: 'Learn every rule', icon: Icons.auto_stories_rounded, color: Palette.cyan, tag: 'KNOWLEDGE', onTap: () => _open(const RulesScreen()))),
+                          const SizedBox(width: 11),
+                          const Expanded(child: SizedBox()),
                         ],
                       ),
                       const SizedBox(height: 24),
