@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:x12o/l10n/translations.dart';
 
@@ -30,5 +31,31 @@ void main() {
       home: Builder(builder: (context) => Text(x12oText(context, 'PLAY AGAIN'))),
     ));
     expect(find.text('JOGAR NOVAMENTE'), findsOneWidget);
+  });
+
+  testWidgets('French interface copy is translated', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('fr'),
+      home: Builder(builder: (context) => Text(x12oText(context, 'PLAY AGAIN'))),
+    ));
+    expect(find.text('REJOUER'), findsOneWidget);
+  });
+
+  testWidgets('Spanish interface copy is translated', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('es'),
+      home: Builder(builder: (context) => Text(x12oText(context, 'PLAY AGAIN'))),
+    ));
+    expect(find.text('JUGAR DE NUEVO'), findsOneWidget);
+  });
+
+  testWidgets('Arabic uses right-to-left directionality', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('ar'),
+      supportedLocales: x12oLocales,
+      localizationsDelegates: const [GlobalWidgetsLocalizations.delegate],
+      home: Builder(builder: (context) => Text(Directionality.of(context).toString())),
+    ));
+    expect(find.text('TextDirection.rtl'), findsOneWidget);
   });
 }
