@@ -80,7 +80,7 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> {
             Text(x12oText(context, 'Bring your rival.'), style: Theme.of(context).textTheme.headlineLarge),
             SizedBox(height: 9),
             Text(
-              'Play Classic online from two devices. Create a private room, share its invite code, and challenge your rival. Arena online is coming next.',
+              'Play Classic online from two devices. Create a private room, share its invite code, and challenge your rival. TACTIC abilities online are coming next.',
               style: TextStyle(color: Palette.muted, height: 1.55),
             ),
             SizedBox(height: 27),
