@@ -69,6 +69,7 @@ abstract final class GameEngine {
     final board = List<Mark?>.of(state.board)..[index] = state.turn;
     final base = pointsForMove(board, index, state.turn);
     final zone = state.hotZoneIndex;
+    final zoneEpoch = state.hotZoneEpoch;
     final events = <String>[];
     var comboBonus = 0;
     if (base >= 4) {
@@ -85,7 +86,7 @@ abstract final class GameEngine {
     if (momentumBonus > 0) events.add('MOMENTUM');
 
     var zoneBonus = 0;
-    if (state.hotZoneClaimedZone != zone &&
+    if (state.hotZoneClaimedEpoch != zoneEpoch &&
         _scoresInsideHotZone(board, index, state.turn, zone)) {
       zoneBonus = 2;
       events.add('HOT ZONE');
@@ -116,6 +117,7 @@ abstract final class GameEngine {
       xMomentum: state.turn == Mark.x ? nextMomentum : state.xMomentum,
       oMomentum: state.turn == Mark.o ? nextMomentum : state.oMomentum,
       hotZoneClaimedZone: claimedZone,
+      hotZoneClaimedEpoch: zoneBonus > 0 ? zoneEpoch : state.hotZoneClaimedEpoch,
       hotZoneClaimedBy: zoneBonus > 0 ? state.turn : state.hotZoneClaimedBy,
       lastMoveBasePoints: base,
       lastMoveBonusPoints: bonus,
