@@ -176,12 +176,12 @@ abstract final class ArenaEngine {
       moves: moves,
       finished: finished,
       lastMove: game.lastMove,
-      xMomentum: game.xMomentum,
-      oMomentum: game.oMomentum,
+      xMomentum: player == Mark.x ? 0 : game.xMomentum,
+      oMomentum: player == Mark.o ? 0 : game.oMomentum,
       hotZoneClaimedZone: game.hotZoneClaimedZone,
-      lastMoveBasePoints: game.lastMoveBasePoints,
-      lastMoveBonusPoints: game.lastMoveBonusPoints,
-      lastMoveEvents: game.lastMoveEvents,
+      lastMoveBasePoints: 0,
+      lastMoveBonusPoints: 0,
+      lastMoveEvents: const [],
     );
 
     return ArenaState(
