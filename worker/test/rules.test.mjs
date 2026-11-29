@@ -11,6 +11,9 @@ function emptyState(overrides = {}) {
     oScore: 0,
     moves: 0,
     revision: 0,
+    xMomentum: 0,
+    oMomentum: 0,
+    hotZoneClaimedZone: -1,
     lastMove: null,
     ...overrides,
   };
@@ -58,6 +61,48 @@ test("applies a legal move and increments score, turn and revision", () => {
   assert.equal(next.moves, 3);
   assert.equal(next.revision, 3);
   assert.equal(next.board[62], "x");
+});
+
+
+test("applies Combo bonus when one move completes multiple windows", () => {
+  const board = Array(BOARD_CELLS).fill(null);
+  for (const cell of [64, 66, 53, 77]) board[cell] = "x";
+  const next = applyMove(emptyState({ board, moves: 8, revision: 8, hotZoneClaimedZone: 0 }), "x", 65);
+  assert.equal(next.xScore, 3);
+  assert.equal(next.lastMoveBasePoints, 2);
+  assert.equal(next.lastMoveBonusPoints, 1);
+});
+
+test("applies Momentum to the second consecutive scoring turn", () => {
+  const board = Array(BOARD_CELLS).fill(null);
+  board[0] = "x";
+  board[1] = "x";
+  const next = applyMove(emptyState({ board, moves: 8, revision: 8, xMomentum: 1, hotZoneClaimedZone: 0 }), "x", 2);
+  assert.equal(next.xScore, 2);
+  assert.equal(next.xMomentum, 2);
+  assert.equal(next.lastMoveEvents.includes("MOMENTUM"), true);
+});
+
+test("claims the Hot Zone only once", () => {
+  const board = Array(BOARD_CELLS).fill(null);
+  board[0] = "x";
+  board[1] = "x";
+  const next = applyMove(emptyState({ board, moves: 8, revision: 8 }), "x", 2);
+  assert.equal(next.xScore, 3);
+  assert.equal(next.hotZoneClaimedZone, 0);
+  assert.equal(next.lastMoveEvents.includes("HOT ZONE"), true);
+});
+
+test("activates Final Clash when twelve playable cells remain", () => {
+  const board = Array(BOARD_CELLS).fill("o");
+  for (let i = 0; i < 12; i++) board[i] = null;
+  board[81] = "x";
+  board[82] = "x";
+  board[83] = null;
+  const next = applyMove(emptyState({ board, moves: 132, revision: 132 }), "x", 83);
+  assert.equal(next.xScore, 4);
+  assert.equal(next.lastMoveBonusPoints, 3);
+  assert.equal(next.lastMoveEvents.includes("FINAL CLASH"), true);
 });
 
 test("rejects wrong turns, occupied cells, stale revisions and invalid cells", () => {
