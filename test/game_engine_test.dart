@@ -85,6 +85,25 @@ void main() {
       expect(state.lastMoveEvents, contains('HOT ZONE'));
       expect(state.lastMoveEvents, contains('FINAL CLASH'));
     });
+    test('allows a Hot Zone to be reclaimed when the 16-zone cycle repeats', () {
+      final board = List<Mark?>.filled(144, null);
+      board[0] = Mark.x;
+      board[1] = Mark.x;
+      final state = GameEngine.play(GameState(
+        board: board,
+        turn: Mark.x,
+        moves: 192,
+        totalMoveCount: 192,
+        hotZoneClaimedZone: 0,
+        hotZoneClaimedEpoch: 0,
+        hotZoneClaimedBy: Mark.o,
+      ), 2);
+      expect(state.hotZoneIndex, 0);
+      expect(state.hotZoneEpoch, 16);
+      expect(state.hotZoneClaimedEpoch, 16);
+      expect(state.hotZoneClaimedBy, Mark.x);
+      expect(state.lastMoveBonusPoints, 2);
+    });
     test('Hot Zone rotates after every twelve total moves', () {
       final state = GameState(moves: 11);
       final next = GameEngine.play(state, 0);
