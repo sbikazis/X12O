@@ -159,7 +159,7 @@ class _GameScreenState extends State<GameScreen> {
   Widget build(BuildContext context) {
     final screen = MediaQuery.sizeOf(context);
     final xTurn = state.turn == Mark.x;
-    final boardSize = (screen.width - 28).clamp(260.0, 560.0).toDouble();
+    final boardSize = (screen.width - 28).clamp(220.0, 560.0).toDouble();
     final avatarExists = X12OProfileStore.avatarExists(_profile.avatarPath);
     return Scaffold(
       body: Stack(children: [
@@ -217,7 +217,7 @@ class _GameScreenState extends State<GameScreen> {
                       child: Text('+$lastMovePoints ${x12oText(context, 'POINTS')}', style: const TextStyle(color: Palette.gold, fontSize: 9, fontWeight: FontWeight.w900)),
                     ),
                   const SizedBox(width: 7),
-                  Text('${state.moves}/144', style: const TextStyle(color: Palette.muted, fontSize: 9, fontWeight: FontWeight.w900, fontFeatures: [FontFeature.tabularFigures()])),
+                  Text('${state.moves}/144', style: const TextStyle(color: Palette.muted, fontSize: 9, fontWeight: FontWeight.w900)),
                 ]),
               ),
             ),
