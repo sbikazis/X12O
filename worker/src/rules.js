@@ -83,7 +83,7 @@ export function applyMove(state, seat, cell) {
     events.push("HOT ZONE");
   }
 
-  const finalClash = state.moves >= 132;
+  const finalClash = board.filter((value) => value === null).length <= 12;
   let bonus = combo + momentum + hotZone;
   if (finalClash && bonus > 0) { bonus += 1; events.push("FINAL CLASH"); }
   bonus = Math.min(6, bonus);
