@@ -42,9 +42,10 @@ class _ArenaScreenState extends State<ArenaScreen>{
  void cell(int i){
   try{
    if(targeting){
-    final command=MatchCommand.useAbility(sequence:_revision,actor:state.game.turn,ability:selected!,target:i);
+    final usedAbility=selected!;
+    final command=MatchCommand.useAbility(sequence:_revision,actor:state.game.turn,ability:usedAbility,target:i);
     final transition=MatchReducer.apply(mode:MatchMode.arena,revision:_revision,game:state.game,arena:state,command:command);
-    setState((){state=transition.arena!;_revision=transition.revision;_commands.add(command);selected=null;targeting=false;lastMovePoints=0;_impactCell=i;_lastAbility=selected;});
+    setState((){state=transition.arena!;_revision=transition.revision;_commands.add(command);selected=null;targeting=false;lastMovePoints=0;_impactCell=i;_lastAbility=usedAbility;});
     HapticFeedback.mediumImpact();
     Future.delayed(Duration(milliseconds:420),(){if(mounted&&_impactCell==i)setState(()=>_impactCell=null);});
    }else{
