@@ -9,6 +9,8 @@ import '../app.dart';
 import '../l10n/translations.dart';
 import '../online/online_match_client.dart';
 import '../game/arena_abilities.dart';
+import 'rules_screen.dart';
+import 'tactical_academy_screen.dart';
 
 class OnlineMatchScreen extends StatefulWidget {
   const OnlineMatchScreen({super.key, required this.session});
@@ -202,6 +204,8 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
           Text(_state.mode == 'dominion' ? 'DOMINION' : 'CLASSIC', style: TextStyle(fontSize: 8, color: _state.mode == 'dominion' ? Palette.coral : Palette.cyan, letterSpacing: 1.5, fontWeight: FontWeight.w900)),
         ]),
         actions: [
+          if (_state.mode == 'dominion') IconButton(tooltip: 'TACTICAL ACADEMY', onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TacticalAcademyScreen())), icon: const Icon(Icons.school_rounded, color: Palette.violet)),
+          IconButton(tooltip: 'FIELD GUIDE', onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RulesScreen())), icon: const Icon(Icons.menu_book_rounded, color: Palette.gold)),
           IconButton(onPressed: _copyInvite, tooltip: x12oText(context, 'Copy invite link'), icon: Icon(Icons.ios_share_rounded, color: Palette.cyan)),
         ],
       ),

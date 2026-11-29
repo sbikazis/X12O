@@ -15,7 +15,7 @@ class TacticAction {
   final int? target;
 }
 
-/// Offline TACTIC opponent. It values RIVALRY scoring, denies immediate
+/// Offline DOMINION opponent. It values shared scoring bonuses, denies immediate
 /// threats, and spends disruptive energy only when it removes multiple threats.
 abstract final class TacticOpponent {
   static TacticAction chooseAction(
