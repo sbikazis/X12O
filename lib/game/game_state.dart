@@ -17,6 +17,7 @@ class GameState {
     this.xMomentum = 0,
     this.oMomentum = 0,
     this.hotZoneClaimedZone = -1,
+    this.hotZoneClaimedBy,
     this.lastMoveBasePoints = 0,
     this.lastMoveBonusPoints = 0,
     List<String> lastMoveEvents = const [],
@@ -37,6 +38,7 @@ class GameState {
   final int xMomentum;
   final int oMomentum;
   final int hotZoneClaimedZone;
+  final Mark? hotZoneClaimedBy;
   final int lastMoveBasePoints;
   final int lastMoveBonusPoints;
   final List<String> lastMoveEvents;
