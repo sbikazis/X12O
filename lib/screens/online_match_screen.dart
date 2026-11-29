@@ -109,10 +109,10 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
 
   void _play(int cell) {
     if (_state.status != 'playing' || _state.turn != widget.session.seat ||
-        _channel == null || _connectionError != null) return;
+        _channel == null || _connectionError != null || _connecting) { return; }
     final ability = _selectedAbility;
     if (ability != null) {
-      if (!_canTargetAbility(cell)) return;
+      if (!_canTargetAbility(cell)) { return; }
       _channel!.sink.add(jsonEncode({
         'type': 'ability', 'seq': _state.revision,
         'ability': ability.name, 'target': cell,
@@ -121,7 +121,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
       HapticFeedback.mediumImpact();
       return;
     }
-    if (_state.board[cell] != null || _state.blockedCells.contains(cell)) return;
+    if (_state.board[cell] != null || _state.blockedCells.contains(cell)) { return; }
     _channel!.sink.add(jsonEncode({
       'type': 'place', 'seq': _state.revision, 'cell': cell,
     }));
