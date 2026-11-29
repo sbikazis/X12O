@@ -82,7 +82,8 @@ class _ArenaScreenState extends State<ArenaScreen>{
   if(!widget.vsAi||_aiThinking||state.game.finished||state.game.turn!=Mark.o)return;
   setState(()=>_aiThinking=true);
   Future.delayed(const Duration(milliseconds:650),(){
-   if(!mounted||state.game.finished||state.game.turn!=Mark.o)return;
+   if(!mounted)return;
+   if(state.game.finished||state.game.turn!=Mark.o){setState(()=>_aiThinking=false);return;}
    try{
     final before=state.game;
     final action=TacticOpponent.chooseAction(state,difficulty:difficulty);
