@@ -145,12 +145,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           Expanded(child: _ModeCard(index: '04', title: 'FIELD GUIDE', subtitle: 'Understand every rule', icon: Icons.auto_stories_rounded, color: Palette.gold, tag: 'KNOWLEDGE', onTap: () => _open(const RulesScreen()))),
                         ],
                       ),
-                      const SizedBox(height: 11),
-                      Row(
-                        children: [
-                          Expanded(child: _ModeCard(index: '05', title: 'FIELD GUIDE', subtitle: 'Learn every rule', icon: Icons.auto_stories_rounded, color: Palette.cyan, tag: 'KNOWLEDGE', onTap: () => _open(const RulesScreen()))),
-                        ],
-                      ),
                       const SizedBox(height: 24),
                       _PrincipleCard(),
                       const SizedBox(height: 24),
