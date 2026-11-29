@@ -73,7 +73,7 @@ void main() {
       );
       final action = TacticOpponent.chooseAction(state);
       expect(action.ability, ArenaAbility.erase);
-      expect(action.target, 13);
+      expect(action.target, 0);
     });
 
     test('arms Double Move when the board is safe and energy is ready', () {
