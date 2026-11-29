@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:web_socket_channel/io.dart';
 
 import '../app.dart';
+import '../l10n/translations.dart';
 import '../online/online_match_client.dart';
 
 class OnlineMatchScreen extends StatefulWidget {
@@ -37,7 +38,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
     try {
       final channel = widget.session.connect();
       _channel = channel;
-      await channel.ready.timeout(const Duration(seconds: 12));
+      await channel.ready.timeout(Duration(seconds: 12));
       if (!mounted) {
         await channel.sink.close();
         return;
@@ -104,7 +105,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
     await Clipboard.setData(ClipboardData(text: widget.session.inviteUrl));
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Invite link copied. Send it to your rival.')),
+        SnackBar(content: Text(x12oText(context, 'Invite link copied. Send it to your rival.'))),
       );
     }
   }
@@ -131,46 +132,46 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('ROOM ${widget.session.roomCode}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: 2)),
+        title: Text(x12oText(context, 'ROOM ${widget.session.roomCode}'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: 2)),
         actions: [
-          IconButton(onPressed: _copyInvite, tooltip: 'Copy invite link', icon: const Icon(Icons.ios_share_rounded, color: Palette.cyan)),
+          IconButton(onPressed: _copyInvite, tooltip: 'Copy invite link', icon: Icon(Icons.ios_share_rounded, color: Palette.cyan)),
         ],
       ),
       body: SafeArea(
         child: Column(children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 5, 14, 10),
+            padding: EdgeInsets.fromLTRB(14, 5, 14, 10),
             child: Row(children: [
               Expanded(child: _PlayerPanel(name: myName ?? 'You', mark: widget.session.seat, score: widget.session.seat == 'x' ? _state.xScore : _state.oScore, active: myTurn, isMe: true)),
-              const SizedBox(width: 9),
+              SizedBox(width: 9),
               Expanded(child: _PlayerPanel(name: rivalName ?? 'Waiting…', mark: widget.session.seat == 'x' ? 'o' : 'x', score: widget.session.seat == 'x' ? _state.oScore : _state.xScore, active: _state.status == 'playing' && !myTurn, isMe: false)),
             ]),
           ),
           Container(
-            margin: const EdgeInsets.symmetric(horizontal: 14),
+            margin: EdgeInsets.symmetric(horizontal: 14),
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 14),
+            padding: EdgeInsets.symmetric(vertical: 11, horizontal: 14),
             decoration: BoxDecoration(color: Palette.panel, borderRadius: BorderRadius.circular(12), border: Border.all(color: Palette.line)),
             child: Row(children: [
-              if (_connecting) const SizedBox(width: 13, height: 13, child: CircularProgressIndicator(strokeWidth: 2, color: Palette.cyan))
+              if (_connecting) SizedBox(width: 13, height: 13, child: CircularProgressIndicator(strokeWidth: 2, color: Palette.cyan))
               else Icon(_connectionError == null ? Icons.circle : Icons.wifi_off_rounded, color: _connectionError == null ? Palette.cyan : Palette.coral, size: 12),
-              const SizedBox(width: 9),
+              SizedBox(width: 9),
               Expanded(child: Text(status, style: TextStyle(color: myTurn ? Palette.cyan : Palette.muted, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .7))),
-              Text('${_state.moves}/144', style: const TextStyle(color: Palette.muted, fontSize: 10, fontWeight: FontWeight.w800)),
+              Text(x12oText(context, '${_state.moves}/144'), style: TextStyle(color: Palette.muted, fontSize: 10, fontWeight: FontWeight.w800)),
             ]),
           ),
           if (_connectionError != null)
             Padding(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+              padding: EdgeInsets.fromLTRB(14, 8, 14, 0),
               child: Row(children: [
-                Expanded(child: Text(_connectionError!, style: const TextStyle(color: Palette.coral, fontSize: 11))),
-                TextButton(onPressed: _connect, child: const Text('RECONNECT')),
+                Expanded(child: Text(_connectionError!, style: TextStyle(color: Palette.coral, fontSize: 11))),
+                TextButton(onPressed: _connect, child: Text(x12oText(context, 'RECONNECT'))),
               ]),
             ),
-          const SizedBox(height: 9),
+          SizedBox(height: 9),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(7, 0, 7, 7),
+              padding: EdgeInsets.fromLTRB(7, 0, 7, 7),
               child: LayoutBuilder(builder: (context, constraints) {
                 final cellSize = (constraints.maxWidth - 22) / 12;
                 return Center(
@@ -178,10 +179,10 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
                     width: cellSize * 12 + 22,
                     height: cellSize * 12 + 22,
                     child: GridView.builder(
-                      physics: const NeverScrollableScrollPhysics(),
-                      padding: const EdgeInsets.all(4),
+                      physics: NeverScrollableScrollPhysics(),
+                      padding: EdgeInsets.all(4),
                       itemCount: 144,
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 12,
                         crossAxisSpacing: 1.5,
                         mainAxisSpacing: 1.5,
@@ -193,7 +194,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
                         return GestureDetector(
                           onTap: () => _play(index),
                           child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 130),
+                            duration: Duration(milliseconds: 130),
                             decoration: BoxDecoration(
                               color: isLast ? Palette.panel2 : Palette.panel,
                               borderRadius: BorderRadius.circular(3),
@@ -214,13 +215,13 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: Row(children: [
-              const Icon(Icons.lock_outline_rounded, color: Palette.muted, size: 13),
-              const SizedBox(width: 7),
-              const Expanded(child: Text('Moves are verified by the X12O server.', style: TextStyle(color: Palette.muted, fontSize: 9))),
+              Icon(Icons.lock_outline_rounded, color: Palette.muted, size: 13),
+              SizedBox(width: 7),
+              Expanded(child: Text(x12oText(context, 'Moves are verified by the X12O server.'), style: TextStyle(color: Palette.muted, fontSize: 9))),
               if (_state.status == 'finished')
-                TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('BACK TO HOME')),
+                TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(x12oText(context, 'BACK TO HOME'))),
             ]),
           ),
         ]),
@@ -230,7 +231,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
 }
 
 class _PlayerPanel extends StatelessWidget {
-  const _PlayerPanel({required this.name, required this.mark, required this.score, required this.active, required this.isMe});
+  _PlayerPanel({required this.name, required this.mark, required this.score, required this.active, required this.isMe});
   final String name;
   final String mark;
   final int score;
@@ -241,8 +242,8 @@ class _PlayerPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = mark == 'x' ? Palette.cyan : Palette.coral;
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      padding: const EdgeInsets.all(12),
+      duration: Duration(milliseconds: 180),
+      padding: EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: active ? color.withValues(alpha: .1) : Palette.panel,
         borderRadius: BorderRadius.circular(15),
@@ -250,12 +251,12 @@ class _PlayerPanel extends StatelessWidget {
       ),
       child: Row(children: [
         Container(width: 32, height: 32, decoration: BoxDecoration(color: color.withValues(alpha: .13), borderRadius: BorderRadius.circular(10)), child: Center(child: Text(mark.toUpperCase(), style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 18)))),
-        const SizedBox(width: 8),
+        SizedBox(width: 8),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
-          Text(isMe ? 'YOU' : 'RIVAL', style: const TextStyle(color: Palette.muted, fontSize: 8, letterSpacing: 1)),
+          Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900)),
+          Text(isMe ? 'YOU' : 'RIVAL', style: TextStyle(color: Palette.muted, fontSize: 8, letterSpacing: 1)),
         ])),
-        Text('$score', style: TextStyle(color: color, fontSize: 22, fontWeight: FontWeight.w900)),
+        Text(x12oText(context, '$score'), style: TextStyle(color: color, fontSize: 22, fontWeight: FontWeight.w900)),
       ]),
     );
   }
