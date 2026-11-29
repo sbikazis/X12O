@@ -214,7 +214,7 @@ class _GameScreenState extends State<GameScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                       decoration: BoxDecoration(color: Palette.gold.withValues(alpha: .13), borderRadius: BorderRadius.circular(7), border: Border.all(color: Palette.gold.withValues(alpha: .35))),
-                      child: Text('+$lastMovePoints XP', style: const TextStyle(color: Palette.gold, fontSize: 9, fontWeight: FontWeight.w900)),
+                      child: Text('+$lastMovePoints ${x12oText(context, 'POINTS')}', style: const TextStyle(color: Palette.gold, fontSize: 9, fontWeight: FontWeight.w900)),
                     ),
                   const SizedBox(width: 7),
                   Text('${state.moves}/144', style: const TextStyle(color: Palette.muted, fontSize: 9, fontWeight: FontWeight.w900, fontFeatures: [FontFeature.tabularFigures()])),
