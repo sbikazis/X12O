@@ -152,7 +152,7 @@ class _GameScreenState extends State<GameScreen> {
         Row(children: [
           Expanded(child: _Score(mark: Mark.x, name: _playerName, score: state.xScore, active: xTurn && !state.finished)),
           SizedBox(width: 9),
-          Expanded(child: _Score(mark: Mark.o, name: widget.vsAi ? 'X12O AI' : 'Opponent', score: state.oScore, active: !xTurn && !state.finished, isAi: widget.vsAi)),
+          Expanded(child: _Score(mark: Mark.o, name: widget.vsAi ? 'X12O AI' : 'Opponent', score: state.oScore, active: !xTurn && !state.finished)),
         ]),
         SizedBox(height: 12),
         Container(width: double.infinity, padding: EdgeInsets.symmetric(vertical: 10, horizontal: 13),
@@ -196,8 +196,8 @@ class _GameScreenState extends State<GameScreen> {
 }
 
 class _Score extends StatelessWidget {
-  const _Score({required this.mark, required this.name, required this.score, required this.active, this.isAi = false});
-  final Mark mark; final String name; final int score; final bool active; final bool isAi;
+  const _Score({required this.mark, required this.name, required this.score, required this.active});
+  final Mark mark; final String name; final int score; final bool active;
   @override
   Widget build(BuildContext context) {
     final tint = mark == Mark.x ? Palette.cyan : Palette.coral;
