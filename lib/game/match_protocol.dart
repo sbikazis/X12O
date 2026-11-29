@@ -130,6 +130,7 @@ abstract final class MatchReducer {
         a.xScore != b.xScore ||
         a.oScore != b.oScore ||
         a.moves != b.moves ||
+        a.totalMoves != b.totalMoves ||
         a.finished != b.finished ||
         a.lastMove != b.lastMove ||
         a.xMomentum != b.xMomentum ||
