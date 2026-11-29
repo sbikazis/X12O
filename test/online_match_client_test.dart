@@ -15,6 +15,12 @@ void main() {
       'revision': 1,
       'lastMove': 65,
       'winner': null,
+      'xMomentum': 2,
+      'oMomentum': 1,
+      'hotZoneIndex': 3,
+      'finalClash': false,
+      'lastMoveBonusPoints': 2,
+      'lastMoveEvents': ['COMBO', 'HOT ZONE'],
     });
 
     expect(state.roomCode, 'ABCDEFGH');
@@ -25,6 +31,11 @@ void main() {
     expect(state.turn, 'o');
     expect(state.xScore, 2);
     expect(state.revision, 1);
+    expect(state.xMomentum, 2);
+    expect(state.oMomentum, 1);
+    expect(state.hotZoneIndex, 3);
+    expect(state.lastMoveBonusPoints, 2);
+    expect(state.lastMoveEvents, ['COMBO', 'HOT ZONE']);
   });
 
   test('rejects malformed board snapshots', () {
