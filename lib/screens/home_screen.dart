@@ -44,7 +44,7 @@ class HomeScreen extends StatelessWidget {
             Spacer(),
             IconButton.filledTonal(onPressed: () => _open(context, ProfileScreen()), icon: Icon(Icons.person_outline_rounded)),
             PopupMenuButton<String>(
-              tooltip: 'Language',
+              tooltip: x12oText(context, 'Language'),
               icon: Icon(Icons.language_rounded, color: Palette.cyan),
               onSelected: (code) => X12OApp.setLocale(code),
               itemBuilder: (_) => x12oLanguageNames.entries.map((entry) => PopupMenuItem<String>(value: entry.key, child: Text(entry.value))).toList(),
