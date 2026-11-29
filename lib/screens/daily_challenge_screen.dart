@@ -29,7 +29,7 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
             SizedBox(height:24),
             Text(x12oText(context, 'CLAIM THE BOARD'),style:TextStyle(fontSize:24,fontWeight:FontWeight.w900,letterSpacing:-.5)),
             SizedBox(height:8),
-            Text(x12oText(context, 'Score at least ${challenge.targetScore} points as X in a completed match today.'),style:TextStyle(color:Palette.muted,fontSize:13,height:1.5)),
+            Text(x12oText(context, 'Score at least {target} points as X in a completed match today.').replaceAll('{target}', challenge.targetScore.toString()),style:TextStyle(color:Palette.muted,fontSize:13,height:1.5)),
             SizedBox(height:23),
             Row(children:[Expanded(child:ClipRRect(borderRadius:BorderRadius.circular(20),child:LinearProgressIndicator(value:challenge.progressRatio,minHeight:9,backgroundColor:Palette.ink,color:Palette.gold))),SizedBox(width:12),Text(x12oText(context, '${challenge.progress}/${challenge.targetScore}'),style:TextStyle(fontWeight:FontWeight.w900,fontSize:12))]),
             SizedBox(height:19),
@@ -43,14 +43,14 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
           Expanded(child:Container(padding:EdgeInsets.all(14),decoration:BoxDecoration(color:Palette.panel,borderRadius:BorderRadius.circular(14),border:Border.all(color:Palette.line)),child:Row(children:[
             Icon(Icons.local_fire_department_rounded,color:Palette.coral,size:22),SizedBox(width:9),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text(x12oText(context, 'CURRENT STREAK'),style:TextStyle(color:Palette.muted,fontSize:8,fontWeight:FontWeight.w900,letterSpacing:.7)),
-              Text(x12oText(context, '${challenge.currentStreak} DAYS'),style:TextStyle(fontSize:15,fontWeight:FontWeight.w900)),
+              Text(x12oText(context, '${challenge.currentStreak} ' + x12oText(context, 'DAYS')),style:TextStyle(fontSize:15,fontWeight:FontWeight.w900)),
             ])),
           ]))),
           SizedBox(width:9),
           Expanded(child:Container(padding:EdgeInsets.all(14),decoration:BoxDecoration(color:Palette.panel,borderRadius:BorderRadius.circular(14),border:Border.all(color:Palette.line)),child:Row(children:[
             Icon(Icons.emoji_events_rounded,color:Palette.gold,size:22),SizedBox(width:9),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
               Text(x12oText(context, 'PERSONAL BEST'),style:TextStyle(color:Palette.muted,fontSize:8,fontWeight:FontWeight.w900,letterSpacing:.7)),
-              Text(x12oText(context, '${challenge.bestStreak} DAYS'),style:TextStyle(fontSize:15,fontWeight:FontWeight.w900)),
+              Text(x12oText(context, '${challenge.bestStreak} ' + x12oText(context, 'DAYS')),style:TextStyle(fontSize:15,fontWeight:FontWeight.w900)),
             ])),
           ]))),
         ]),
