@@ -69,7 +69,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
         if (mounted) setState(() => _state = next);
       } else if (decoded['type'] == 'error' && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(_friendlyError(decoded['message'] as String?)),
+          content: Text(x12oText(context, _friendlyError(decoded['message'] as String?))),
           backgroundColor: Palette.coral,
         ));
       }
@@ -132,7 +132,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(x12oText(context, 'ROOM ${widget.session.roomCode}'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: 2)),
+        title: Text(x12oText(context, x12oText(context, 'ROOM {code}').replaceAll('{code}', widget.session.roomCode)), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: 2)),
         actions: [
           IconButton(onPressed: _copyInvite, tooltip: 'Copy invite link', icon: Icon(Icons.ios_share_rounded, color: Palette.cyan)),
         ],
@@ -164,7 +164,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
             Padding(
               padding: EdgeInsets.fromLTRB(14, 8, 14, 0),
               child: Row(children: [
-                Expanded(child: Text(_connectionError!, style: TextStyle(color: Palette.coral, fontSize: 11))),
+                Expanded(child: Text(x12oText(context, _connectionError!), style: TextStyle(color: Palette.coral, fontSize: 11))),
                 TextButton(onPressed: _connect, child: Text(x12oText(context, 'RECONNECT'))),
               ]),
             ),
