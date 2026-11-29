@@ -128,7 +128,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       const SizedBox(height: 29),
                       _SectionHeading(
                         eyebrow: x12oText(context, 'CHOOSE YOUR BATTLE'),
-                        title: x12oText(context, 'Four ways to compete'),
+                        title: x12oText(context, 'Five ways to compete'),
                         trailing: const Icon(Icons.bolt_rounded, color: Palette.gold, size: 19),
                       ),
                       const SizedBox(height: 13),
