@@ -43,8 +43,8 @@ class _ProfileScreenState extends State<ProfileScreen>{
     Wrap(spacing:8,runSpacing:8,children:stats.achievements.map((a)=>Container(width:(MediaQuery.sizeOf(context).width-48)/2,padding:EdgeInsets.all(12),decoration:BoxDecoration(color:a.unlocked?Palette.cyan.withValues(alpha:.09):Palette.panel,borderRadius:BorderRadius.circular(12),border:Border.all(color:a.unlocked?Palette.cyan.withValues(alpha:.35):Palette.line)),child:Row(children:[
      Icon(a.unlocked?Icons.workspace_premium_rounded:Icons.lock_outline_rounded,color:a.unlocked?Palette.gold:Palette.muted,size:19),
      SizedBox(width:8),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Text(a.title,style:TextStyle(fontSize:9,fontWeight:FontWeight.w900,color:a.unlocked?Colors.white:Palette.muted)),
-      SizedBox(height:3),Text(a.description,style:TextStyle(fontSize:8,color:Palette.muted)),
+      Text(x12oText(context,a.title),style:TextStyle(fontSize:9,fontWeight:FontWeight.w900,color:a.unlocked?Colors.white:Palette.muted)),
+      SizedBox(height:3),Text(x12oText(context,a.description),style:TextStyle(fontSize:8,color:Palette.muted)),
      ])),
     ]))).toList()),
     SizedBox(height:23),
@@ -56,9 +56,9 @@ class _ProfileScreenState extends State<ProfileScreen>{
      final color=draw?Palette.gold:win?Palette.cyan:Palette.coral;
      return Container(margin:EdgeInsets.only(bottom:7),padding:EdgeInsets.symmetric(horizontal:12,vertical:11),decoration:BoxDecoration(color:Palette.panel,borderRadius:BorderRadius.circular(12),border:Border.all(color:Palette.line)),child:Row(children:[
       Container(width:32,height:32,decoration:BoxDecoration(color:color.withValues(alpha:.12),borderRadius:BorderRadius.circular(9)),child:Icon(draw?Icons.balance_rounded:win?Icons.emoji_events_rounded:Icons.flag_rounded,color:color,size:17)),
-      SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(match.mode.toUpperCase(),style:TextStyle(fontSize:10,fontWeight:FontWeight.w900)),Text(_date(match.playedAt)+' · '+match.moves.toString()+' moves  ·  +'+match.xpEarned.toString()+' XP',style:TextStyle(fontSize:9,color:Palette.muted))])),
+      SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(x12oText(context,match.mode.toUpperCase()),style:TextStyle(fontSize:10,fontWeight:FontWeight.w900)),Text(_date(match.playedAt)+' · '+match.moves.toString()+' moves  ·  +'+match.xpEarned.toString()+' XP',style:TextStyle(fontSize:9,color:Palette.muted))])),
       Text(match.xScore.toString()+' : '+match.oScore.toString(),style:TextStyle(fontSize:13,fontWeight:FontWeight.w900,color:color)),
-      SizedBox(width:8),Text(draw?'DRAW':win?'WIN':'LOSS',style:TextStyle(fontSize:8,fontWeight:FontWeight.w900,color:color)),
+      SizedBox(width:8),Text(x12oText(context,draw?'DRAW':win?'WIN':'LOSS'),style:TextStyle(fontSize:8,fontWeight:FontWeight.w900,color:color)),
      ]));
     }),
     SizedBox(height:12),
