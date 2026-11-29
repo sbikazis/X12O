@@ -141,7 +141,7 @@ class _MiniBoard extends StatelessWidget {
     child: GridView.builder(physics: NeverScrollableScrollPhysics(), itemCount: 9,
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 3, crossAxisSpacing: 4, mainAxisSpacing: 4),
       itemBuilder: (_, i) {
-        marks = ['X', '', 'O', '', 'X', '', '', 'O', ''];
+        const marks = ['X', '', 'O', '', 'X', '', '', 'O', ''];
         final mark = marks[i];
         return Container(decoration: BoxDecoration(color: Colors.white.withValues(alpha: .055), borderRadius: BorderRadius.circular(5)),
           child: Center(child: Text(mark, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17, color: mark == 'X' ? Palette.cyan : Palette.coral))));
