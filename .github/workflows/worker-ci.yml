@@ -137,13 +137,17 @@ jobs:
           const domSocketUrl = base.replace('http:', 'ws:') + '/v1/rooms/' + domCreated.roomCode + '/connect';
           const openDomSocket = (token) => new Promise((resolve, reject) => {
             const socket = new WebSocket(domSocketUrl, {headers: {Authorization: 'Bearer ' + token}});
-            socket.once('open', () => resolve(socket));
+            const initialState = nextMessage(socket);
+            socket.once('open', () => resolve({socket, initialState}));
             socket.once('error', reject);
           });
-          const domHost = await openDomSocket(domCreated.token);
-          const domGuest = await openDomSocket(domJoined.token);
-          assert.equal((await nextMessage(domHost)).state.mode, 'dominion');
-          assert.equal((await nextMessage(domGuest)).state.mode, 'dominion');
+          const domHostConnection = await openDomSocket(domCreated.token);
+          const domGuestConnection = await openDomSocket(domJoined.token);
+          const domHost = domHostConnection.socket;
+          const domGuest = domGuestConnection.socket;
+          const initialStates = await Promise.all([domHostConnection.initialState, domGuestConnection.initialState]);
+          assert.equal(initialStates[0].state.mode, 'dominion');
+          assert.equal(initialStates[1].state.mode, 'dominion');
 
           let domHostUpdate = nextMessage(domHost);
           let domGuestUpdate = nextMessage(domGuest);
