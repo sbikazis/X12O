@@ -48,7 +48,7 @@ class _ProfileScreenState extends State<ProfileScreen>{
      ])),
     ]))).toList()),
     SizedBox(height:23),
-    Row(children:[Expanded(child:Text(x12oText(context, 'RECENT MATCHES'),style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.3,fontSize:11))),Text(stats.matches==0?'NO MATCHES YET':stats.matches.toString()+' SAVED',style:TextStyle(color:Palette.muted,fontSize:9,fontWeight:FontWeight.w800))]),
+    Row(children:[Expanded(child:Text(x12oText(context, 'RECENT MATCHES'),style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.3,fontSize:11))),Text(stats.matches==0?x12oText(context,'NO MATCHES YET'):stats.matches.toString()+' '+x12oText(context,'SAVED'),style:TextStyle(color:Palette.muted,fontSize:9,fontWeight:FontWeight.w800))]),
     SizedBox(height:9),
     if(stats.recent.isEmpty)Container(padding:EdgeInsets.all(20),decoration:BoxDecoration(color:Palette.panel,borderRadius:BorderRadius.circular(15),border:Border.all(color:Palette.line)),child:Column(children:[Icon(Icons.sports_esports_rounded,color:Palette.gold,size:28),SizedBox(height:9),Text(x12oText(context, 'YOUR FIRST MATCH IS WAITING'),style:TextStyle(fontWeight:FontWeight.w900,fontSize:11)),SizedBox(height:5),Text(x12oText(context, 'Finish a Classic, AI or Arena match and its result will appear here.'),textAlign:TextAlign.center,style:TextStyle(color:Palette.muted,fontSize:11,height:1.5))]))
     else ...stats.recent.take(12).map((match){
@@ -56,7 +56,7 @@ class _ProfileScreenState extends State<ProfileScreen>{
      final color=draw?Palette.gold:win?Palette.cyan:Palette.coral;
      return Container(margin:EdgeInsets.only(bottom:7),padding:EdgeInsets.symmetric(horizontal:12,vertical:11),decoration:BoxDecoration(color:Palette.panel,borderRadius:BorderRadius.circular(12),border:Border.all(color:Palette.line)),child:Row(children:[
       Container(width:32,height:32,decoration:BoxDecoration(color:color.withValues(alpha:.12),borderRadius:BorderRadius.circular(9)),child:Icon(draw?Icons.balance_rounded:win?Icons.emoji_events_rounded:Icons.flag_rounded,color:color,size:17)),
-      SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(x12oText(context,match.mode.toUpperCase()),style:TextStyle(fontSize:10,fontWeight:FontWeight.w900)),Text(_date(match.playedAt)+' · '+match.moves.toString()+' moves  ·  +'+match.xpEarned.toString()+' XP',style:TextStyle(fontSize:9,color:Palette.muted))])),
+      SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(x12oText(context,match.mode.toUpperCase()),style:TextStyle(fontSize:10,fontWeight:FontWeight.w900)),Text(_date(match.playedAt)+' · '+match.moves.toString()+' '+x12oText(context,'MOVES')+'  ·  +'+match.xpEarned.toString()+' XP',style:TextStyle(fontSize:9,color:Palette.muted))])),
       Text(match.xScore.toString()+' : '+match.oScore.toString(),style:TextStyle(fontSize:13,fontWeight:FontWeight.w900,color:color)),
       SizedBox(width:8),Text(x12oText(context,draw?'DRAW':win?'WIN':'LOSS'),style:TextStyle(fontSize:8,fontWeight:FontWeight.w900,color:color)),
      ]));
@@ -70,9 +70,9 @@ class _ProfileScreenState extends State<ProfileScreen>{
 }
 class _Stat extends StatelessWidget{
  _Stat(this.value,this.label);final String value,label;
- @override Widget build(BuildContext context)=>Column(children:[Text(value,style:TextStyle(fontSize:21,fontWeight:FontWeight.w900)),SizedBox(height:3),Text(label,style:TextStyle(color:Palette.muted,fontSize:8,fontWeight:FontWeight.w900,letterSpacing:.8))]);
+ @override Widget build(BuildContext context)=>Column(children:[Text(value,style:TextStyle(fontSize:21,fontWeight:FontWeight.w900)),SizedBox(height:3),Text(x12oText(context,label),style:TextStyle(color:Palette.muted,fontSize:8,fontWeight:FontWeight.w900,letterSpacing:.8))]);
 }
 class _Metric extends StatelessWidget{
  _Metric(this.label,this.value,this.color);final String label,value;final Color color;
- @override Widget build(BuildContext context)=>Container(padding:EdgeInsets.symmetric(vertical:13,horizontal:8),decoration:BoxDecoration(color:Palette.panel,borderRadius:BorderRadius.circular(12),border:Border.all(color:Palette.line)),child:Column(children:[Text(value,style:TextStyle(fontSize:19,fontWeight:FontWeight.w900,color:color)),SizedBox(height:4),Text(label,style:TextStyle(color:Palette.muted,fontSize:8,fontWeight:FontWeight.w900,letterSpacing:.8))]));
+ @override Widget build(BuildContext context)=>Container(padding:EdgeInsets.symmetric(vertical:13,horizontal:8),decoration:BoxDecoration(color:Palette.panel,borderRadius:BorderRadius.circular(12),border:Border.all(color:Palette.line)),child:Column(children:[Text(value,style:TextStyle(fontSize:19,fontWeight:FontWeight.w900,color:color)),SizedBox(height:4),Text(x12oText(context,label),style:TextStyle(color:Palette.muted,fontSize:8,fontWeight:FontWeight.w900,letterSpacing:.8))]));
 }
