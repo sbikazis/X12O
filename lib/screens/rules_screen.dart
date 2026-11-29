@@ -36,7 +36,7 @@ class RulesScreen extends StatelessWidget {
         Text(x12oText(context, 'TACTIC // DOMINION RULES'),
           style: TextStyle(color: Palette.coral, fontWeight: FontWeight.w900, fontSize: 12, letterSpacing: 1.4)),
         SizedBox(height: 7),
-        Text(x12oText(context, 'Arena uses the same scoring system, with tactical abilities and energy. Both players start with 2 energy. Each normal placement restores 1 energy, up to a maximum of 6. Abilities that change the board use your turn.'),
+        Text(x12oText(context, 'TACTIC uses the same scoring system, with tactical abilities and energy. Both players start with 2 energy. Each normal placement restores 1 energy, up to a maximum of 6. Abilities that change the board use your turn.'),
           style: TextStyle(color: Palette.muted, height: 1.55)),
         SizedBox(height: 14),
         _Rule('3', 'ERASER', 'Cost: 3 energy. Remove one unshielded opponent mark. Points already scored are banked and are never taken away.'),
