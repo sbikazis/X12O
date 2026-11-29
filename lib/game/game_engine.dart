@@ -116,6 +116,7 @@ abstract final class GameEngine {
       xMomentum: state.turn == Mark.x ? nextMomentum : state.xMomentum,
       oMomentum: state.turn == Mark.o ? nextMomentum : state.oMomentum,
       hotZoneClaimedZone: claimedZone,
+      hotZoneClaimedBy: zoneBonus > 0 ? state.turn : state.hotZoneClaimedBy,
       lastMoveBasePoints: base,
       lastMoveBonusPoints: bonus,
       lastMoveEvents: events,
