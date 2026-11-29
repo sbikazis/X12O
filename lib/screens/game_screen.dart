@@ -155,8 +155,8 @@ class _GameScreenState extends State<GameScreen> {
           Expanded(child: _Score(mark: Mark.o, name: widget.vsAi ? 'X12O AI' : 'Opponent', score: state.oScore, active: !xTurn && !state.finished)),
         ]),
         SizedBox(height: 12),
-        Container(width: double.infinity, padding: EdgeInsets.symmetric(vertical: 10, horizontal: 13),
-          decoration: BoxDecoration(color: Palette.panel, borderRadius: BorderRadius.circular(12), border: Border.all(color: Palette.line)),
+        Container(width: double.infinity, padding: EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+          decoration: BoxDecoration(gradient: LinearGradient(colors: [xTurn ? Palette.cyan.withValues(alpha: .13) : Palette.coral.withValues(alpha: .13), Palette.panel]), borderRadius: BorderRadius.circular(14), border: Border.all(color: (xTurn ? Palette.cyan : Palette.coral).withValues(alpha: .45)), boxShadow: [BoxShadow(color: (xTurn ? Palette.cyan : Palette.coral).withValues(alpha: .08), blurRadius: 18)]),
           child: Row(children: [
             Container(width: 7, height: 7, decoration: BoxDecoration(shape: BoxShape.circle, color: xTurn ? Palette.cyan : Palette.coral)),
             SizedBox(width: 9),
@@ -201,26 +201,27 @@ class _Score extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tint = mark == Mark.x ? Palette.cyan : Palette.coral;
-    return AnimatedContainer(duration: Duration(milliseconds: 220), padding: EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-      decoration: BoxDecoration(color: active ? tint.withValues(alpha: .1) : Palette.panel, borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: active ? tint.withValues(alpha: .65) : Palette.line, width: active ? 1.4 : 1)),
+    return AnimatedContainer(duration: Duration(milliseconds: 260), curve: Curves.easeOutCubic, padding: EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: active ? [tint.withValues(alpha: .19), Palette.panel] : [Palette.panel2.withValues(alpha: .72), Palette.panel]),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: active ? tint.withValues(alpha: .8) : Palette.line, width: active ? 1.5 : 1),
+        boxShadow: active ? [BoxShadow(color: tint.withValues(alpha: .13), blurRadius: 18, spreadRadius: 1)] : null,
+      ),
       child: Row(children: [
-        Text(mark.symbol, style: TextStyle(color: tint, fontSize: 25, fontWeight: FontWeight.w900)),
-        SizedBox(width: 10),
+        Container(width: 36, height: 36, decoration: BoxDecoration(color: tint.withValues(alpha: .13), borderRadius: BorderRadius.circular(11), border: Border.all(color: tint.withValues(alpha: .42))),
+          child: Center(child: Text(mark.symbol, style: TextStyle(color: tint, fontSize: 23, fontWeight: FontWeight.w900, shadows: [Shadow(color: tint.withValues(alpha: .55), blurRadius: 9)])))),
+        SizedBox(width: 9),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .2)),
-          AnimatedSwitcher(
-            duration: Duration(milliseconds: 260),
-            transitionBuilder: (child, animation) =>
-                ScaleTransition(scale: animation, child: child),
-            child: Text(
-              score.toString(),
-              key: ValueKey<int>(score),
-              style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, height: 1.1),
-            ),
-          ),
+          Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .15)),
+          SizedBox(height: 2),
+          Row(children: [
+            Text(mark == Mark.x ? 'X PLAYER' : 'O PLAYER', style: TextStyle(color: tint, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: .8)),
+            if (active) ...[SizedBox(width: 5), Container(width: 5, height: 5, decoration: BoxDecoration(color: Palette.lime, shape: BoxShape.circle))],
+          ]),
         ])),
-        if (active) Icon(Icons.circle, size: 7, color: tint),
+        AnimatedSwitcher(duration: Duration(milliseconds: 260), transitionBuilder: (child, animation) => ScaleTransition(scale: animation, child: child),
+          child: Text(score.toString(), key: ValueKey<int>(score), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, height: 1, color: active ? tint : Colors.white))),
       ]),
     );
   }
@@ -234,10 +235,10 @@ class _Cell extends StatelessWidget {
     final tint = mark == Mark.x ? Palette.cyan : Palette.coral;
     return GestureDetector(onTap: mark == null ? onTap : null, child: AnimatedContainer(
       duration: Duration(milliseconds: 170), curve: Curves.easeOut,
-      decoration: BoxDecoration(color: mark == null ? Palette.panel2 : tint.withValues(alpha: .14),
+      decoration: BoxDecoration(gradient: mark == null ? LinearGradient(colors: [Palette.panel2.withValues(alpha: .72), Palette.panel]) : LinearGradient(colors: [tint.withValues(alpha: .20), tint.withValues(alpha: .08)]),
         borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: last ? tint.withValues(alpha: .8) : Colors.white.withValues(alpha: .035), width: last ? 1.1 : .5),
-        boxShadow: last ? [BoxShadow(color: tint.withValues(alpha: .18), blurRadius: 8)] : null),
+        border: Border.all(color: last ? Palette.lime.withValues(alpha: .95) : mark != null ? tint.withValues(alpha: .28) : Colors.white.withValues(alpha: .045), width: last ? 1.2 : .5),
+        boxShadow: last ? [BoxShadow(color: Palette.lime.withValues(alpha: .25), blurRadius: 9)] : mark != null ? [BoxShadow(color: tint.withValues(alpha: .07), blurRadius: 4)] : null),
       child: Center(child: AnimatedScale(scale: mark == null ? .6 : 1, duration: Duration(milliseconds: 190), curve: Curves.elasticOut,
         child: mark == null ? SizedBox.shrink() : FittedBox(child: Text(mark.symbol, style: TextStyle(color: tint, fontSize: 20, fontWeight: FontWeight.w900, height: 1))))),
     ));
