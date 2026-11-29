@@ -11,7 +11,6 @@ function emptyState(overrides = {}) {
     oScore: 0,
     moves: 0,
     revision: 0,
-    totalMoves: 0,
     mode: "classic",
     xEnergy: 2,
     oEnergy: 2,

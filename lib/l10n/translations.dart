@@ -236,7 +236,6 @@ const Map<String, Map<String, String>> _translations = {
     'LOCAL DUEL': 'مواجهة محلية',
     'Two players · one phone': 'لاعبان · هاتف واحد',
     'Take turns on the same device.': 'تناوبا اللعب على الجهاز نفسه.',
-    'X12O AI': 'ذكاء X12O',
     'A mind that adapts': 'عقل يتكيف معك',
     'Choose your challenge and test your strategy.': 'اختر مستوى التحدي واختبر استراتيجيتك.',
     'ONLINE RIVAL': 'منافس عبر الإنترنت',

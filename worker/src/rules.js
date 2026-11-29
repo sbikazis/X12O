@@ -39,6 +39,7 @@ function revise(state, changes) { return { ...state, ...changes, revision: (stat
 export function applyMove(state, seat, cell) {
   if (state.status !== "playing") throw new Error("MATCH_NOT_ACTIVE");
   if (seat !== state.turn) throw new Error("NOT_YOUR_TURN");
+  if ((state.mode ?? "classic") === "classic" && (state.moves ?? 0) !== (state.revision ?? 0)) throw new Error("STATE_REVISION_MISMATCH");
   if (!Number.isInteger(cell) || cell < 0 || cell >= BOARD_CELLS) throw new Error("INVALID_CELL");
   if (state.board[cell] !== null) throw new Error("CELL_OCCUPIED");
   if ((state.blockedCells ?? []).includes(cell)) throw new Error("CELL_BLOCKED");
@@ -103,7 +104,7 @@ export function applyAbility(state, seat, ability, target = null) {
   }
   if (ability === "doubleMove") {
     if (state.doubleMoveFor != null) throw new Error("DOUBLE_MOVE_ALREADY_ARMED");
-    return revise(state, { ...common, doubleMoveFor: seat, turn: opponent });
+    return revise(state, { ...common, doubleMoveFor: seat, turn: opponent, xMomentum: seat === "x" ? 0 : (state.xMomentum ?? 0), oMomentum: seat === "o" ? 0 : (state.oMomentum ?? 0) });
   }
   if (!Number.isInteger(target) || target < 0 || target >= BOARD_CELLS) throw new Error("INVALID_TARGET");
   if (protectedCells.includes(target) || blockedCells.includes(target)) throw new Error("TARGET_PROTECTED_OR_BLOCKED");
