@@ -38,7 +38,7 @@ class GameState {
   final int lastMoveBonusPoints;
   final List<String> lastMoveEvents;
 
-  int get hotZoneIndex => (moves ~/ 12).clamp(0, 15);
+  int get hotZoneIndex => (moves ~/ 12).clamp(0, 15).toInt();
   bool get finalClash => moves >= 132;
   int momentumFor(Mark mark) => mark == Mark.x ? xMomentum : oMomentum;
 
