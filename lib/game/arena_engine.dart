@@ -67,6 +67,12 @@ abstract final class ArenaEngine {
       moves: played.moves,
       finished: finished,
       lastMove: index,
+      xMomentum: played.xMomentum,
+      oMomentum: played.oMomentum,
+      hotZoneClaimedZone: played.hotZoneClaimedZone,
+      lastMoveBasePoints: played.lastMoveBasePoints,
+      lastMoveBonusPoints: played.lastMoveBonusPoints,
+      lastMoveEvents: played.lastMoveEvents,
     );
 
     return ArenaState(
@@ -170,6 +176,12 @@ abstract final class ArenaEngine {
       moves: moves,
       finished: finished,
       lastMove: game.lastMove,
+      xMomentum: game.xMomentum,
+      oMomentum: game.oMomentum,
+      hotZoneClaimedZone: game.hotZoneClaimedZone,
+      lastMoveBasePoints: game.lastMoveBasePoints,
+      lastMoveBonusPoints: game.lastMoveBonusPoints,
+      lastMoveEvents: game.lastMoveEvents,
     );
 
     return ArenaState(
