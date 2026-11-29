@@ -159,7 +159,7 @@ class _GameScreenState extends State<GameScreen> {
   Widget build(BuildContext context) {
     final screen = MediaQuery.sizeOf(context);
     final xTurn = state.turn == Mark.x;
-    final boardSize = (screen.width - 28).clamp(260.0, 560.0);
+    final boardSize = (screen.width - 28).clamp(260.0, 560.0).toDouble();
     final avatarExists = X12OProfileStore.avatarExists(_profile.avatarPath);
     return Scaffold(
       body: Stack(children: [
@@ -244,7 +244,6 @@ class _GameScreenState extends State<GameScreen> {
                         itemBuilder: (_, index) => _Cell(
                           mark: state.board[index],
                           last: state.lastMove == index,
-                          scored: state.lastMove == index && lastMovePoints > 0,
                           onTap: () => _move(index),
                         ),
                       ),
@@ -341,10 +340,9 @@ class _PlayerPanel extends StatelessWidget {
 }
 
 class _Cell extends StatelessWidget {
-  const _Cell({required this.mark, required this.last, required this.scored, required this.onTap});
+  const _Cell({required this.mark, required this.last, required this.onTap});
   final Mark? mark;
   final bool last;
-  final bool scored;
   final VoidCallback onTap;
 
   @override
