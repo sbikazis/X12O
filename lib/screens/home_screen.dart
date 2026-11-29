@@ -134,7 +134,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         children: [
                           Expanded(child: _ModeCard(index: '01', title: 'START A MATCH', subtitle: 'Choose rival, then mode', icon: Icons.sports_esports_rounded, color: Palette.cyan, tag: 'PLAY', onTap: () => _open(const MatchSetupScreen()))),
                           const SizedBox(width: 11),
-                          Expanded(child: _ModeCard(index: '02', title: 'DOMINION', subtitle: 'Abilities & board control', icon: Icons.shield_moon_rounded, color: Palette.coral, tag: 'TACTICAL', onTap: () => _open(const MatchSetupScreen(initialMode: 'dominion')))),
+                          Expanded(child: _ModeCard(index: '02', title: 'DOMINION', subtitle: 'Abilities & board control', icon: Icons.shield_moon_rounded, color: Palette.coral, tag: 'TACTICAL', onTap: () => _open(const MatchSetupScreen()))),
                         ],
                       ),
                       const SizedBox(height: 11),

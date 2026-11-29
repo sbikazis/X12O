@@ -9,8 +9,7 @@ import 'online_lobby_screen.dart';
 enum _Opponent { local, ai, online }
 
 class MatchSetupScreen extends StatefulWidget {
-  const MatchSetupScreen({super.key, this.initialMode});
-  final String? initialMode;
+  const MatchSetupScreen({super.key});
 
   @override
   State<MatchSetupScreen> createState() => _MatchSetupScreenState();
@@ -19,12 +18,6 @@ class MatchSetupScreen extends StatefulWidget {
 class _MatchSetupScreenState extends State<MatchSetupScreen> {
   _Opponent? _opponent;
   bool _choosingMode = false;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.initialMode != null) _choosingMode = true;
-  }
 
   void _selectOpponent(_Opponent opponent) {
     setState(() {
@@ -56,7 +49,6 @@ class _MatchSetupScreenState extends State<MatchSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return Scaffold(
       backgroundColor: Palette.ink,
       appBar: AppBar(
@@ -75,14 +67,14 @@ class _MatchSetupScreenState extends State<MatchSetupScreen> {
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 260),
           child: !_choosingMode
-              ? _opponentStep(context, isArabic)
-              : _modeStep(context, isArabic),
+              ? _opponentStep(context)
+              : _modeStep(context),
         ),
       ),
     );
   }
 
-  Widget _opponentStep(BuildContext context, bool isArabic) => ListView(
+  Widget _opponentStep(BuildContext context) => ListView(
     key: const ValueKey('opponent-step'),
     padding: const EdgeInsets.fromLTRB(18, 16, 18, 30),
     children: [
@@ -100,7 +92,7 @@ class _MatchSetupScreenState extends State<MatchSetupScreen> {
     ],
   );
 
-  Widget _modeStep(BuildContext context, bool isArabic) => ListView(
+  Widget _modeStep(BuildContext context) => ListView(
     key: const ValueKey('mode-step'),
     padding: const EdgeInsets.fromLTRB(18, 16, 18, 30),
     children: [
