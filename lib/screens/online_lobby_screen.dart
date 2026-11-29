@@ -83,7 +83,7 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> {
               textCapitalization: TextCapitalization.words,
               decoration: InputDecoration(
                 counterText: '',
-                hintText: 'Enter a name',
+                hintText: x12oText(context, 'Enter a name'),
                 filled: true,
                 fillColor: Palette.panel,
                 border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(14)), borderSide: BorderSide(color: Palette.line)),
