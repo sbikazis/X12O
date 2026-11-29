@@ -243,11 +243,11 @@ class _GameScreenState extends State<GameScreen> {
                 const SizedBox(width: 6),
                 Expanded(child: Text(
                   state.finalClash
-                      ? 'FINAL CLASH  ·  12 CELLS LEFT AT PHASE START'
-                      : 'HOT ZONE  ·  ${(state.hotZoneIndex ~/ 4) * 3 + 1}-${(state.hotZoneIndex ~/ 4) * 3 + 3} / ${(state.hotZoneIndex % 4) * 3 + 1}-${(state.hotZoneIndex % 4) * 3 + 3}',
+                      ? x12oText(context, 'FINAL CLASH')
+                      : x12oText(context, 'HOT ZONE') + '  ·  ${(state.hotZoneIndex ~/ 4) * 3 + 1}-${(state.hotZoneIndex ~/ 4) * 3 + 3} / ${(state.hotZoneIndex % 4) * 3 + 1}-${(state.hotZoneIndex % 4) * 3 + 3}',
                   style: const TextStyle(color: Palette.gold, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: .55),
                 )),
-                Text('STREAK  X ${state.xMomentum}  ·  O ${state.oMomentum}',
+                Text('${x12oText(context, 'STREAK')}  X ${state.xMomentum}  ·  O ${state.oMomentum}',
                     style: const TextStyle(color: Palette.muted, fontSize: 8, fontWeight: FontWeight.w800)),
               ]),
             ),
@@ -256,7 +256,7 @@ class _GameScreenState extends State<GameScreen> {
                 padding: const EdgeInsets.fromLTRB(14, 4, 14, 0),
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: Text(state.lastMoveEvents.join('  +  '),
+                  child: Text(state.lastMoveEvents.map((event) => x12oText(context, event)).join('  +  '),
                       style: const TextStyle(color: Palette.lime, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: .6)),
                 ),
               ),
