@@ -69,10 +69,10 @@ class _ProfileScreenState extends State<ProfileScreen>{
  String _date(DateTime d){final local=d.toLocal();return '${local.year}-${local.month.toString().padLeft(2,'0')}-${local.day.toString().padLeft(2,'0')}';}
 }
 class _Stat extends StatelessWidget{
- _Stat(this.value,this.label);final String value,label;
+ const _Stat(this.value,this.label);final String value,label;
  @override Widget build(BuildContext context)=>Column(children:[Text(value,style:TextStyle(fontSize:21,fontWeight:FontWeight.w900)),SizedBox(height:3),Text(x12oText(context,label),style:TextStyle(color:Palette.muted,fontSize:8,fontWeight:FontWeight.w900,letterSpacing:.8))]);
 }
 class _Metric extends StatelessWidget{
- _Metric(this.label,this.value,this.color);final String label,value;final Color color;
+ const _Metric(this.label,this.value,this.color);final String label,value;final Color color;
  @override Widget build(BuildContext context)=>Container(padding:EdgeInsets.symmetric(vertical:13,horizontal:8),decoration:BoxDecoration(color:Palette.panel,borderRadius:BorderRadius.circular(12),border:Border.all(color:Palette.line)),child:Column(children:[Text(value,style:TextStyle(fontSize:19,fontWeight:FontWeight.w900,color:color)),SizedBox(height:4),Text(x12oText(context,label),style:TextStyle(color:Palette.muted,fontSize:8,fontWeight:FontWeight.w900,letterSpacing:.8))]));
 }
