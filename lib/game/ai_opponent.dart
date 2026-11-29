@@ -23,7 +23,7 @@ abstract final class AiOpponent {
     var bestScore = -double.infinity;
     for (final index in pool) {
       final score = _evaluate(
-        state.board,
+        state,
         index,
         state.turn,
         defendImmediateThreats: difficulty == AiDifficulty.hard,
@@ -34,22 +34,26 @@ abstract final class AiOpponent {
       }
     }
     if (difficulty == AiDifficulty.medium) {
-      final tied = pool.where((i) => _evaluate(state.board, i, state.turn) >= bestScore - 1.5).toList();
+      final tied = pool.where((i) => _evaluate(state, i, state.turn) >= bestScore - 1.5).toList();
       return tied[Random(seed + state.moves).nextInt(tied.length)];
     }
     return best;
   }
 
   static double _evaluate(
-    List<Mark?> board,
+    GameState state,
     int index,
     Mark mark, {
     bool defendImmediateThreats = false,
   }) {
+    final board = state.board;
     final own = _windowPotential(board, index, mark);
     final block = _windowPotential(board, index, mark.other);
     final copy = List<Mark?>.of(board)..[index] = mark;
-    final immediate = GameEngine.pointsForMove(copy, index, mark);
+    final simulated = GameEngine.play(state, index);
+    final immediate = mark == Mark.x
+        ? simulated.xScore - state.xScore
+        : simulated.oScore - state.oScore;
     var urgentThreatPenalty = 0.0;
     if (defendImmediateThreats) {
       var opponentBestImmediate = 0;
