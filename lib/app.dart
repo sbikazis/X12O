@@ -5,14 +5,16 @@ import 'l10n/translations.dart';
 import 'screens/home_screen.dart';
 
 abstract final class Palette {
-  static const ink = Color(0xFF080D19);
-  static const panel = Color(0xFF111A2B);
-  static const panel2 = Color(0xFF1A2940);
-  static const cyan = Color(0xFF55E6E0);
-  static const coral = Color(0xFFFF786F);
-  static const gold = Color(0xFFFFD27A);
-  static const muted = Color(0xFF8E9AB0);
-  static const line = Color(0xFF26334A);
+  static const ink = Color(0xFF070B13);
+  static const panel = Color(0xFF101827);
+  static const panel2 = Color(0xFF18263A);
+  static const cyan = Color(0xFF48E7F2);
+  static const coral = Color(0xFFFF5C75);
+  static const gold = Color(0xFFFFC45C);
+  static const lime = Color(0xFFB8FF5C);
+  static const violet = Color(0xFFB58BFF);
+  static const muted = Color(0xFF94A5BA);
+  static const line = Color(0xFF27374D);
 }
 
 class X12OApp extends StatelessWidget {
@@ -43,8 +45,10 @@ class X12OApp extends StatelessWidget {
         useMaterial3: true,
         brightness: Brightness.dark,
         scaffoldBackgroundColor: Palette.ink,
-        colorScheme: ColorScheme.fromSeed(seedColor: Palette.cyan, brightness: Brightness.dark),
-        appBarTheme: const AppBarTheme(backgroundColor: Palette.ink, centerTitle: true),
+        colorScheme: ColorScheme.fromSeed(seedColor: Palette.cyan, brightness: Brightness.dark).copyWith(primary: Palette.cyan, secondary: Palette.coral, tertiary: Palette.gold, surface: Palette.panel),
+        appBarTheme: const AppBarTheme(backgroundColor: Palette.ink, centerTitle: true, elevation: 0, scrolledUnderElevation: 0, foregroundColor: Colors.white),
+        cardTheme: CardThemeData(color: Palette.panel, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(18)), side: BorderSide(color: Palette.line))),
+        inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: Palette.panel, contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Palette.line)), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Palette.line)), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Palette.cyan, width: 1.5)), labelStyle: const TextStyle(color: Palette.muted)),
         textTheme: const TextTheme(
           headlineLarge: TextStyle(fontSize: 35, fontWeight: FontWeight.w900, letterSpacing: -1.2),
           headlineMedium: TextStyle(fontSize: 25, fontWeight: FontWeight.w900),
@@ -52,8 +56,8 @@ class X12OApp extends StatelessWidget {
           bodyMedium: TextStyle(color: Palette.muted, height: 1.5),
         ),
         filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(
-          backgroundColor: Palette.cyan, foregroundColor: Palette.ink,
-          minimumSize: const Size(0, 52), textStyle: const TextStyle(fontWeight: FontWeight.w900),
+          backgroundColor: Palette.lime, foregroundColor: Palette.ink,
+          minimumSize: const Size(0, 52), textStyle: const TextStyle(fontWeight: FontWeight.w900, letterSpacing: .6),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
         )),
       ),
