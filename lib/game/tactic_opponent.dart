@@ -46,6 +46,48 @@ abstract final class TacticOpponent {
       }
     }
 
+    final ownThreats = _threatCells(game.board, mark, state.blockedCells);
+    if (difficulty != AiDifficulty.easy &&
+        state.energyFor(mark) >= ArenaAbility.swap.cost) {
+      final currentThreatCount = ownThreats.length;
+      var bestSwapTarget = -1;
+      var bestForkGain = 1;
+      for (var i = 0; i < GameEngine.cells; i++) {
+        if (game.board[i] != mark.other || state.protectedCells.contains(i)) continue;
+        final changed = List<Mark?>.of(game.board)..[i] = mark;
+        final forkGain = _threatCells(changed, mark, state.blockedCells).length - currentThreatCount;
+        if (forkGain > bestForkGain) {
+          bestForkGain = forkGain;
+          bestSwapTarget = i;
+        }
+      }
+      if (bestSwapTarget >= 0) {
+        return TacticAction.use(ArenaAbility.swap, target: bestSwapTarget);
+      }
+    }
+
+    if (difficulty == AiDifficulty.hard &&
+        ownThreats.isEmpty &&
+        threats.isEmpty &&
+        state.energyFor(mark) >= ArenaAbility.shield.cost &&
+        state.energyFor(mark.other) >= ArenaAbility.erase.cost) {
+      final basePotential = _potential(game.board, mark);
+      var bestShieldTarget = -1;
+      var bestProtection = 7;
+      for (var i = 0; i < GameEngine.cells; i++) {
+        if (game.board[i] != mark || state.protectedCells.contains(i)) continue;
+        final changed = List<Mark?>.of(game.board)..[i] = null;
+        final protection = basePotential - _potential(changed, mark);
+        if (protection > bestProtection) {
+          bestProtection = protection;
+          bestShieldTarget = i;
+        }
+      }
+      if (bestShieldTarget >= 0) {
+        return TacticAction.use(ArenaAbility.shield, target: bestShieldTarget);
+      }
+    }
+
     if (difficulty == AiDifficulty.hard &&
         state.energyFor(mark) >= ArenaAbility.doubleMove.cost &&
         state.doubleMoveFor == null &&
