@@ -9,6 +9,7 @@ import '../game/game_engine.dart';
 import '../game/match_repository.dart';
 import '../game/match_protocol.dart';
 import '../game/player_profile.dart';
+import 'tactical_academy_screen.dart';
 
 class ArenaScreen extends StatefulWidget {
  const ArenaScreen({super.key});
@@ -53,7 +54,7 @@ class _ArenaScreenState extends State<ArenaScreen>{
     final points=GameEngine.pointsForMove(List<Mark?>.of(state.game.board)..[i]=player,i,player);
     final command=MatchCommand.place(sequence:_revision,actor:player,cell:i);
     final transition=MatchReducer.apply(mode:MatchMode.arena,revision:_revision,game:state.game,arena:state,command:command);
-    setState((){state=transition.arena!;_revision=transition.revision;_commands.add(command);lastMovePoints=points;_impactCell=i;_lastAbility=null;});
+    setState((){state=transition.arena!;_revision=transition.revision;_commands.add(command);lastMovePoints=points+transition.game.lastMoveBonusPoints;_impactCell=i;_lastAbility=null;});
     HapticFeedback.selectionClick();
     Future.delayed(Duration(milliseconds:420),(){if(mounted&&_impactCell==i)setState(()=>_impactCell=null);});
     if(points>0)HapticFeedback.heavyImpact();
@@ -63,7 +64,7 @@ class _ArenaScreenState extends State<ArenaScreen>{
  }
  @override Widget build(BuildContext context){
   final g=state.game,p=g.turn,c=tint(p),winner=g.winner;
-  return Scaffold(backgroundColor:Palette.ink,appBar:AppBar(leading:IconButton(onPressed:()=>Navigator.of(context).maybePop(),icon:Icon(Icons.arrow_back_rounded,color:Palette.muted)),title:Column(mainAxisSize:MainAxisSize.min,children:[Text(x12oText(context, 'TACTIC // DOMINION'),style:TextStyle(fontSize:12,fontWeight:FontWeight.w900,letterSpacing:1.5)),Text(x12oText(context,'TACTICAL ABILITIES').toUpperCase(),style:TextStyle(fontSize:8,color:Palette.muted,letterSpacing:1.4))]),actions:[Padding(padding:EdgeInsets.only(right:14),child:Center(child:Container(padding:EdgeInsets.symmetric(horizontal:9,vertical:6),decoration:BoxDecoration(color:Palette.gold.withValues(alpha:.09),borderRadius:BorderRadius.circular(8),border:Border.all(color:Palette.gold.withValues(alpha:.3))),child:Row(children:[Icon(Icons.military_tech_rounded,color:Palette.gold,size:14),SizedBox(width:4),Text('TACTIC',style:TextStyle(color:Palette.gold,fontSize:9,fontWeight:FontWeight.w900))]))))]),
+  return Scaffold(backgroundColor:Palette.ink,appBar:AppBar(leading:IconButton(onPressed:()=>Navigator.of(context).maybePop(),icon:Icon(Icons.arrow_back_rounded,color:Palette.muted)),title:Column(mainAxisSize:MainAxisSize.min,children:[Text(x12oText(context, 'TACTIC // DOMINION'),style:TextStyle(fontSize:12,fontWeight:FontWeight.w900,letterSpacing:1.5)),Text(x12oText(context,'TACTICAL ABILITIES').toUpperCase(),style:TextStyle(fontSize:8,color:Palette.muted,letterSpacing:1.4))]),actions:[IconButton(tooltip:'TACTICAL ACADEMY',onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const TacticalAcademyScreen())),icon:Icon(Icons.school_rounded,color:Palette.violet)),Padding(padding:EdgeInsets.only(right:14),child:Center(child:Container(padding:EdgeInsets.symmetric(horizontal:9,vertical:6),decoration:BoxDecoration(color:Palette.gold.withValues(alpha:.09),borderRadius:BorderRadius.circular(8),border:Border.all(color:Palette.gold.withValues(alpha:.3))),child:Row(children:[Icon(Icons.military_tech_rounded,color:Palette.gold,size:14),SizedBox(width:4),Text('TACTIC',style:TextStyle(color:Palette.gold,fontSize:9,fontWeight:FontWeight.w900))]))))]),
    body:SafeArea(child:Column(children:[
     Padding(padding:EdgeInsets.all(10),child:Row(children:[player(Mark.x),SizedBox(width:8),player(Mark.o)])),
     Container(margin:EdgeInsets.symmetric(horizontal:10),padding:EdgeInsets.symmetric(horizontal:13,vertical:12),decoration:BoxDecoration(gradient:LinearGradient(colors:[c.withValues(alpha:.14),Palette.panel]),borderRadius:BorderRadius.circular(13),border:Border.all(color:c.withValues(alpha:.42)),boxShadow:[BoxShadow(color:c.withValues(alpha:.08),blurRadius:16)]),
