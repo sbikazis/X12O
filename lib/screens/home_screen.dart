@@ -96,14 +96,14 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _Glow extends StatelessWidget {
-  _Glow({required this.color});
+  const _Glow({required this.color});
   final Color color;
   @override
   Widget build(BuildContext context) => IgnorePointer(child: Container(width: 230, height: 230, decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: color, blurRadius: 100, spreadRadius: 45)])));
 }
 
 class _HeroCard extends StatelessWidget {
-  _HeroCard({required this.onTap});
+  const _HeroCard({required this.onTap});
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Material(color: Colors.transparent, child: InkWell(
@@ -134,7 +134,7 @@ class _HeroCard extends StatelessWidget {
 }
 
 class _MiniBoard extends StatelessWidget {
-  _MiniBoard();
+  const _MiniBoard();
   @override
   Widget build(BuildContext context) => Container(width: 100, height: 100, padding: EdgeInsets.all(7),
     decoration: BoxDecoration(color: Colors.black.withValues(alpha: .16), borderRadius: BorderRadius.circular(13)),
@@ -151,7 +151,7 @@ class _MiniBoard extends StatelessWidget {
 }
 
 class _ModeCard extends StatelessWidget {
-  _ModeCard({required this.icon, required this.title, required this.subtitle, required this.tint, required this.onTap});
+  const _ModeCard({required this.icon, required this.title, required this.subtitle, required this.tint, required this.onTap});
   final IconData icon; final String title; final String subtitle; final Color tint; final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Material(color: Palette.panel, borderRadius: BorderRadius.circular(18), child: InkWell(
@@ -167,7 +167,7 @@ class _ModeCard extends StatelessWidget {
 }
 
 class _DailyCard extends StatelessWidget {
-  _DailyCard({required this.onTap});
+  const _DailyCard({required this.onTap});
   final VoidCallback onTap;
   @override Widget build(BuildContext context)=>Material(color:Palette.panel,borderRadius:BorderRadius.circular(17),child:InkWell(onTap:onTap,borderRadius:BorderRadius.circular(17),child:Container(
     padding:EdgeInsets.all(15),decoration:BoxDecoration(borderRadius:BorderRadius.circular(17),border:Border.all(color:Palette.gold.withValues(alpha:.28))),
