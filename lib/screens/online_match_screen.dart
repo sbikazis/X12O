@@ -160,6 +160,19 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
               Text(x12oText(context, '${_state.moves}/144'), style: TextStyle(color: Palette.muted, fontSize: 10, fontWeight: FontWeight.w800)),
             ]),
           ),
+          Container(
+            margin: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+            decoration: BoxDecoration(color: Palette.gold.withValues(alpha: .06), borderRadius: BorderRadius.circular(10), border: Border.all(color: Palette.gold.withValues(alpha: .20))),
+            child: Row(children: [
+              const Icon(Icons.local_fire_department_rounded, color: Palette.gold, size: 13),
+              const SizedBox(width: 6),
+              Expanded(child: Text(_state.finalClash ? x12oText(context, 'FINAL CLASH') : x12oText(context, 'HOT ZONE') + ' · ${(_state.hotZoneIndex ~/ 4) * 3 + 1}-${(_state.hotZoneIndex ~/ 4) * 3 + 3} / ${(_state.hotZoneIndex % 4) * 3 + 1}-${(_state.hotZoneIndex % 4) * 3 + 3}', style: const TextStyle(color: Palette.gold, fontSize: 8, fontWeight: FontWeight.w900))),
+              Text('${x12oText(context, 'STREAK')} X ${_state.xMomentum} · O ${_state.oMomentum}', style: const TextStyle(color: Palette.muted, fontSize: 8, fontWeight: FontWeight.w800)),
+            ]),
+          ),
+          if (_state.lastMoveEvents.isNotEmpty)
+            Padding(padding: const EdgeInsets.fromLTRB(15, 4, 15, 0), child: Align(alignment: Alignment.centerLeft, child: Text(_state.lastMoveEvents.map((event) => x12oText(context, event)).join(' + '), style: const TextStyle(color: Palette.lime, fontSize: 8, fontWeight: FontWeight.w900)))),
           if (_connectionError != null)
             Padding(
               padding: EdgeInsets.fromLTRB(14, 8, 14, 0),
@@ -190,15 +203,18 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
                       itemBuilder: (context, index) {
                         final mark = _state.board[index];
                         final isLast = _state.lastMove == index;
+                        final row = index ~/ 12, col = index % 12;
+                        final zoneRow = (_state.hotZoneIndex ~/ 4) * 3, zoneCol = (_state.hotZoneIndex % 4) * 3;
+                        final hot = row >= zoneRow && row < zoneRow + 3 && col >= zoneCol && col < zoneCol + 3;
                         final color = mark == 'x' ? Palette.cyan : Palette.coral;
                         return GestureDetector(
                           onTap: () => _play(index),
                           child: AnimatedContainer(
                             duration: Duration(milliseconds: 130),
                             decoration: BoxDecoration(
-                              color: isLast ? Palette.panel2 : Palette.panel,
+                              color: isLast ? Palette.panel2 : mark == null && hot ? Palette.gold.withValues(alpha: .13) : Palette.panel,
                               borderRadius: BorderRadius.circular(3),
-                              border: Border.all(color: isLast ? color.withValues(alpha: .8) : Palette.line.withValues(alpha: .55), width: isLast ? 1 : .45),
+                              border: Border.all(color: isLast ? color.withValues(alpha: .8) : hot ? Palette.gold.withValues(alpha: .38) : Palette.line.withValues(alpha: .55), width: isLast ? 1 : hot ? .8 : .45),
                             ),
                             child: mark == null ? null : Center(
                               child: FittedBox(
