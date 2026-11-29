@@ -33,7 +33,7 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen> {
             SizedBox(height:23),
             Row(children:[Expanded(child:ClipRRect(borderRadius:BorderRadius.circular(20),child:LinearProgressIndicator(value:challenge.progressRatio,minHeight:9,backgroundColor:Palette.ink,color:Palette.gold))),SizedBox(width:12),Text(x12oText(context, '${challenge.progress}/${challenge.targetScore}'),style:TextStyle(fontWeight:FontWeight.w900,fontSize:12))]),
             SizedBox(height:19),
-            Row(children:[Icon(Icons.workspace_premium_rounded,color:Palette.gold,size:22),SizedBox(width:8),Text(x12oText(context, '+ ${challenge.rewardXp} XP REWARD'),style:TextStyle(fontWeight:FontWeight.w900,fontSize:11))]),
+            Row(children:[Icon(Icons.workspace_premium_rounded,color:Palette.gold,size:22),SizedBox(width:8),Text('+ ${challenge.rewardXp} ' + x12oText(context, 'XP REWARD'),style:TextStyle(fontWeight:FontWeight.w900,fontSize:11))]),
             SizedBox(height:18),
             if(challenge.completed)Row(children:[Icon(Icons.check_circle_rounded,color:Palette.cyan),SizedBox(width:8),Text(x12oText(context, 'MISSION COMPLETE'),style:TextStyle(color:Palette.cyan,fontWeight:FontWeight.w900,fontSize:11))])
             else SizedBox(width:double.infinity,child:FilledButton.icon(onPressed:() async { await Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>GameScreen())); if(mounted)setState(_refresh); },icon:Icon(Icons.sports_esports_rounded),label:Text(x12oText(context, 'PLAY CLASSIC')))),
