@@ -28,6 +28,7 @@ class ArenaState {
   final Set<int> scannerHints;
 
   int energyFor(Mark mark) => mark == Mark.x ? xEnergy : oEnergy;
+  bool get finalClash => game.board.asMap().entries.where((entry) => entry.value == null && !blockedCells.contains(entry.key)).length <= 12;
 }
 
 abstract final class ArenaEngine {
@@ -52,7 +53,7 @@ abstract final class ArenaEngine {
     }
 
     final player = game.turn;
-    final played = GameEngine.play(game, index);
+    final played = GameEngine.play(game, index, blockedCells: state.blockedCells);
     final earnsBonusTurn = state.doubleMoveFor == player && !played.finished;
     final scannerPenaltyApplies = state.scannerPenaltyPlayers.contains(player);
     final scannerPenalties = Set<Mark>.of(state.scannerPenaltyPlayers)..remove(player);
@@ -65,6 +66,7 @@ abstract final class ArenaEngine {
       xScore: played.xScore,
       oScore: played.oScore,
       moves: played.moves,
+      totalMoveCount: played.totalMoves,
       finished: finished,
       lastMove: index,
       xMomentum: played.xMomentum,
@@ -174,6 +176,7 @@ abstract final class ArenaEngine {
       xScore: game.xScore,
       oScore: game.oScore,
       moves: moves,
+      totalMoveCount: game.totalMoves,
       finished: finished,
       lastMove: game.lastMove,
       xMomentum: player == Mark.x ? 0 : game.xMomentum,
