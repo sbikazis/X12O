@@ -145,61 +145,61 @@ jobs:
           assert.equal((await nextMessage(domHost)).state.mode, 'dominion');
           assert.equal((await nextMessage(domGuest)).state.mode, 'dominion');
 
-          let hostUpdate = nextMessage(domHost);
-          let guestUpdate = nextMessage(domGuest);
+          let domHostUpdate = nextMessage(domHost);
+          let domGuestUpdate = nextMessage(domGuest);
           domHost.send(JSON.stringify({type: 'ability', ability: 'scanner', seq: 0}));
-          let updates = await Promise.all([hostUpdate, guestUpdate]);
+          let updates = await Promise.all([domHostUpdate, domGuestUpdate]);
           let domState = updates[0].state;
           assert.equal(domState.revision, 1);
           assert.equal(domState.turn, 'x');
           assert.equal(domState.xEnergy, 1);
 
-          hostUpdate = nextMessage(domHost);
-          guestUpdate = nextMessage(domGuest);
+          domHostUpdate = nextMessage(domHost);
+          domGuestUpdate = nextMessage(domGuest);
           domHost.send(JSON.stringify({type: 'place', cell: 65, seq: 1}));
-          updates = await Promise.all([hostUpdate, guestUpdate]);
+          updates = await Promise.all([domHostUpdate, domGuestUpdate]);
           domState = updates[0].state;
           assert.equal(domState.turn, 'o');
           assert.equal(domState.xEnergy, 1, 'scanner must suppress the next energy regeneration');
 
-          hostUpdate = nextMessage(domHost);
-          guestUpdate = nextMessage(domGuest);
+          domHostUpdate = nextMessage(domHost);
+          domGuestUpdate = nextMessage(domGuest);
           domGuest.send(JSON.stringify({type: 'ability', ability: 'block', target: 66, seq: 2}));
-          updates = await Promise.all([hostUpdate, guestUpdate]);
+          updates = await Promise.all([domHostUpdate, domGuestUpdate]);
           domState = updates[1].state;
           assert.deepEqual(domState.blockedCells, [66]);
           assert.equal(domState.turn, 'x');
 
-          hostUpdate = nextMessage(domHost);
-          guestUpdate = nextMessage(domGuest);
+          domHostUpdate = nextMessage(domHost);
+          domGuestUpdate = nextMessage(domGuest);
           domHost.send(JSON.stringify({type: 'place', cell: 67, seq: 3}));
-          updates = await Promise.all([hostUpdate, guestUpdate]);
+          updates = await Promise.all([domHostUpdate, domGuestUpdate]);
           assert.equal(updates[0].state.xEnergy, 2);
 
-          hostUpdate = nextMessage(domHost);
-          guestUpdate = nextMessage(domGuest);
+          domHostUpdate = nextMessage(domHost);
+          domGuestUpdate = nextMessage(domGuest);
           domGuest.send(JSON.stringify({type: 'place', cell: 68, seq: 4}));
-          await Promise.all([hostUpdate, guestUpdate]);
+          await Promise.all([domHostUpdate, domGuestUpdate]);
 
-          hostUpdate = nextMessage(domHost);
-          guestUpdate = nextMessage(domGuest);
+          domHostUpdate = nextMessage(domHost);
+          domGuestUpdate = nextMessage(domGuest);
           domHost.send(JSON.stringify({type: 'place', cell: 69, seq: 5}));
-          await Promise.all([hostUpdate, guestUpdate]);
+          await Promise.all([domHostUpdate, domGuestUpdate]);
 
-          hostUpdate = nextMessage(domHost);
-          guestUpdate = nextMessage(domGuest);
+          domHostUpdate = nextMessage(domHost);
+          domGuestUpdate = nextMessage(domGuest);
           domGuest.send(JSON.stringify({type: 'place', cell: 70, seq: 6}));
-          await Promise.all([hostUpdate, guestUpdate]);
+          await Promise.all([domHostUpdate, domGuestUpdate]);
 
-          hostUpdate = nextMessage(domHost);
-          guestUpdate = nextMessage(domGuest);
+          domHostUpdate = nextMessage(domHost);
+          domGuestUpdate = nextMessage(domGuest);
           domHost.send(JSON.stringify({type: 'place', cell: 71, seq: 7}));
-          await Promise.all([hostUpdate, guestUpdate]);
+          await Promise.all([domHostUpdate, domGuestUpdate]);
 
-          hostUpdate = nextMessage(domHost);
-          guestUpdate = nextMessage(domGuest);
+          domHostUpdate = nextMessage(domHost);
+          domGuestUpdate = nextMessage(domGuest);
           domGuest.send(JSON.stringify({type: 'ability', ability: 'shield', target: 68, seq: 8}));
-          updates = await Promise.all([hostUpdate, guestUpdate]);
+          updates = await Promise.all([domHostUpdate, domGuestUpdate]);
           domState = updates[1].state;
           assert.deepEqual(domState.protectedCells, [68]);
 
