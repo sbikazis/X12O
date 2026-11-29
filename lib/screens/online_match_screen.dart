@@ -8,6 +8,7 @@ import 'package:web_socket_channel/io.dart';
 import '../app.dart';
 import '../l10n/translations.dart';
 import '../online/online_match_client.dart';
+import '../game/arena_abilities.dart';
 
 class OnlineMatchScreen extends StatefulWidget {
   const OnlineMatchScreen({super.key, required this.session});
@@ -23,6 +24,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
   StreamSubscription<dynamic>? _subscription;
   bool _connecting = true;
   String? _connectionError;
+  ArenaAbility? _selectedAbility;
 
   @override
   void initState() {
@@ -66,7 +68,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
       final decoded = jsonDecode(raw as String) as Map<String, dynamic>;
       if (decoded['type'] == 'state') {
         final next = OnlineRoomState.fromJson(Map<String, dynamic>.from(decoded['state'] as Map));
-        if (mounted) setState(() => _state = next);
+        if (mounted) setState(() { _state = next; _selectedAbility = null; });
       } else if (decoded['type'] == 'error' && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(x12oText(context, _friendlyError(decoded['message'] as String?))),
@@ -83,23 +85,86 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
     'CELL_OCCUPIED' => x12oText(context, 'That cell is already taken.'),
     'STALE_COMMAND' => x12oText(context, 'The board updated. Try your move again.'),
     'ROOM_EXPIRED' => x12oText(context, 'This room has expired.'),
+    'NOT_ENOUGH_ENERGY' => x12oText(context, 'Not enough energy.'),
+    'CELL_BLOCKED' => x12oText(context, 'That cell is blocked.'),
+    'INVALID_TARGET' => x12oText(context, 'Choose a valid target.'),
+    'TARGET_PROTECTED_OR_BLOCKED' => x12oText(context, 'That target is protected.'),
+    'ABILITIES_NOT_AVAILABLE' => x12oText(context, 'Abilities are not available in this mode.'),
     _ => x12oText(context, 'That move could not be accepted.'),
   };
 
+  bool _canTargetAbility(int cell) {
+    final ability = _selectedAbility;
+    if (ability == null || _state.blockedCells.contains(cell)) return false;
+    final mark = _state.board[cell];
+    final own = widget.session.seat;
+    final rival = own == 'x' ? 'o' : 'x';
+    return switch (ability) {
+      ArenaAbility.block => mark == null,
+      ArenaAbility.shield => mark == own && !_state.protectedCells.contains(cell),
+      ArenaAbility.erase || ArenaAbility.swap => mark == rival && !_state.protectedCells.contains(cell),
+      ArenaAbility.doubleMove || ArenaAbility.scanner => false,
+    };
+  }
+
   void _play(int cell) {
-    if (_state.status != 'playing' ||
-        _state.turn != widget.session.seat ||
-        _state.board[cell] != null ||
-        _channel == null ||
-        _connectionError != null) {
+    if (_state.status != 'playing' || _state.turn != widget.session.seat ||
+        _channel == null || _connectionError != null) return;
+    final ability = _selectedAbility;
+    if (ability != null) {
+      if (!_canTargetAbility(cell)) return;
+      _channel!.sink.add(jsonEncode({
+        'type': 'ability', 'seq': _state.revision,
+        'ability': ability.name, 'target': cell,
+      }));
+      setState(() => _selectedAbility = null);
+      HapticFeedback.mediumImpact();
       return;
     }
+    if (_state.board[cell] != null || _state.blockedCells.contains(cell)) return;
     _channel!.sink.add(jsonEncode({
-      'type': 'place',
-      'seq': _state.revision,
-      'cell': cell,
+      'type': 'place', 'seq': _state.revision, 'cell': cell,
     }));
   }
+
+  void _useAbility(ArenaAbility ability) {
+    if (_state.mode != 'dominion' || _state.status != 'playing' ||
+        _state.turn != widget.session.seat || _channel == null ||
+        _connectionError != null || _connecting) return;
+    final energy = widget.session.seat == 'x' ? _state.xEnergy : _state.oEnergy;
+    if (energy < ability.cost) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(x12oText(context, 'Not enough energy.'))),
+      );
+      return;
+    }
+    if (ability == ArenaAbility.scanner || ability == ArenaAbility.doubleMove) {
+      _channel!.sink.add(jsonEncode({
+        'type': 'ability', 'seq': _state.revision, 'ability': ability.name,
+      }));
+      HapticFeedback.selectionClick();
+    } else {
+      setState(() => _selectedAbility = _selectedAbility == ability ? null : ability);
+    }
+  }
+
+  Color _abilityColor(ArenaAbility ability) => switch (ability) {
+    ArenaAbility.erase => Palette.coral,
+    ArenaAbility.shield => Palette.cyan,
+    ArenaAbility.block => Palette.violet,
+    ArenaAbility.swap => Palette.gold,
+    ArenaAbility.doubleMove => Palette.lime,
+    ArenaAbility.scanner => Palette.violet,
+  };
+
+  IconData _abilityIcon(ArenaAbility ability) => switch (ability) {
+    ArenaAbility.erase => Icons.bolt_rounded,
+    ArenaAbility.shield => Icons.shield_rounded,
+    ArenaAbility.block => Icons.grid_3x3_rounded,
+    ArenaAbility.swap => Icons.swap_horiz_rounded,
+    ArenaAbility.doubleMove => Icons.double_arrow_rounded,
+    ArenaAbility.scanner => Icons.radar_rounded,
+  };
 
   Future<void> _copyInvite() async {
     await Clipboard.setData(ClipboardData(text: widget.session.inviteUrl));
@@ -132,7 +197,10 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(x12oText(context, 'ROOM {code}').replaceAll('{code}', widget.session.roomCode), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: 2)),
+        title: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(x12oText(context, 'ROOM {code}').replaceAll('{code}', widget.session.roomCode), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: 2)),
+          Text(_state.mode == 'dominion' ? 'DOMINION' : 'CLASSIC', style: TextStyle(fontSize: 8, color: _state.mode == 'dominion' ? Palette.coral : Palette.cyan, letterSpacing: 1.5, fontWeight: FontWeight.w900)),
+        ]),
         actions: [
           IconButton(onPressed: _copyInvite, tooltip: x12oText(context, 'Copy invite link'), icon: Icon(Icons.ios_share_rounded, color: Palette.cyan)),
         ],
@@ -203,6 +271,10 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
                       itemBuilder: (context, index) {
                         final mark = _state.board[index];
                         final isLast = _state.lastMove == index;
+                        final blocked = _state.blockedCells.contains(index);
+                        final shielded = _state.protectedCells.contains(index);
+                        final scanned = _state.scannerHints.contains(index);
+                        final targetable = _canTargetAbility(index);
                         final row = index ~/ 12, col = index % 12;
                         final zoneRow = (_state.hotZoneIndex ~/ 4) * 3, zoneCol = (_state.hotZoneIndex % 4) * 3;
                         final hot = row >= zoneRow && row < zoneRow + 3 && col >= zoneCol && col < zoneCol + 3;
@@ -212,15 +284,11 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
                           child: AnimatedContainer(
                             duration: Duration(milliseconds: 130),
                             decoration: BoxDecoration(
-                              color: isLast ? Palette.panel2 : mark == null && hot ? Palette.gold.withValues(alpha: .13) : Palette.panel,
+                              color: blocked ? Palette.coral.withValues(alpha: .22) : scanned ? Palette.gold.withValues(alpha: .2) : shielded ? Palette.cyan.withValues(alpha: .16) : targetable ? Palette.gold.withValues(alpha: .2) : isLast ? Palette.panel2 : mark == null && hot ? Palette.gold.withValues(alpha: .13) : Palette.panel,
                               borderRadius: BorderRadius.circular(3),
-                              border: Border.all(color: isLast ? color.withValues(alpha: .8) : hot ? Palette.gold.withValues(alpha: .38) : Palette.line.withValues(alpha: .55), width: isLast ? 1 : hot ? .8 : .45),
+                              border: Border.all(color: targetable ? Palette.gold : blocked ? Palette.coral : shielded ? Palette.cyan : scanned ? Palette.gold : isLast ? color.withValues(alpha: .8) : hot ? Palette.gold.withValues(alpha: .38) : Palette.line.withValues(alpha: .55), width: targetable || blocked || shielded || scanned || isLast ? 1 : hot ? .8 : .45),
                             ),
-                            child: mark == null ? null : Center(
-                              child: FittedBox(
-                                child: Text(mark.toUpperCase(), style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 15, height: 1)),
-                              ),
-                            ),
+                            child: Center(child: FittedBox(child: Text(blocked ? '×' : mark?.toUpperCase() ?? (scanned ? '!' : shielded ? '◆' : targetable ? '·' : ''), style: TextStyle(color: blocked ? Palette.coral : scanned || targetable ? Palette.gold : shielded ? Palette.cyan : color, fontWeight: FontWeight.w900, fontSize: 15, height: 1)))),
                           ),
                         );
                       },
@@ -230,6 +298,44 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
               }),
             ),
           ),
+          if (_state.mode == 'dominion') ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+              child: Column(children: [
+                Row(children: [
+                  const Icon(Icons.bolt_rounded, color: Palette.gold, size: 14),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(x12oText(context, 'TACTICAL ABILITIES'), style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1))),
+                  Text((widget.session.seat == 'x' ? _state.xEnergy : _state.oEnergy).toString() + '/6 ENERGY', style: const TextStyle(color: Palette.gold, fontSize: 9, fontWeight: FontWeight.w900)),
+                ]),
+                const SizedBox(height: 6),
+                Wrap(spacing: 6, runSpacing: 6, children: ArenaAbility.values.map((ability) {
+                  final color = _abilityColor(ability);
+                  final energy = widget.session.seat == 'x' ? _state.xEnergy : _state.oEnergy;
+                  final selected = _selectedAbility == ability;
+                  return SizedBox(
+                    width: (MediaQuery.sizeOf(context).width - 46) / 3,
+                    child: Material(color: Palette.panel, borderRadius: BorderRadius.circular(9), child: InkWell(
+                      onTap: myTurn && !_connecting ? () => _useAbility(ability) : null,
+                      borderRadius: BorderRadius.circular(9),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
+                        decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), border: Border.all(color: selected ? color : color.withValues(alpha: .28))),
+                        child: Column(children: [
+                          Icon(_abilityIcon(ability), color: color, size: 15),
+                          const SizedBox(height: 3),
+                          Text(x12oText(context, ability.title.toUpperCase()), style: const TextStyle(fontSize: 7, fontWeight: FontWeight.w900)),
+                          Text(ability.cost.toString() + ' ENERGY', style: TextStyle(color: energy >= ability.cost ? color : Palette.muted, fontSize: 7, fontWeight: FontWeight.w800)),
+                        ]),
+                      ),
+                    )),
+                  );
+                }).toList()),
+                if (_selectedAbility != null)
+                  TextButton(onPressed: () => setState(() => _selectedAbility = null), child: Text(x12oText(context, 'CANCEL TARGET'))),
+              ]),
+            ),
+          ],
           Padding(
             padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
             child: Row(children: [
