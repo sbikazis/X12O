@@ -190,9 +190,9 @@ class _ActionPanel extends StatelessWidget {
           Container(width: 44, height: 44, decoration: BoxDecoration(color: Palette.cyan.withValues(alpha: .12), borderRadius: BorderRadius.circular(13)), child: Icon(icon, color: Palette.cyan)),
           SizedBox(width: 13),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1)),
+            Text(x12oText(context, title), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1)),
             SizedBox(height: 4),
-            Text(subtitle, style: TextStyle(color: Palette.muted, fontSize: 10)),
+            Text(x12oText(context, subtitle), style: TextStyle(color: Palette.muted, fontSize: 10)),
           ])),
           Icon(Icons.arrow_forward_rounded, color: Palette.cyan),
         ]),
