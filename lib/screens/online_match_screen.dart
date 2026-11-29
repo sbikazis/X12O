@@ -79,11 +79,11 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
   }
 
   String _friendlyError(String? message) => switch (message) {
-    'NOT_YOUR_TURN' => 'It is your rival’s turn.',
-    'CELL_OCCUPIED' => 'That cell is already taken.',
-    'STALE_COMMAND' => 'The board updated. Try your move again.',
-    'ROOM_EXPIRED' => 'This room has expired.',
-    _ => 'That move could not be accepted.',
+    'NOT_YOUR_TURN' => x12oText(context, 'It is your rival’s turn.'),
+    'CELL_OCCUPIED' => x12oText(context, 'That cell is already taken.'),
+    'STALE_COMMAND' => x12oText(context, 'The board updated. Try your move again.'),
+    'ROOM_EXPIRED' => x12oText(context, 'This room has expired.'),
+    _ => x12oText(context, 'That move could not be accepted.'),
   };
 
   void _play(int cell) {
@@ -132,9 +132,9 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(x12oText(context, x12oText(context, 'ROOM {code}').replaceAll('{code}', widget.session.roomCode)), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: 2)),
+        title: Text(x12oText(context, 'ROOM {code}').replaceAll('{code}', widget.session.roomCode), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, letterSpacing: 2)),
         actions: [
-          IconButton(onPressed: _copyInvite, tooltip: 'Copy invite link', icon: Icon(Icons.ios_share_rounded, color: Palette.cyan)),
+          IconButton(onPressed: _copyInvite, tooltip: x12oText(context, 'Copy invite link'), icon: Icon(Icons.ios_share_rounded, color: Palette.cyan)),
         ],
       ),
       body: SafeArea(
