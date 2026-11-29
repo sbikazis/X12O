@@ -14,6 +14,7 @@ function emptyState(overrides = {}) {
     xMomentum: 0,
     oMomentum: 0,
     hotZoneClaimedZone: -1,
+    hotZoneClaimedEpoch: -1,
     lastMove: null,
     ...overrides,
   };
@@ -104,6 +105,24 @@ test("activates Final Clash when twelve playable cells remain", () => {
   assert.equal(next.xScore, 4);
   assert.equal(next.lastMoveBonusPoints, 3);
   assert.equal(next.lastMoveEvents.includes("FINAL CLASH"), true);
+});
+
+
+test("reclaims a Hot Zone when the 16-zone cycle repeats", () => {
+  const board = Array(BOARD_CELLS).fill(null);
+  board[0] = "x";
+  board[1] = "x";
+  const next = applyMove(emptyState({
+    board,
+    moves: 192,
+    revision: 192,
+    hotZoneClaimedZone: 0,
+    hotZoneClaimedEpoch: 0,
+    hotZoneClaimedBy: "o",
+  }), "x", 2);
+  assert.equal(next.hotZoneClaimedEpoch, 16);
+  assert.equal(next.hotZoneClaimedBy, "x");
+  assert.equal(next.lastMoveBonusPoints, 2);
 });
 
 test("rejects wrong turns, occupied cells, stale revisions and invalid cells", () => {
