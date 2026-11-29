@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app.dart';
+import '../l10n/translations.dart';
 
 class TacticalAcademyScreen extends StatefulWidget {
   const TacticalAcademyScreen({super.key});
@@ -44,7 +45,7 @@ class _TacticalAcademyScreenState extends State<TacticalAcademyScreen> {
     final progress = answered.length / lessons.length;
     return Scaffold(
       backgroundColor: Palette.ink,
-      appBar: AppBar(title: const Text('TACTICAL ACADEMY', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 1.5))),
+      appBar: AppBar(title: Text(x12oText(context, 'TACTICAL ACADEMY'), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 1.5))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(18, 10, 18, 34),
         children: [
@@ -57,7 +58,7 @@ class _TacticalAcademyScreenState extends State<TacticalAcademyScreen> {
               boxShadow: [BoxShadow(color: Palette.violet.withValues(alpha: .10), blurRadius: 28)],
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('TRAIN YOUR INSTINCT.', style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, height: 1.05)),
+              Text(x12oText(context, 'TRAIN YOUR INSTINCT.'), style: TextStyle(fontSize: 23, fontWeight: FontWeight.w900, height: 1.05)),
               const SizedBox(height: 8),
               const Text('Read patterns. Predict replies. Turn every ability into a deliberate decision.', style: TextStyle(color: Palette.muted, height: 1.5, fontSize: 12)),
               const SizedBox(height: 18),
@@ -71,10 +72,10 @@ class _TacticalAcademyScreenState extends State<TacticalAcademyScreen> {
             ]),
           ),
           const SizedBox(height: 22),
-          const Text('FIELD MANUAL', style: TextStyle(color: Palette.cyan, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 2)),
+          Text(x12oText(context, 'FIELD MANUAL'), style: TextStyle(color: Palette.cyan, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 2)),
           const SizedBox(height: 10),
           for (var i = 0; i < lessons.length; i++) _lessonCard(i, lessons[i]),
-          OutlinedButton.icon(onPressed: () => setState(() { correct = 0; answered.clear(); }), icon: const Icon(Icons.refresh_rounded), label: const Text('REPEAT TRAINING')),
+          OutlinedButton.icon(onPressed: () => setState(() { correct = 0; answered.clear(); }), icon: const Icon(Icons.refresh_rounded), label: Text(x12oText(context, 'REPEAT TRAINING'))),
         ],
       ),
     );
