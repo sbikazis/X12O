@@ -186,7 +186,7 @@ class _GameScreenState extends State<GameScreen> {
 }
 
 class _Score extends StatelessWidget {
-  _Score({required this.mark, required this.score, required this.active, this.isAi = false});
+  const _Score({required this.mark, required this.score, required this.active, this.isAi = false});
   final Mark mark; final int score; final bool active; final bool isAi;
   @override
   Widget build(BuildContext context) {
@@ -217,7 +217,7 @@ class _Score extends StatelessWidget {
 }
 
 class _Cell extends StatelessWidget {
-  _Cell({required this.mark, required this.last, required this.scored, required this.onTap});
+  const _Cell({required this.mark, required this.last, required this.scored, required this.onTap});
   final Mark? mark; final bool last; final bool scored; final VoidCallback onTap;
   @override
   Widget build(BuildContext context) {
