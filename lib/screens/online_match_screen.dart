@@ -130,7 +130,7 @@ class _OnlineMatchScreenState extends State<OnlineMatchScreen> {
   void _useAbility(ArenaAbility ability) {
     if (_state.mode != 'dominion' || _state.status != 'playing' ||
         _state.turn != widget.session.seat || _channel == null ||
-        _connectionError != null || _connecting) return;
+        _connectionError != null || _connecting) { return; }
     final energy = widget.session.seat == 'x' ? _state.xEnergy : _state.oEnergy;
     if (energy < ability.cost) {
       ScaffoldMessenger.of(context).showSnackBar(
