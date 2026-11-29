@@ -17,6 +17,7 @@ class GameState {
     this.xMomentum = 0,
     this.oMomentum = 0,
     this.hotZoneClaimedZone = -1,
+    this.hotZoneClaimedEpoch = -1,
     this.hotZoneClaimedBy,
     this.lastMoveBasePoints = 0,
     this.lastMoveBonusPoints = 0,
@@ -38,12 +39,14 @@ class GameState {
   final int xMomentum;
   final int oMomentum;
   final int hotZoneClaimedZone;
+  final int hotZoneClaimedEpoch;
   final Mark? hotZoneClaimedBy;
   final int lastMoveBasePoints;
   final int lastMoveBonusPoints;
   final List<String> lastMoveEvents;
 
-  int get hotZoneIndex => (totalMoves ~/ 12).clamp(0, 15).toInt();
+  int get hotZoneEpoch => totalMoves ~/ 12;
+  int get hotZoneIndex => hotZoneEpoch % 16;
   bool get finalClash => board.where((cell) => cell == null).length <= 12;
   int momentumFor(Mark mark) => mark == Mark.x ? xMomentum : oMomentum;
 
