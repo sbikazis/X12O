@@ -113,8 +113,8 @@ jobs:
           const snapshot = await fetch(base + '/v1/rooms/' + created.roomCode);
           assert.equal(snapshot.status, 200);
           const current = await snapshot.json();
-          assert.equal(current.state.players.x, 'Host');
-          assert.equal(current.state.players.o, 'Guest');
+          assert.equal(current.state.players.x, 'Profile Smoke');
+          assert.equal(current.state.players.o, 'Profile Guest');
           const thirdJoin = await fetch(base + '/v1/rooms/' + created.roomCode + '/join', {
             method: 'POST',
             headers: {'content-type': 'application/json', Authorization: 'Bearer ' + playerCreated.token},
