@@ -180,7 +180,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
       await _refresh();
       _message(declinedMessage);
     } else {
-      _message(x12oText(context, 'ACTION FAILED. TRY AGAIN.'));
+      _message(failedMessage);
     }
   }
 
