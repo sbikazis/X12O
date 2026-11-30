@@ -84,6 +84,7 @@ function validCode(code) {
 export class MatchRoom extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
+    this.env = env;
     ctx.blockConcurrencyWhile(async () => {
       this.ctx.storage.sql.exec(
         "CREATE TABLE IF NOT EXISTS room_state (id INTEGER PRIMARY KEY CHECK (id = 1), data TEXT NOT NULL)"
@@ -104,16 +105,18 @@ export class MatchRoom extends DurableObject {
     );
   }
 
-  async createRoom({ code, hostToken, hostName, mode, now }) {
+  async createRoom({ code, hostToken, hostName, hostPlayerId, mode, now }) {
     if (this.loadState()) throw new Error("ROOM_CODE_TAKEN");
     const state = {
       version: 1,
       code,
       mode: mode === "dominion" ? "dominion" : "classic",
       createdAt: now,
+      startedAt: null,
+      matchId: crypto.randomUUID(),
       expiresAt: now + ROOM_LIFETIME_MS,
       status: "waiting",
-      players: { x: { name: cleanName(hostName) }, o: null },
+      players: { x: { name: cleanName(hostName), id: hostPlayerId ?? null }, o: null },
       tokens: { x: hostToken, o: null },
       board: Array(BOARD_CELLS).fill(null),
       turn: "x",
@@ -144,12 +147,13 @@ export class MatchRoom extends DurableObject {
     return publicState(state);
   }
 
-  async joinRoom({ guestToken, guestName }) {
+  async joinRoom({ guestToken, guestName, guestPlayerId }) {
     const state = this.loadState();
     if (!state || Date.now() >= state.expiresAt) throw new Error("ROOM_NOT_FOUND");
     if (state.status !== "waiting" || state.players.o) throw new Error("ROOM_FULL");
-    state.players.o = { name: cleanName(guestName) };
+    state.players.o = { name: cleanName(guestName), id: guestPlayerId ?? null };
     state.tokens.o = guestToken;
+    state.startedAt = Date.now();
     state.status = "playing";
     this.saveState(state);
     this.broadcast({ type: "state", state: publicState(state) });
@@ -204,6 +208,7 @@ export class MatchRoom extends DurableObject {
       const next = command.type === "place"
         ? applyMove(state, seat, command.cell)
         : applyAbility(state, seat, command.ability, command.target ?? null);
+      if (next.status === "finished" && state.status !== "finished") await recordCompletedMatch(this.env, next);
       this.saveState(next);
       this.broadcast({ type: "state", state: publicState(next) });
     } catch (error) {
@@ -244,7 +249,8 @@ export class MatchmakingQueue extends DurableObject {
     super(ctx, env);
     this.env = env;
     ctx.blockConcurrencyWhile(async () => {
-      ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS queue_tickets (ticket TEXT PRIMARY KEY, name TEXT NOT NULL, mode TEXT NOT NULL, status TEXT NOT NULL, payload TEXT, created_at INTEGER NOT NULL)");
+      ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS queue_tickets (ticket TEXT PRIMARY KEY, name TEXT NOT NULL, mode TEXT NOT NULL, status TEXT NOT NULL, payload TEXT, created_at INTEGER NOT NULL, player_id TEXT)");
+      try { ctx.storage.sql.exec("ALTER TABLE queue_tickets ADD COLUMN player_id TEXT"); } catch { /* already present */ }
     });
   }
 
@@ -253,19 +259,19 @@ export class MatchmakingQueue extends DurableObject {
     return rows[0] ?? null;
   }
 
-  async enqueue({ name, mode }) {
+  async enqueue({ name, mode, playerId }) {
     const ticket = randomToken();
     const normalizedMode = mode === "dominion" ? "dominion" : "classic";
     const safeName = cleanName(name);
     const waiting = this.ctx.storage.sql.exec(
-      "SELECT ticket, name FROM queue_tickets WHERE status = 'waiting' AND mode = ? AND created_at > ? ORDER BY created_at ASC LIMIT 1",
+      "SELECT ticket, name, player_id FROM queue_tickets WHERE status = 'waiting' AND mode = ? AND player_id IS NOT NULL AND created_at > ? ORDER BY created_at ASC LIMIT 1",
       normalizedMode, Date.now() - 120000
     ).toArray()[0];
 
     if (!waiting) {
       this.ctx.storage.sql.exec(
-        "INSERT INTO queue_tickets (ticket, name, mode, status, payload, created_at) VALUES (?, ?, ?, 'waiting', NULL, ?)",
-        ticket, safeName, normalizedMode, Date.now()
+        "INSERT INTO queue_tickets (ticket, name, mode, status, payload, created_at, player_id) VALUES (?, ?, ?, 'waiting', NULL, ?, ?)",
+        ticket, safeName, normalizedMode, Date.now(), playerId
       );
       return { status: "waiting", ticket };
     }
@@ -274,27 +280,27 @@ export class MatchmakingQueue extends DurableObject {
     const tokenX = randomToken();
     const tokenO = randomToken();
     const room = this.env.MATCH_ROOMS.getByName(roomCode);
-    const initial = await room.createRoom({ code: roomCode, hostToken: tokenX, hostName: waiting.name, mode: normalizedMode, now: Date.now() });
-    const state = await room.joinRoom({ guestToken: tokenO, guestName: safeName });
+    await room.createRoom({ code: roomCode, hostToken: tokenX, hostName: waiting.name, hostPlayerId: waiting.player_id, mode: normalizedMode, now: Date.now() });
+    const state = await room.joinRoom({ guestToken: tokenO, guestName: safeName, guestPlayerId: playerId });
     const inviteUrl = "https://x12o-match.pubget.workers.dev/invite/" + roomCode;
     const xPayload = JSON.stringify({ roomCode, seat: "x", token: tokenX, inviteUrl, state });
     const oPayload = JSON.stringify({ roomCode, seat: "o", token: tokenO, inviteUrl, state });
     this.ctx.storage.sql.exec("UPDATE queue_tickets SET status = 'matched', payload = ? WHERE ticket = ?", xPayload, waiting.ticket);
     this.ctx.storage.sql.exec(
-      "INSERT INTO queue_tickets (ticket, name, mode, status, payload, created_at) VALUES (?, ?, ?, 'matched', ?, ?)",
-      ticket, safeName, normalizedMode, oPayload, Date.now()
+      "INSERT INTO queue_tickets (ticket, name, mode, status, payload, created_at, player_id) VALUES (?, ?, ?, 'matched', ?, ?, ?)",
+      ticket, safeName, normalizedMode, oPayload, Date.now(), playerId
     );
     return { status: "matched", ticket, session: JSON.parse(oPayload) };
   }
 
-  async poll(ticket) {
+  async poll(ticket, playerId) {
     const row = this._ticket(ticket);
-    if (!row) return { status: "not_found" };
+    if (!row || row.player_id !== playerId) return { status: "not_found" };
     return { status: row.status, ticket, session: row.payload ? JSON.parse(row.payload) : null };
   }
 
-  async cancel(ticket) {
-    this.ctx.storage.sql.exec("DELETE FROM queue_tickets WHERE ticket = ? AND status = 'waiting'", ticket);
+  async cancel(ticket, playerId) {
+    this.ctx.storage.sql.exec("DELETE FROM queue_tickets WHERE ticket = ? AND player_id = ? AND status = 'waiting'", ticket, playerId);
     return { cancelled: true };
   }
 }
@@ -322,6 +328,38 @@ function profileJson(player) {
     wins: player.wins, losses: player.losses, draws: player.draws,
     matchesPlayed: player.matches_played,
   };
+}
+
+async function recordCompletedMatch(env, state) {
+  if (!env.X12O_DB || !state.players?.x?.id || !state.players?.o?.id || !state.matchId) return;
+  const db = env.X12O_DB;
+  const existing = await db.prepare("SELECT id FROM matches WHERE id = ? LIMIT 1").bind(state.matchId).first();
+  if (existing) return;
+  const [playerX, playerO] = await Promise.all([
+    db.prepare("SELECT id, rating, xp FROM players WHERE id = ?").bind(state.players.x.id).first(),
+    db.prepare("SELECT id, rating, xp FROM players WHERE id = ?").bind(state.players.o.id).first(),
+  ]);
+  if (!playerX || !playerO) throw new Error("PLAYER_RECORD_NOT_FOUND");
+  const winner = state.xScore === state.oScore ? "draw" : state.xScore > state.oScore ? "x" : "o";
+  const actualX = winner === "draw" ? 0.5 : winner === "x" ? 1 : 0;
+  const expectedX = 1 / (1 + Math.pow(10, (playerO.rating - playerX.rating) / 400));
+  const deltaX = Math.round(32 * (actualX - expectedX));
+  const ratingX = Math.max(100, playerX.rating + deltaX);
+  const ratingO = Math.max(100, playerO.rating - deltaX);
+  const resultX = winner === "draw" ? "draw" : winner === "x" ? "win" : "loss";
+  const resultO = winner === "draw" ? "draw" : winner === "o" ? "win" : "loss";
+  const xpX = (resultX === "win" ? 60 : resultX === "draw" ? 35 : 20) + Math.min(20, state.xScore) * 2;
+  const xpO = (resultO === "win" ? 60 : resultO === "draw" ? 35 : 20) + Math.min(20, state.oScore) * 2;
+  const now = Date.now();
+  await db.batch([
+    db.prepare("INSERT INTO matches (id, mode, status, player_x, player_o, score_x, score_o, winner, move_count, started_at, finished_at) VALUES (?, ?, 'finished', ?, ?, ?, ?, ?, ?, ?, ?)").bind(
+      state.matchId, state.mode ?? "classic", playerX.id, playerO.id, state.xScore, state.oScore, winner, state.moves, state.startedAt ?? state.createdAt ?? now, now
+    ),
+    db.prepare("INSERT INTO player_match_stats (player_id, match_id, seat, result, rating_before, rating_after, xp_earned) VALUES (?, ?, 'x', ?, ?, ?, ?)").bind(playerX.id, state.matchId, resultX, playerX.rating, ratingX, xpX),
+    db.prepare("INSERT INTO player_match_stats (player_id, match_id, seat, result, rating_before, rating_after, xp_earned) VALUES (?, ?, 'o', ?, ?, ?, ?)").bind(playerO.id, state.matchId, resultO, playerO.rating, ratingO, xpO),
+    db.prepare("UPDATE players SET rating = ?, xp = xp + ?, level = CAST((xp + ?) / 100 AS INTEGER) + 1, wins = wins + ?, losses = losses + ?, draws = draws + ?, matches_played = matches_played + 1, updated_at = ? WHERE id = ?").bind(ratingX, xpX, xpX, resultX === "win" ? 1 : 0, resultX === "loss" ? 1 : 0, resultX === "draw" ? 1 : 0, now, playerX.id),
+    db.prepare("UPDATE players SET rating = ?, xp = xp + ?, level = CAST((xp + ?) / 100 AS INTEGER) + 1, wins = wins + ?, losses = losses + ?, draws = draws + ?, matches_played = matches_played + 1, updated_at = ? WHERE id = ?").bind(ratingO, xpO, xpO, resultO === "win" ? 1 : 0, resultO === "loss" ? 1 : 0, resultO === "draw" ? 1 : 0, now, playerO.id),
+  ]);
 }
 
 export default {
@@ -406,8 +444,10 @@ export default {
     if (path === "/v1/matchmaking/join" && request.method === "POST") {
       let body;
       try { body = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
+      const player = await authenticatedPlayer(request, env);
+      if (!player) return json({ error: "UNAUTHORIZED" }, 401);
       try {
-        const result = await env.MATCHMAKING.getByName("global").enqueue({ name: cleanName(body?.name), mode: body?.mode });
+        const result = await env.MATCHMAKING.getByName("global").enqueue({ name: player.display_name, mode: body?.mode, playerId: player.id });
         return json(result, 200);
       } catch {
         return json({ error: "MATCHMAKING_UNAVAILABLE" }, 503);
@@ -416,25 +456,31 @@ export default {
 
     const queueMatch = path.match(/^\/v1\/matchmaking\/([A-Za-z0-9_-]{30,64})$/);
     if (queueMatch && request.method === "GET") {
-      const result = await env.MATCHMAKING.getByName("global").poll(queueMatch[1]);
+      const player = await authenticatedPlayer(request, env);
+      if (!player) return json({ error: "UNAUTHORIZED" }, 401);
+      const result = await env.MATCHMAKING.getByName("global").poll(queueMatch[1], player.id);
       return result.status === "not_found" ? json({ error: "QUEUE_TICKET_NOT_FOUND" }, 404) : json(result);
     }
     if (queueMatch && request.method === "DELETE") {
-      const result = await env.MATCHMAKING.getByName("global").cancel(queueMatch[1]);
+      const player = await authenticatedPlayer(request, env);
+      if (!player) return json({ error: "UNAUTHORIZED" }, 401);
+      const result = await env.MATCHMAKING.getByName("global").cancel(queueMatch[1], player.id);
       return json(result);
     }
 
     if (path === "/v1/rooms" && request.method === "POST") {
       let body;
       try { body = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
-      const hostName = cleanName(body?.name);
+      const player = await authenticatedPlayer(request, env);
+      if (!player) return json({ error: "UNAUTHORIZED" }, 401);
+      const hostName = player.display_name;
       for (let attempt = 0; attempt < 8; attempt++) {
         const code = randomString(8, CODE_ALPHABET);
         const hostToken = randomToken();
         const stub = env.MATCH_ROOMS.getByName(code);
         try {
           const requestedMode = body?.mode === "dominion" ? "dominion" : "classic";
-          const state = await stub.createRoom({ code, hostToken, hostName, mode: requestedMode, now: Date.now() });
+          const state = await stub.createRoom({ code, hostToken, hostName, hostPlayerId: player.id, mode: requestedMode, now: Date.now() });
           return json({
             roomCode: code,
             seat: "x",
@@ -453,11 +499,13 @@ export default {
     if (joinMatch && request.method === "POST") {
       let body;
       try { body = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
+      const player = await authenticatedPlayer(request, env);
+      if (!player) return json({ error: "UNAUTHORIZED" }, 401);
       const code = joinMatch[1];
       const guestToken = randomToken();
       try {
         const stub = env.MATCH_ROOMS.getByName(code);
-        const state = await stub.joinRoom({ guestToken, guestName: cleanName(body?.name) });
+        const state = await stub.joinRoom({ guestToken, guestName: player.display_name, guestPlayerId: player.id });
         return json({ roomCode: code, seat: "o", token: guestToken, state }, 200);
       } catch (error) {
         const message = error instanceof Error ? error.message : "ROOM_JOIN_FAILED";
