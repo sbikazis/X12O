@@ -28,6 +28,22 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> {
     });
   }
 
+
+  Future<void> _findRandomRival() async {
+    if (_busy) return;
+    setState(() { _busy = true; _error = null; });
+    try {
+      final name = _nameController.text.trim().isEmpty ? 'Player' : _nameController.text.trim();
+      final session = await OnlineMatchClient.findRandomMatch(name, mode: widget.mode);
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => OnlineMatchScreen(session: session)));
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString().replaceFirst('Bad state: ', ''));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _openRoom({required bool create}) async {
     if (_busy) return;
     setState(() { _busy = true; _error = null; });
@@ -84,7 +100,17 @@ class _OnlineLobbyScreenState extends State<OnlineLobbyScreen> {
               'Play ${widget.mode == 'dominion' ? 'DOMINION' : 'CLASSIC'} online from two devices. Create a private room, share its invite code, and challenge your rival.',
               style: TextStyle(color: Palette.muted, height: 1.55),
             ),
+
             SizedBox(height: 27),
+            _ActionPanel(
+              title: 'FIND A RANDOM RIVAL',
+              subtitle: 'Match with a player anywhere in the world.',
+              icon: Icons.public_rounded,
+              onTap: _busy ? null : _findRandomRival,
+            ),
+            SizedBox(height: 20),
+            Center(child: Text(x12oText(context, 'OR PLAY WITH A FRIEND'), style: TextStyle(color: Palette.muted, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1))),
+            SizedBox(height: 20),
             Text(x12oText(context, 'YOUR PLAYER NAME'), style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.3)),
             SizedBox(height: 9),
             TextField(
