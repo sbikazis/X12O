@@ -12,6 +12,7 @@ class TacticalAcademyScreen extends StatefulWidget {
 class _TacticalAcademyScreenState extends State<TacticalAcademyScreen> {
   int correct = 0;
   final Set<int> answered = {};
+  final Map<int, int> selectedAnswers = {};
   static const lessons = <_Lesson>[
     _Lesson('01', 'READ THE WINDOWS', 'See threats before they become points', Icons.visibility_rounded, Palette.cyan,
       'Every distinct three-cell window scores once. A run of four contains two windows; a run of five contains three.',
@@ -68,7 +69,7 @@ class _TacticalAcademyScreenState extends State<TacticalAcademyScreen> {
 
   void answer(int lesson, int choice) {
     if (answered.contains(lesson)) return;
-    setState(() { answered.add(lesson); if (choice == lessons[lesson].correct) correct++; });
+    setState(() { answered.add(lesson); selectedAnswers[lesson] = choice; if (choice == lessons[lesson].correct) correct++; });
   }
 
   @override
@@ -106,7 +107,7 @@ class _TacticalAcademyScreenState extends State<TacticalAcademyScreen> {
           Text(x12oText(context, 'FIELD MANUAL'), style: TextStyle(color: Palette.cyan, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 2)),
           const SizedBox(height: 10),
           for (var i = 0; i < lessons.length; i++) _lessonCard(i, lessons[i]),
-          OutlinedButton.icon(onPressed: () => setState(() { correct = 0; answered.clear(); }), icon: const Icon(Icons.refresh_rounded), label: Text(x12oText(context, 'REPEAT TRAINING'))),
+          OutlinedButton.icon(onPressed: () => setState(() { correct = 0; answered.clear(); selectedAnswers.clear(); }), icon: const Icon(Icons.refresh_rounded), label: Text(x12oText(context, 'REPEAT TRAINING'))),
         ],
       ),
     );
@@ -114,6 +115,8 @@ class _TacticalAcademyScreenState extends State<TacticalAcademyScreen> {
 
   Widget _lessonCard(int index, _Lesson lesson) {
     final done = answered.contains(index);
+    final selected = selectedAnswers[index];
+    final wasCorrect = selected == lesson.correct;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(15),
@@ -144,18 +147,19 @@ class _TacticalAcademyScreenState extends State<TacticalAcademyScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
                 decoration: BoxDecoration(
-                  color: done && i == lesson.correct ? Palette.lime.withValues(alpha: .10) : Palette.panel2,
+                  color: done && i == lesson.correct ? Palette.lime.withValues(alpha: .10) : done && i == selected ? Palette.coral.withValues(alpha: .10) : Palette.panel2,
                   borderRadius: BorderRadius.circular(11),
-                  border: Border.all(color: done && i == lesson.correct ? Palette.lime.withValues(alpha: .55) : Palette.line),
+                  border: Border.all(color: done && i == lesson.correct ? Palette.lime.withValues(alpha: .55) : done && i == selected ? Palette.coral.withValues(alpha: .55) : Palette.line),
                 ),
                 child: Row(children: [
                   Expanded(child: Text(lesson.answers[i], style: const TextStyle(fontSize: 11, height: 1.35))),
                   if (done && i == lesson.correct) const Icon(Icons.check_rounded, color: Palette.lime, size: 16),
+                  if (done && i == selected && !wasCorrect) const Icon(Icons.close_rounded, color: Palette.coral, size: 16),
                 ]),
               ),
             ),
           ),
-        if (done) Padding(padding: const EdgeInsets.only(top: 4), child: Text(lesson.explanation, style: const TextStyle(color: Palette.muted, fontSize: 11, height: 1.5))),
+        if (done) Padding(padding: const EdgeInsets.only(top: 7), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(wasCorrect ? 'GOOD READ' : 'TACTICAL REVIEW', style: TextStyle(color: wasCorrect ? Palette.lime : Palette.gold, fontSize: 9, fontWeight: FontWeight.w900)), const SizedBox(height: 5), if (!wasCorrect) Text('BEST RESPONSE: ' + lesson.answers[lesson.correct], style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)), const SizedBox(height: 4), Text(lesson.explanation, style: const TextStyle(color: Palette.muted, fontSize: 11, height: 1.5))]));
       ]),
     );
   }
