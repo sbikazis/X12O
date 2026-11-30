@@ -570,7 +570,7 @@ export default {
       return json({ error: "CHALLENGE_CREATION_FAILED" }, 503);
     }
 
-    const challengeMatch = path.match(/^\\/v1\\/challenges\\/([a-f0-9-]+)$/i);
+    const challengeMatch = path.match(/^\/v1\/challenges\/([a-f0-9-]+)$/i);
     if (challengeMatch && request.method === "GET") {
       const player = await authenticatedPlayer(request, env);
       if (!player) return json({ error: "UNAUTHORIZED" }, 401);
