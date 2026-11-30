@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/translations.dart';
-import 'screens/home_screen.dart';
+import 'screens/entry_gate.dart';
 
 abstract final class Palette {
   static const ink = Color(0xFF070B13);
@@ -61,7 +61,7 @@ class X12OApp extends StatelessWidget {
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
         )),
       ),
-      home: const HomeScreen(),
+      home: const X12OEntryGate(),
     ),
   );
 }
