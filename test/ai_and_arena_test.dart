@@ -61,6 +61,44 @@ void main() {
       expect(action.ability, isNull);
     });
 
+    test('hard AI chooses the active Hot Zone claim over an ordinary scoring line', () {
+      final board = List<Mark?>.filled(144, null)
+        ..[0] = Mark.o
+        ..[1] = Mark.o
+        ..[60] = Mark.o
+        ..[61] = Mark.o;
+      final state = ArenaState(
+        game: GameState(board: board, turn: Mark.o, moves: 4, totalMoveCount: 4),
+      );
+      final action = TacticOpponent.chooseAction(state, difficulty: AiDifficulty.hard);
+      expect(action.cell, 2);
+      expect(action.ability, isNull);
+      final result = ArenaEngine.play(state, action.cell!);
+      expect(result.game.lastMoveEvents, contains('HOT ZONE'));
+      expect(result.game.lastMoveBonusPoints, greaterThanOrEqualTo(2));
+    });
+
+    test('hard AI values Momentum when choosing between equal base scoring moves', () {
+      final board = List<Mark?>.filled(144, null)
+        ..[60] = Mark.o
+        ..[61] = Mark.o
+        ..[72] = Mark.o
+        ..[73] = Mark.o;
+      final state = ArenaState(
+        game: GameState(
+          board: board,
+          turn: Mark.o,
+          moves: 4,
+          totalMoveCount: 4,
+          oMomentum: 2,
+        ),
+      );
+      final action = TacticOpponent.chooseAction(state, difficulty: AiDifficulty.hard);
+      expect(action.cell, 62);
+      final result = ArenaEngine.play(state, action.cell!);
+      expect(result.game.lastMoveEvents, contains('MOMENTUM'));
+    });
+
     test('uses Eraser when one mark removes multiple immediate threats', () {
       final board = List<Mark?>.filled(144, null)
         ..[0] = Mark.x

@@ -15,8 +15,8 @@ class TacticAction {
   final int? target;
 }
 
-/// Offline DOMINION opponent. It values shared scoring bonuses, denies immediate
-/// threats, and spends disruptive energy only when it removes multiple threats.
+/// Offline DOMINION opponent. It evaluates the real shared scoring engine,
+/// plans around the active Hot Zone, and searches the strongest immediate reply.
 abstract final class TacticOpponent {
   static TacticAction chooseAction(
     ArenaState state, {
@@ -71,13 +71,23 @@ abstract final class TacticOpponent {
         threats.isEmpty &&
         state.energyFor(mark) >= ArenaAbility.shield.cost &&
         state.energyFor(mark.other) >= ArenaAbility.erase.cost) {
-      final basePotential = _potential(game.board, mark);
+      final basePotential = _potential(
+        game.board,
+        mark,
+        zoneIndex: game.hotZoneIndex,
+        zoneUnclaimed: game.hotZoneClaimedEpoch != game.hotZoneEpoch,
+      );
       var bestShieldTarget = -1;
-      var bestProtection = 7;
+      var bestProtection = 7.0;
       for (var i = 0; i < GameEngine.cells; i++) {
         if (game.board[i] != mark || state.protectedCells.contains(i)) continue;
         final changed = List<Mark?>.of(game.board)..[i] = null;
-        final protection = basePotential - _potential(changed, mark);
+        final protection = basePotential - _potential(
+          changed,
+          mark,
+          zoneIndex: game.hotZoneIndex,
+          zoneUnclaimed: game.hotZoneClaimedEpoch != game.hotZoneEpoch,
+        );
         if (protection > bestProtection) {
           bestProtection = protection;
           bestShieldTarget = i;
@@ -100,7 +110,7 @@ abstract final class TacticOpponent {
       for (var i = 0; i < GameEngine.cells; i++)
         if (game.board[i] == null && !state.blockedCells.contains(i)) i,
     ];
-    if (legal.isEmpty) throw StateError('No legal TACTIC moves remain.');
+    if (legal.isEmpty) throw StateError('No legal DOMINION moves remain.');
     if (difficulty == AiDifficulty.easy) {
       return TacticAction.place(legal[Random(12 + game.totalMoves).nextInt(legal.length)]);
     }
@@ -108,16 +118,43 @@ abstract final class TacticOpponent {
     var bestCell = legal.first;
     var bestScore = -double.infinity;
     for (final cell in legal) {
-      final next = GameEngine.play(game, cell, blockedCells: state.blockedCells);
+      // Simulate through ArenaEngine so energy, double moves and every shared
+      // bonus use precisely the same rules as a real match.
+      final next = ArenaEngine.play(state, cell);
       final gained = mark == Mark.x
-          ? next.xScore - game.xScore
-          : next.oScore - game.oScore;
-      final replyThreats = _threatCells(next.board, mark.other, state.blockedCells).length;
-      final ownPotential = _potential(next.board, mark);
-      final threatWeight = difficulty == AiDifficulty.hard ? 900.0 : 620.0;
-      final score = gained * 1200.0 +
-          ownPotential * 2.0 -
-          replyThreats * threatWeight -
+          ? next.game.xScore - game.xScore
+          : next.game.oScore - game.oScore;
+      final zoneUnclaimed = next.game.hotZoneClaimedEpoch != next.game.hotZoneEpoch;
+      final ownPotential = _potential(
+        next.game.board,
+        mark,
+        zoneIndex: next.game.hotZoneIndex,
+        zoneUnclaimed: zoneUnclaimed,
+      );
+
+      var replyPenalty = 0.0;
+      var threatPenalty = 0.0;
+      if (!next.game.finished && difficulty == AiDifficulty.hard) {
+        if (next.game.turn == mark) {
+          // A pre-armed Double Move grants a second placement immediately.
+          replyPenalty = -_bestImmediateGain(next.game, state.blockedCells) * 900.0;
+        } else {
+          final replyThreats = _threatCells(next.game.board, mark.other, state.blockedCells);
+          threatPenalty = replyThreats.length * 105.0;
+          replyPenalty = _bestImmediateGain(next.game, state.blockedCells) * 1120.0;
+        }
+      } else if (!next.game.finished) {
+        final replyThreats = _threatCells(next.game.board, mark.other, state.blockedCells);
+        threatPenalty = replyThreats.length *
+            (difficulty == AiDifficulty.hard ? 105.0 : 620.0);
+      }
+
+      final energyGain = next.energyFor(mark) - state.energyFor(mark);
+      final score = gained * 1450.0 +
+          ownPotential * 2.4 +
+          energyGain * 24.0 -
+          replyPenalty -
+          threatPenalty -
           _centerDistance(cell) * .02;
       if (score > bestScore) {
         bestScore = score;
@@ -125,6 +162,23 @@ abstract final class TacticOpponent {
       }
     }
     return TacticAction.place(bestCell);
+  }
+
+  /// Highest number of points the side to move can score with one placement.
+  /// GameEngine.play includes Combo, Momentum, Hot Zone and Final Clash.
+  static int _bestImmediateGain(GameState state, Set<int> blocked) {
+    if (state.finished) return 0;
+    var best = 0;
+    final mark = state.turn;
+    for (var i = 0; i < GameEngine.cells; i++) {
+      if (state.board[i] != null || blocked.contains(i)) continue;
+      final next = GameEngine.play(state, i, blockedCells: blocked);
+      final gain = mark == Mark.x
+          ? next.xScore - state.xScore
+          : next.oScore - state.oScore;
+      if (gain > best) best = gain;
+    }
+    return best;
   }
 
   static List<int> _threatCells(List<Mark?> board, Mark mark, Set<int> blocked) {
@@ -137,17 +191,30 @@ abstract final class TacticOpponent {
     return threats;
   }
 
-  static int _potential(List<Mark?> board, Mark mark) {
+  /// Evaluates unfinished scoring windows. Windows wholly inside the active,
+  /// unclaimed 3x3 Hot Zone receive extra value so the AI can set up a claim,
+  /// not merely react after a scoring cell appears.
+  static double _potential(
+    List<Mark?> board,
+    Mark mark, {
+    required int zoneIndex,
+    required bool zoneUnclaimed,
+  }) {
     const directions = <(int, int)>[(0, 1), (1, 0), (1, 1), (1, -1)];
-    var value = 0;
+    final zoneRow = (zoneIndex ~/ 4) * 3;
+    final zoneCol = (zoneIndex % 4) * 3;
+    var value = 0.0;
     for (var row = 0; row < GameEngine.size; row++) {
       for (var col = 0; col < GameEngine.size; col++) {
         for (final (dr, dc) in directions) {
           final endRow = row + dr * 2, endCol = col + dc * 2;
-          if (endRow < 0 || endRow >= GameEngine.size || endCol < 0 || endCol >= GameEngine.size) continue;
+          if (endRow < 0 || endRow >= GameEngine.size ||
+              endCol < 0 || endCol >= GameEngine.size) continue;
           var mine = 0, empty = 0, blocked = false;
           for (var step = 0; step < 3; step++) {
-            final cell = board[(row + dr * step) * GameEngine.size + col + dc * step];
+            final r = row + dr * step;
+            final c = col + dc * step;
+            final cell = board[r * GameEngine.size + c];
             if (cell == mark) {
               mine++;
             } else if (cell == null) {
@@ -156,7 +223,16 @@ abstract final class TacticOpponent {
               blocked = true;
             }
           }
-          if (!blocked && empty > 0) value += mine == 2 ? 8 : mine == 1 ? 2 : 0;
+          if (blocked || empty == 0) continue;
+          value += mine == 2 ? 8.0 : mine == 1 ? 2.0 : 0.0;
+          final insideHotZone = zoneUnclaimed &&
+              row >= zoneRow && row < zoneRow + 3 &&
+              col >= zoneCol && col < zoneCol + 3 &&
+              endRow >= zoneRow && endRow < zoneRow + 3 &&
+              endCol >= zoneCol && endCol < zoneCol + 3;
+          if (insideHotZone) {
+            value += mine == 2 ? 7.0 : mine == 1 ? 2.0 : 0.0;
+          }
         }
       }
     }
