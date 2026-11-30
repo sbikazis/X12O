@@ -306,7 +306,7 @@ async function hashToken(token) {
 }
 
 async function authenticatedPlayer(request, env) {
-  const token = request.headers.get("Authorization")?.replace(/^Bearer\\s+/i, "");
+  const token = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
   if (!token || !env.X12O_DB) return null;
   const tokenHash = await hashToken(token);
   return env.X12O_DB.prepare(
