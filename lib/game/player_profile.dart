@@ -12,6 +12,17 @@ class X12OPlayerProfile {
   X12OPlayerProfile copyWith({String? name, String? bio, String? title, String? avatarPath, String? country, String? region, bool clearAvatar = false}) => X12OPlayerProfile(name: name ?? this.name, bio: bio ?? this.bio, title: title ?? this.title, avatarPath: clearAvatar ? null : avatarPath ?? this.avatarPath, country: country ?? this.country, region: region ?? this.region);
 }
 
+class CloudProfileSnapshot {
+  const CloudProfileSnapshot({required this.player, required this.leaderboard, required this.matches});
+  final Map<String, dynamic> player;
+  final List<Map<String, dynamic>> leaderboard;
+  final List<Map<String, dynamic>> matches;
+  int get rank {
+    final index = leaderboard.indexWhere((entry) => entry['id'] == player['id']);
+    return index < 0 ? 0 : index + 1;
+  }
+}
+
 abstract final class X12OProfileStore {
   static const _nameKey = 'x12o_profile_name';
   static const _bioKey = 'x12o_profile_bio';
@@ -64,6 +75,33 @@ abstract final class X12OProfileStore {
       if (token == null || token.isEmpty) return null;
       await prefs.setString(_cloudTokenKey, token);
       return token;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<CloudProfileSnapshot?> cloudSnapshot() async {
+    final token = await ensureCloudToken();
+    if (token == null) return null;
+    final headers = {'Authorization': 'Bearer $token'};
+    try {
+      final responses = await Future.wait([
+        http.get(Uri.parse('$_apiBase/v1/players/me'), headers: headers).timeout(const Duration(seconds: 10)),
+        http.get(Uri.parse('$_apiBase/v1/leaderboard?limit=10')).timeout(const Duration(seconds: 10)),
+        http.get(Uri.parse('$_apiBase/v1/players/me/matches?limit=8'), headers: headers).timeout(const Duration(seconds: 10)),
+      ]);
+      if (responses[0].statusCode != 200) return null;
+      final profileData = jsonDecode(responses[0].body) as Map<String, dynamic>;
+      final player = Map<String, dynamic>.from(profileData['player'] as Map);
+      final leaderboardData = responses[1].statusCode == 200
+          ? jsonDecode(responses[1].body) as Map<String, dynamic> : <String, dynamic>{};
+      final historyData = responses[2].statusCode == 200
+          ? jsonDecode(responses[2].body) as Map<String, dynamic> : <String, dynamic>{};
+      final leaderboard = (leaderboardData['players'] as List<dynamic>? ?? const [])
+          .map((entry) => Map<String, dynamic>.from(entry as Map)).toList();
+      final matches = (historyData['matches'] as List<dynamic>? ?? const [])
+          .map((entry) => Map<String, dynamic>.from(entry as Map)).toList();
+      return CloudProfileSnapshot(player: player, leaderboard: leaderboard, matches: matches);
     } catch (_) {
       return null;
     }
