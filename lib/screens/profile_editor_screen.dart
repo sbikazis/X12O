@@ -162,7 +162,7 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                 child: Row(children: [
                   Icon(Icons.shield_outlined, color: Palette.cyan),
                   SizedBox(width: 10),
-                  Expanded(child: Text(x12oText(context, 'Your profile and photo are saved privately on this device.'), style: TextStyle(color: Palette.muted, fontSize: 11, height: 1.5))),
+                  Expanded(child: Text(x12oText(context, 'Your player details sync securely to X12O. Your profile photo stays on this device for now.'), style: TextStyle(color: Palette.muted, fontSize: 11, height: 1.5))),
                 ]),
               ),
               SizedBox(height: 22),
