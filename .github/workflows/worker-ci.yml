@@ -104,6 +104,7 @@ jobs:
           const created = await createdResponse.json();
           assert.match(created.roomCode, /^[A-HJ-NP-Z2-9]{8}$/);
           assert.equal(created.state.status, 'waiting');
+          assert.equal(created.state.ranked, false);
           const joinedResponse = await fetch(base + '/v1/rooms/' + created.roomCode + '/join', {
             method: 'POST',
             headers: {'content-type': 'application/json', Authorization: 'Bearer ' + guestCreated.token},
@@ -286,21 +287,12 @@ jobs:
           assert.equal(queueOneResult.session.seat, 'x');
           assert.equal(queueOneResult.session.roomCode, queueTwo.session.roomCode);
           assert.equal(queueOneResult.session.state.status, 'playing');
+          assert.equal(queueOneResult.session.state.ranked, true);
 
 
 
-          const finishRoomResponse = await fetch(base + '/v1/rooms', {
-            method: 'POST', headers: {'content-type': 'application/json', Authorization: 'Bearer ' + playerCreated.token},
-            body: JSON.stringify({mode: 'classic'}),
-          });
-          assert.equal(finishRoomResponse.status, 201);
-          const finishRoom = await finishRoomResponse.json();
-          const finishJoinResponse = await fetch(base + '/v1/rooms/' + finishRoom.roomCode + '/join', {
-            method: 'POST', headers: {'content-type': 'application/json', Authorization: 'Bearer ' + guestCreated.token},
-            body: JSON.stringify({}),
-          });
-          assert.equal(finishJoinResponse.status, 200);
-          const finishGuest = await finishJoinResponse.json();
+          const finishRoom = queueOneResult.session;
+          const finishGuest = queueTwo.session;
           const finishSocketUrl = base.replace('http:', 'ws:') + '/v1/rooms/' + finishRoom.roomCode + '/connect';
           const finishHostSocket = await openSocketFor(finishSocketUrl, finishRoom.token);
           const finishGuestSocket = await openSocketFor(finishSocketUrl, finishGuest.token);
