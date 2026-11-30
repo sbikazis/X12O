@@ -19,6 +19,8 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
   final _name = TextEditingController();
   final _bio = TextEditingController();
   final _title = TextEditingController();
+  final _country = TextEditingController();
+  final _region = TextEditingController();
   X12OPlayerProfile _profile = X12OPlayerProfile.defaults;
   String? _avatarPath;
   bool _loading = true;
@@ -38,6 +40,8 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
       _name.text = profile.name;
       _bio.text = profile.bio;
       _title.text = profile.title;
+      _country.text = profile.country;
+      _region.text = profile.region;
       _avatarPath = profile.avatarPath;
       _loading = false;
     });
@@ -69,6 +73,8 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
       name: name,
       bio: _bio.text.trim(),
       title: _title.text.trim().isEmpty ? 'Rising Rival' : _title.text.trim(),
+      country: _country.text.trim(),
+      region: _region.text.trim(),
       avatarPath: _avatarPath,
       clearAvatar: _avatarPath == null && _profile.avatarPath != null,
     );
@@ -82,6 +88,8 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
     _name.dispose();
     _bio.dispose();
     _title.dispose();
+    _country.dispose();
+    _region.dispose();
     super.dispose();
   }
 
@@ -133,6 +141,12 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                 maxLength: 22,
                 decoration: InputDecoration(hintText: 'Rising Rival'),
               ),
+              SizedBox(height: 15),
+              _Label(x12oText(context, 'COUNTRY')),
+              TextField(controller: _country, maxLength: 40),
+              SizedBox(height: 15),
+              _Label(x12oText(context, 'CITY / REGION')),
+              TextField(controller: _region, maxLength: 50),
               SizedBox(height: 15),
               _Label(x12oText(context, 'ABOUT YOU')),
               TextField(
