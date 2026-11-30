@@ -7,6 +7,7 @@ import '../game/match_repository.dart';
 import '../game/player_profile.dart';
 import '../l10n/translations.dart';
 import 'daily_challenge_screen.dart';
+import 'friends_screen.dart';
 import 'profile_screen.dart';
 import 'rules_screen.dart';
 import 'tactical_academy_screen.dart';
@@ -111,6 +112,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       ),
                       const SizedBox(height: 14),
                       _DailyMissionCard(onTap: () => _open(const DailyChallengeScreen())),
+                      const SizedBox(height: 12),
+                      _FriendsPortal(onTap: () => _open(const FriendsScreen())),
                       const SizedBox(height: 27),
                       _SectionHeading(
                         eyebrow: x12oText(context, 'YOUR COMMAND CENTER'),
@@ -159,6 +162,37 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       ),
     );
   }
+}
+
+class _FriendsPortal extends StatelessWidget {
+  const _FriendsPortal({required this.onTap});
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(15),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(15),
+          gradient: const LinearGradient(colors: [Color(0xFF252345), Color(0xFF17283A)], begin: Alignment.centerLeft, end: Alignment.centerRight),
+          border: Border.all(color: Palette.violet.withValues(alpha: .32)),
+        ),
+        child: Row(children: [
+          Container(width: 38, height: 38, decoration: BoxDecoration(color: Palette.violet.withValues(alpha: .15), borderRadius: BorderRadius.circular(12)), child: const Icon(Icons.groups_rounded, color: Palette.violet, size: 21)),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(x12oText(context, 'YOUR ALLIANCE'), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+            const SizedBox(height: 4),
+            Text(x12oText(context, 'Find rivals and connect with friends'), style: const TextStyle(fontSize: 9, color: Palette.muted)),
+          ])),
+          const Icon(Icons.arrow_forward_ios_rounded, size: 13, color: Palette.violet),
+        ]),
+      ),
+    ),
+  );
 }
 
 class _Header extends StatelessWidget {
