@@ -65,6 +65,46 @@ jobs:
           assert.equal(guestCreateResponse.status, 201);
           const guestCreated = await guestCreateResponse.json();
           assert.ok(guestCreated.player.id);
+          const unauthFriends = await fetch(base + '/v1/friends');
+          assert.equal(unauthFriends.status, 401);
+          const unauthSearch = await fetch(base + '/v1/players/search?q=Profile');
+          assert.equal(unauthSearch.status, 401);
+          const playerSearch = await fetch(base + '/v1/players/search?q=Profile', {
+            headers: {Authorization: 'Bearer ' + playerCreated.token},
+          });
+          assert.equal(playerSearch.status, 200);
+          const searchResults = await playerSearch.json();
+          assert.ok(searchResults.players.some((item) => item.id === guestCreated.player.id));
+          const friendRequest = await fetch(base + '/v1/friends/requests', {
+            method: 'POST',
+            headers: {'content-type': 'application/json', Authorization: 'Bearer ' + playerCreated.token},
+            body: JSON.stringify({playerId: guestCreated.player.id}),
+          });
+          assert.equal(friendRequest.status, 201);
+          const incomingFriends = await fetch(base + '/v1/friends', {
+            headers: {Authorization: 'Bearer ' + guestCreated.token},
+          });
+          const incomingData = await incomingFriends.json();
+          assert.ok(incomingData.friends.some((item) => item.id === playerCreated.player.id && item.direction === 'incoming'));
+          const acceptFriend = await fetch(base + '/v1/friends/requests/' + playerCreated.player.id, {
+            method: 'PATCH',
+            headers: {'content-type': 'application/json', Authorization: 'Bearer ' + guestCreated.token},
+            body: JSON.stringify({action: 'accept'}),
+          });
+          assert.equal(acceptFriend.status, 200);
+          const [friendsX, friendsO] = await Promise.all([
+            fetch(base + '/v1/friends', {headers: {Authorization: 'Bearer ' + playerCreated.token}}),
+            fetch(base + '/v1/friends', {headers: {Authorization: 'Bearer ' + guestCreated.token}}),
+          ]);
+          assert.ok((await friendsX.json()).friends.some((item) => item.id === guestCreated.player.id && item.direction === 'friend'));
+          assert.ok((await friendsO.json()).friends.some((item) => item.id === playerCreated.player.id && item.direction === 'friend'));
+          const duplicateFriendRequest = await fetch(base + '/v1/friends/requests', {
+            method: 'POST',
+            headers: {'content-type': 'application/json', Authorization: 'Bearer ' + playerCreated.token},
+            body: JSON.stringify({playerId: guestCreated.player.id}),
+          });
+          assert.equal(duplicateFriendRequest.status, 409);
+
           const profileResponse = await fetch(base + '/v1/players/me', {
             headers: {Authorization: 'Bearer ' + playerCreated.token},
           });
