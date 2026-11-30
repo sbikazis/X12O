@@ -105,6 +105,44 @@ jobs:
           });
           assert.equal(duplicateFriendRequest.status, 409);
 
+          const unauthChallenges = await fetch(base + '/v1/challenges');
+          assert.equal(unauthChallenges.status, 401);
+          const createChallenge = await fetch(base + '/v1/challenges', {
+            method: 'POST',
+            headers: {'content-type': 'application/json', Authorization: 'Bearer ' + playerCreated.token},
+            body: JSON.stringify({playerId: guestCreated.player.id, mode: 'dominion'}),
+          });
+          assert.equal(createChallenge.status, 201);
+          const challengeCreated = await createChallenge.json();
+          assert.equal(challengeCreated.status, 'pending');
+          const guestChallengeList = await fetch(base + '/v1/challenges', {
+            headers: {Authorization: 'Bearer ' + guestCreated.token},
+          });
+          const guestChallenges = await guestChallengeList.json();
+          assert.ok(guestChallenges.challenges.some((item) => item.id === challengeCreated.id && item.direction === 'incoming'));
+          const acceptChallenge = await fetch(base + '/v1/challenges/' + challengeCreated.id, {
+            method: 'PATCH',
+            headers: {'content-type': 'application/json', Authorization: 'Bearer ' + guestCreated.token},
+            body: JSON.stringify({action: 'accept'}),
+          });
+          assert.equal(acceptChallenge.status, 200);
+          const guestSession = await acceptChallenge.json();
+          assert.equal(guestSession.session.seat, 'o');
+          assert.equal(guestSession.session.state.status, 'playing');
+          assert.equal(guestSession.session.state.ranked, false);
+          const hostChallenge = await fetch(base + '/v1/challenges/' + challengeCreated.id, {
+            headers: {Authorization: 'Bearer ' + playerCreated.token},
+          });
+          assert.equal(hostChallenge.status, 200);
+          const hostSession = await hostChallenge.json();
+          assert.equal(hostSession.session.seat, 'x');
+          assert.equal(hostSession.session.roomCode, guestSession.session.roomCode);
+          assert.equal(hostSession.session.state.players.o, 'Profile Guest');
+          const strangerChallenge = await fetch(base + '/v1/challenges/' + challengeCreated.id, {
+            headers: {Authorization: 'Bearer ' + randomPlayerToken},
+          });
+          assert.equal(strangerChallenge.status, 404);
+
           const profileResponse = await fetch(base + '/v1/players/me', {
             headers: {Authorization: 'Bearer ' + playerCreated.token},
           });
