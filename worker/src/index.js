@@ -438,10 +438,20 @@ export default {
       if (!env.X12O_DB) return json({ error: "DATABASE_UNAVAILABLE" }, 503);
       const player = await authenticatedPlayer(request, env);
       if (!player) return json({ error: "UNAUTHORIZED" }, 401);
-      const result = await env.X12O_DB.prepare(
-        "SELECT p.id, p.display_name AS name, p.title, p.country, p.region, p.rating, p.level, f.status, 'outgoing' AS direction, f.created_at FROM friendships f JOIN players p ON p.id = f.addressee_id WHERE f.requester_id = ? AND f.status = 'pending' UNION ALL SELECT p.id, p.display_name AS name, p.title, p.country, p.region, p.rating, p.level, f.status, 'incoming' AS direction, f.created_at FROM friendships f JOIN players p ON p.id = f.requester_id WHERE f.addressee_id = ? AND f.status = 'pending' UNION ALL SELECT p.id, p.display_name AS name, p.title, p.country, p.region, p.rating, p.level, 'accepted' AS status, 'friend' AS direction, f.created_at FROM friendships f JOIN players p ON p.id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END WHERE (f.requester_id = ? OR f.addressee_id = ?) AND f.status = 'accepted' ORDER BY created_at DESC LIMIT 100"
-      ).bind(player.id, player.id, player.id, player.id, player.id).all();
-      return json({ friends: result.results ?? [] });
+      const [outgoing, incoming, accepted] = await Promise.all([
+        env.X12O_DB.prepare(
+          "SELECT p.id, p.display_name AS name, p.title, p.country, p.region, p.rating, p.level, f.status, 'outgoing' AS direction, f.created_at FROM friendships f JOIN players p ON p.id = f.addressee_id WHERE f.requester_id = ? AND f.status = 'pending' ORDER BY f.created_at DESC LIMIT 50"
+        ).bind(player.id).all(),
+        env.X12O_DB.prepare(
+          "SELECT p.id, p.display_name AS name, p.title, p.country, p.region, p.rating, p.level, f.status, 'incoming' AS direction, f.created_at FROM friendships f JOIN players p ON p.id = f.requester_id WHERE f.addressee_id = ? AND f.status = 'pending' ORDER BY f.created_at DESC LIMIT 50"
+        ).bind(player.id).all(),
+        env.X12O_DB.prepare(
+          "SELECT p.id, p.display_name AS name, p.title, p.country, p.region, p.rating, p.level, 'accepted' AS status, 'friend' AS direction, f.created_at FROM friendships f JOIN players p ON p.id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END WHERE (f.requester_id = ? OR f.addressee_id = ?) AND f.status = 'accepted' ORDER BY f.created_at DESC LIMIT 100"
+        ).bind(player.id, player.id, player.id).all(),
+      ]);
+      const friends = [...(outgoing.results ?? []), ...(incoming.results ?? []), ...(accepted.results ?? [])]
+        .sort((a, b) => b.created_at - a.created_at);
+
     }
 
     if (path === "/v1/friends/requests" && request.method === "POST") {
