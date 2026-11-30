@@ -472,7 +472,7 @@ export default {
       return json({ status: "pending", playerId: targetId }, 201);
     }
 
-    const friendAction = path.match(/^\\/v1\\/friends\\/requests\\/([a-f0-9-]+)$/i);
+    const friendAction = path.match(/^\/v1\/friends\/requests\/([a-f0-9-]+)$/i);
     if (friendAction && request.method === "PATCH") {
       const player = await authenticatedPlayer(request, env);
       if (!player) return json({ error: "UNAUTHORIZED" }, 401);
