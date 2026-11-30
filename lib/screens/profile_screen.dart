@@ -73,7 +73,7 @@ class _ProfileScreenState extends State<ProfileScreen>{
      ]));
     }),
     SizedBox(height:12),
-    Text(x12oText(context, 'Progress and history are stored privately on this device. Online rankings and cross-device sync are not active.'),style:TextStyle(color:Palette.muted,fontSize:11,height:1.5)),
+    Text(x12oText(context, 'Match history and detailed progress remain on this device. Your basic player identity is synced to X12O online; global rankings and account recovery are not active yet.'),style:TextStyle(color:Palette.muted,fontSize:11,height:1.5)),
    ]);
   }),
  );
