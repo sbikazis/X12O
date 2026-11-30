@@ -29,6 +29,7 @@ class _ProfileScreenState extends State<ProfileScreen>{
       Text(_profile.name,style:TextStyle(fontSize:19,fontWeight:FontWeight.w900)),
       SizedBox(height:3),
       Text(_profile.title.toUpperCase(),style:TextStyle(color:Palette.gold,fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1)),
+      if (_profile.country.isNotEmpty || _profile.region.isNotEmpty) Padding(padding:EdgeInsets.only(top:5),child:Text([_profile.region, _profile.country].where((v)=>v.trim().isNotEmpty).join(' · '),style:TextStyle(color:Palette.muted,fontSize:10))),
       if(_profile.bio.isNotEmpty) Padding(padding:EdgeInsets.only(top:5),child:Text(_profile.bio,textAlign:TextAlign.center,style:TextStyle(color:Palette.muted,fontSize:10))),
       SizedBox(height:12),Text(x12oText(context, 'LEVEL {level}').replaceAll('{level}', stats.level.toString()),style:TextStyle(fontSize:19,fontWeight:FontWeight.w900,letterSpacing:1.2)),
       SizedBox(height:4),Text(x12oText(context, '{xp} XP  ·  {remaining} XP TO NEXT LEVEL').replaceAll('{xp}', stats.xp.toString()).replaceAll('{remaining}', (100-stats.levelProgress).toString()),style:TextStyle(color:Palette.muted,fontSize:10,fontWeight:FontWeight.w800)),
