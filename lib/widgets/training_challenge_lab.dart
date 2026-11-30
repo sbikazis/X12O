@@ -15,6 +15,7 @@ class TrainingChallengeLab extends StatefulWidget {
 
 class _TrainingChallengeLabState extends State<TrainingChallengeLab> {
   int active = 0;
+  TrainingTier selectedTier = TrainingTier.beginner;
   int? selectedCell;
   bool showHint = false;
   final Map<String, int> starsByPuzzle = {};
@@ -49,11 +50,11 @@ class _TrainingChallengeLabState extends State<TrainingChallengeLab> {
   }
 
   int get completedCount => starsByPuzzle.length;
-  bool _isUnlocked(int index) => index == 0 || index <= completedCount;
 
   @override
   Widget build(BuildContext context) {
-    final puzzle = TrainingPuzzles.all[active];
+    final visiblePuzzles = TrainingPuzzles.inTier(selectedTier);
+    final puzzle = visiblePuzzles[active];
     final state = puzzle.initialState;
     final cleared = starsByPuzzle.containsKey(puzzle.id);
     final stars = starsByPuzzle[puzzle.id] ?? 0;
@@ -87,16 +88,32 @@ class _TrainingChallengeLabState extends State<TrainingChallengeLab> {
         const Text('No multiple choice. Read the position, choose a cell, and prove your tactical instinct.', style: TextStyle(color: Palette.muted, fontSize: 11, height: 1.45)),
         const SizedBox(height: 13),
         Wrap(spacing: 6, runSpacing: 6, children: [
-          for (var i = 0; i < TrainingPuzzles.all.length; i++)
+          for (final tier in TrainingTier.values)
             ChoiceChip(
-              label: Text('${i + 1}. ${TrainingPuzzles.all[i].title}', style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w800)),
+              label: Text(tier.title, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
+              selected: selectedTier == tier,
+              onSelected: (_) => setState(() { selectedTier = tier; active = 0; selectedCell = null; showHint = false; attempts = 0; usedHint = false; }),
+              selectedColor: Palette.violet.withValues(alpha: .20),
+              backgroundColor: Palette.panel2,
+              side: BorderSide(color: selectedTier == tier ? Palette.violet : Palette.line),
+              labelStyle: TextStyle(color: selectedTier == tier ? Palette.violet : Palette.muted),
+              visualDensity: VisualDensity.compact,
+            ),
+        ]),
+        const SizedBox(height: 7),
+        Text(selectedTier.subtitle, style: const TextStyle(color: Palette.muted, fontSize: 10)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (var i = 0; i < visiblePuzzles.length; i++)
+            ChoiceChip(
+              label: Text('${i + 1}. ${visiblePuzzles[i].title}', style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w800)),
               selected: active == i,
-              onSelected: _isUnlocked(i) ? (_) => setState(() { active = i; selectedCell = null; showHint = false; attempts = 0; usedHint = false; }) : null,
+              onSelected: (_) => setState(() { active = i; selectedCell = null; showHint = false; attempts = 0; usedHint = false; }),
               selectedColor: Palette.cyan.withValues(alpha: .16),
               backgroundColor: Palette.panel2,
               side: BorderSide(color: active == i ? Palette.cyan : Palette.line),
-              labelStyle: TextStyle(color: !_isUnlocked(i) ? Palette.muted.withValues(alpha: .4) : active == i ? Palette.cyan : Palette.muted),
-              avatar: _isUnlocked(i) ? (starsByPuzzle.containsKey(TrainingPuzzles.all[i].id) ? const Icon(Icons.check_circle_rounded, size: 13, color: Palette.lime) : null) : const Icon(Icons.lock_rounded, size: 12),
+              labelStyle: TextStyle(color: active == i ? Palette.cyan : Palette.muted),
+              avatar: starsByPuzzle.containsKey(visiblePuzzles[i].id) ? const Icon(Icons.check_circle_rounded, size: 13, color: Palette.lime) : null,
               visualDensity: VisualDensity.compact,
             ),
         ]),
@@ -189,7 +206,7 @@ class _TrainingChallengeLabState extends State<TrainingChallengeLab> {
             const SizedBox(height: 6),
             Text(puzzle.explanation, style: const TextStyle(fontSize: 11, height: 1.5)),
             const SizedBox(height: 8),
-            Text('${stars == 3 ? 'PERFECT SOLVE' : stars == 2 ? 'SOLVED WITH HINT' : 'PERSISTENCE REWARDED'}  ·  +${stars == 3 ? 50 : stars == 2 ? 35 : 25} XP',
+            Text('${stars == 3 ? 'PERFECT SOLVE' : stars == 2 ? 'STRONG SOLVE' : 'PARTIAL CREDIT'}  ·  +${stars == 3 ? 50 : stars == 2 ? 35 : 25} XP',
                 style: const TextStyle(color: Palette.gold, fontSize: 9, fontWeight: FontWeight.w900)),
             if (puzzle.id != 'defence') Padding(
               padding: const EdgeInsets.only(top: 6),
@@ -210,8 +227,9 @@ class _TrainingChallengeLabState extends State<TrainingChallengeLab> {
           const SizedBox(width: 8),
           Expanded(flex: 2, child: FilledButton.icon(
             onPressed: cleared || selectedCell == null ? null : () {
-              if (correctSelected) {
-                final earnedStars = attempts == 0 && !usedHint ? 3 : usedHint ? 2 : 1;
+              final quality = puzzle.qualityFor(selectedCell!);
+              if (quality >= 1) {
+                final earnedStars = quality == 3 && attempts == 0 && !usedHint ? 3 : quality >= 2 && !usedHint ? 2 : 1;
                 setState(() {
                   if (!starsByPuzzle.containsKey(puzzle.id)) {
                     starsByPuzzle[puzzle.id] = earnedStars;
@@ -222,7 +240,7 @@ class _TrainingChallengeLabState extends State<TrainingChallengeLab> {
               } else {
                 setState(() => attempts++);
                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                  content: Text('Not the strongest move. Re-read the position and try again.'),
+                  content: Text('That move does not meet the tactical objective. Re-read the position and try again.'),
                   duration: Duration(milliseconds: 1400),
                 ));
               }
@@ -231,11 +249,11 @@ class _TrainingChallengeLabState extends State<TrainingChallengeLab> {
             label: Text(cleared ? 'CHALLENGE CLEARED' : 'ANALYZE MOVE', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
           )),
         ]),
-        if (cleared && active < TrainingPuzzles.all.length - 1)
+        if (cleared && visiblePuzzles.length > 1)
           Align(
             alignment: Alignment.centerRight,
             child: TextButton.icon(
-              onPressed: () => setState(() { active++; selectedCell = null; showHint = false; attempts = 0; usedHint = false; }),
+              onPressed: () => setState(() { active = (active + 1) % visiblePuzzles.length; selectedCell = null; showHint = false; attempts = 0; usedHint = false; }),
               icon: const Icon(Icons.arrow_forward_rounded, size: 15),
               label: const Text('NEXT CHALLENGE', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
             ),
