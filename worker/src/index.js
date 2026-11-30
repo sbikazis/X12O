@@ -105,12 +105,13 @@ export class MatchRoom extends DurableObject {
     );
   }
 
-  async createRoom({ code, hostToken, hostName, hostPlayerId, mode, now }) {
+  async createRoom({ code, hostToken, hostName, hostPlayerId, mode, ranked = false, now }) {
     if (this.loadState()) throw new Error("ROOM_CODE_TAKEN");
     const state = {
       version: 1,
       code,
       mode: mode === "dominion" ? "dominion" : "classic",
+      ranked: ranked === true,
       createdAt: now,
       startedAt: null,
       matchId: crypto.randomUUID(),
@@ -280,7 +281,7 @@ export class MatchmakingQueue extends DurableObject {
     const tokenX = randomToken();
     const tokenO = randomToken();
     const room = this.env.MATCH_ROOMS.getByName(roomCode);
-    await room.createRoom({ code: roomCode, hostToken: tokenX, hostName: waiting.name, hostPlayerId: waiting.player_id, mode: normalizedMode, now: Date.now() });
+    await room.createRoom({ code: roomCode, hostToken: tokenX, hostName: waiting.name, hostPlayerId: waiting.player_id, mode: normalizedMode, ranked: true, now: Date.now() });
     const state = await room.joinRoom({ guestToken: tokenO, guestName: safeName, guestPlayerId: playerId });
     const inviteUrl = "https://x12o-match.pubget.workers.dev/invite/" + roomCode;
     const xPayload = JSON.stringify({ roomCode, seat: "x", token: tokenX, inviteUrl, state });
@@ -331,7 +332,7 @@ function profileJson(player) {
 }
 
 async function recordCompletedMatch(env, state) {
-  if (!env.X12O_DB || !state.players?.x?.id || !state.players?.o?.id || !state.matchId) return;
+  if (state.ranked !== true || !env.X12O_DB || !state.players?.x?.id || !state.players?.o?.id || !state.matchId) return;
   const db = env.X12O_DB;
   const existing = await db.prepare("SELECT id FROM matches WHERE id = ? LIMIT 1").bind(state.matchId).first();
   if (existing) return;
