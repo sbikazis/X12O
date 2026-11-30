@@ -1,12 +1,14 @@
 # X12O Match Worker
 
-Private, invite-code Classic matches for X12O, backed by one Cloudflare Durable Object per room.
+Global random matchmaking and private invite-code matches for X12O, backed by Cloudflare Durable Objects.
 
 Production API: `https://x12o-match.pubget.workers.dev`. The Flutter client uses this endpoint by default; override it with `--dart-define=X12O_MATCH_API=https://your-worker.example` for another deployment.
 
 ## API
 
 - `GET /v1/health`
+- `POST /v1/matchmaking/join` with `{"name":"Player","mode":"classic"}` joins the global FIFO queue.
+- `GET /v1/matchmaking/:ticket` polls until a rival is found; `DELETE` cancels a waiting ticket.
 - `POST /v1/rooms` with `{"name":"Player"}` creates a room and returns an 8-character code plus a private seat credential.
 - `POST /v1/rooms/:code/join` with `{"name":"Rival"}` claims the second seat.
 - `GET /v1/rooms/:code` returns public room state.
