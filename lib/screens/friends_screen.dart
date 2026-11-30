@@ -120,16 +120,19 @@ class _FriendsScreenState extends State<FriendsScreen> {
     );
     if (mode == null || !mounted) return;
     final id = player['id'].toString();
+    final sentMessage = x12oText(context, 'CHALLENGE SENT');
+    final failedMessage = x12oText(context, 'COULD NOT SEND CHALLENGE');
+    final duplicateMessage = x12oText(context, 'CHALLENGE ALREADY PENDING');
     setState(() => _busyId = id);
     final result = await X12OProfileStore.sendChallenge(id, mode: mode);
     if (!mounted) return;
     setState(() => _busyId = null);
     if (result?['statusCode'] == 201) {
       await _refresh();
-      _message(x12oText(context, 'CHALLENGE SENT'));
+      _message(sentMessage);
     } else {
       final error = result?['error']?.toString();
-      _message(x12oText(context, error == 'CHALLENGE_ALREADY_PENDING' ? 'CHALLENGE ALREADY PENDING' : 'COULD NOT SEND CHALLENGE'));
+      _message(error == 'CHALLENGE_ALREADY_PENDING' ? duplicateMessage : failedMessage);
     }
   }
 
@@ -167,13 +170,15 @@ class _FriendsScreenState extends State<FriendsScreen> {
 
   Future<void> _declineChallenge(Map<String, dynamic> challenge) async {
     final id = challenge['id'].toString();
+    final declinedMessage = x12oText(context, 'CHALLENGE DECLINED');
+    final failedMessage = x12oText(context, 'ACTION FAILED. TRY AGAIN.');
     setState(() => _busyId = id);
     final result = await X12OProfileStore.respondChallenge(id, action: 'decline');
     if (!mounted) return;
     setState(() => _busyId = null);
     if (result?['statusCode'] == 200) {
       await _refresh();
-      _message(x12oText(context, 'CHALLENGE DECLINED'));
+      _message(declinedMessage);
     } else {
       _message(x12oText(context, 'ACTION FAILED. TRY AGAIN.'));
     }
