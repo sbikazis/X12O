@@ -43,6 +43,7 @@ function publicState(state) {
     roomCode: state.code,
     status: state.status,
     mode: state.mode ?? "classic",
+    ranked: state.ranked === true,
     players: { x: state.players.x?.name ?? null, o: state.players.o?.name ?? null },
     board: state.board,
     turn: state.turn,
