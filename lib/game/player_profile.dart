@@ -107,6 +107,48 @@ abstract final class X12OProfileStore {
     }
   }
 
+  static Future<Map<String, dynamic>?> _friendApi(String path, {String method = 'GET', Map<String, dynamic>? body}) async {
+    final token = await ensureCloudToken();
+    if (token == null) return null;
+    try {
+      final uri = Uri.parse('$_apiBase$path');
+      final headers = {'Authorization': 'Bearer $token', 'Content-Type': 'application/json'};
+      final response = switch (method) {
+        'POST' => await http.post(uri, headers: headers, body: jsonEncode(body ?? {})).timeout(const Duration(seconds: 10)),
+        'PATCH' => await http.patch(uri, headers: headers, body: jsonEncode(body ?? {})).timeout(const Duration(seconds: 10)),
+        'DELETE' => await http.delete(uri, headers: headers).timeout(const Duration(seconds: 10)),
+        _ => await http.get(uri, headers: headers).timeout(const Duration(seconds: 10)),
+      };
+      final data = response.body.isEmpty ? <String, dynamic>{} : jsonDecode(response.body) as Map<String, dynamic>;
+      return {'statusCode': response.statusCode, ...data};
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> searchPlayers(String query) async {
+    final q = query.trim();
+    if (q.length < 2) return [];
+    final result = await _friendApi('/v1/players/search?q=${Uri.encodeQueryComponent(q)}');
+    return (result?['players'] as List<dynamic>? ?? const [])
+        .map((entry) => Map<String, dynamic>.from(entry as Map)).toList();
+  }
+
+  static Future<List<Map<String, dynamic>>> friends() async {
+    final result = await _friendApi('/v1/friends');
+    return (result?['friends'] as List<dynamic>? ?? const [])
+        .map((entry) => Map<String, dynamic>.from(entry as Map)).toList();
+  }
+
+  static Future<Map<String, dynamic>?> sendFriendRequest(String playerId) =>
+      _friendApi('/v1/friends/requests', method: 'POST', body: {'playerId': playerId});
+
+  static Future<Map<String, dynamic>?> respondFriendRequest(String playerId, {required bool accept}) =>
+      _friendApi('/v1/friends/requests/$playerId', method: 'PATCH', body: {'action': accept ? 'accept' : 'decline'});
+
+  static Future<Map<String, dynamic>?> removeFriend(String playerId) =>
+      _friendApi('/v1/friends/$playerId', method: 'DELETE');
+
   static Future<void> _syncCloudProfile(SharedPreferences prefs, X12OPlayerProfile profile) async {
     final uri = Uri.parse('$_apiBase/v1/players');
     final existingToken = prefs.getString(_cloudTokenKey);
