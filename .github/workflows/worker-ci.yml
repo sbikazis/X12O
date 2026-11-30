@@ -63,6 +63,17 @@ jobs:
           });
           assert.equal(profileResponse.status, 200);
           assert.equal((await profileResponse.json()).player.name, 'Profile Smoke');
+          const leaderboardResponse = await fetch(base + '/v1/leaderboard?limit=5');
+          assert.equal(leaderboardResponse.status, 200);
+          const leaderboard = await leaderboardResponse.json();
+          assert.ok(leaderboard.players.some((player) => player.id === playerCreated.player.id));
+          const privateHistoryDenied = await fetch(base + '/v1/players/me/matches');
+          assert.equal(privateHistoryDenied.status, 401);
+          const privateHistory = await fetch(base + '/v1/players/me/matches', {
+            headers: {Authorization: 'Bearer ' + playerCreated.token},
+          });
+          assert.equal(privateHistory.status, 200);
+          assert.deepEqual((await privateHistory.json()).matches, []);
           const profilePatch = await fetch(base + '/v1/players/me', {
             method: 'PATCH',
             headers: {Authorization: 'Bearer ' + playerCreated.token, 'content-type': 'application/json'},
