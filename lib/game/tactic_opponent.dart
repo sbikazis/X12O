@@ -209,7 +209,9 @@ abstract final class TacticOpponent {
         for (final (dr, dc) in directions) {
           final endRow = row + dr * 2, endCol = col + dc * 2;
           if (endRow < 0 || endRow >= GameEngine.size ||
-              endCol < 0 || endCol >= GameEngine.size) continue;
+              endCol < 0 || endCol >= GameEngine.size) {
+            continue;
+          }
           var mine = 0, empty = 0, blocked = false;
           for (var step = 0; step < 3; step++) {
             final r = row + dr * step;
