@@ -248,8 +248,8 @@ export class MatchmakingQueue extends DurableObject {
     });
   }
 
-  _ticket() {
-    const rows = this.ctx.storage.sql.exec("SELECT ticket, name, mode, status, payload, created_at FROM queue_tickets WHERE ticket = ? LIMIT 1", arguments[0]).toArray();
+  _ticket(ticket) {
+    const rows = this.ctx.storage.sql.exec("SELECT ticket, name, mode, status, payload, created_at FROM queue_tickets WHERE ticket = ? LIMIT 1", ticket).toArray();
     return rows[0] ?? null;
   }
 
@@ -277,7 +277,7 @@ export class MatchmakingQueue extends DurableObject {
     const initial = await room.createRoom({ code: roomCode, hostToken: tokenX, hostName: waiting.name, mode: normalizedMode, now: Date.now() });
     const state = await room.joinRoom({ guestToken: tokenO, guestName: safeName });
     const inviteUrl = "https://x12o-match.pubget.workers.dev/invite/" + roomCode;
-    const xPayload = JSON.stringify({ roomCode, seat: "x", token: tokenX, inviteUrl, state: initial });
+    const xPayload = JSON.stringify({ roomCode, seat: "x", token: tokenX, inviteUrl, state });
     const oPayload = JSON.stringify({ roomCode, seat: "o", token: tokenO, inviteUrl, state });
     this.ctx.storage.sql.exec("UPDATE queue_tickets SET status = 'matched', payload = ? WHERE ticket = ?", xPayload, waiting.ticket);
     this.ctx.storage.sql.exec(
