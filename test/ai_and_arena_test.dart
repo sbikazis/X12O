@@ -31,6 +31,17 @@ void main() {
       final move = AiOpponent.chooseMove(state);
       expect(state.board[move], isNull);
     });
+    test('difficulty profiles expose distinct strategic identities', () {
+      expect(AiDifficulty.easy.styleName, 'THE EXPLORER');
+      expect(AiDifficulty.medium.styleName, 'THE TACTICIAN');
+      expect(AiDifficulty.hard.styleName, 'THE GRANDMASTER');
+      expect(AiDifficulty.easy.styleDescription, isNot(AiDifficulty.hard.styleDescription));
+    });
+    test('easy AI still takes an immediate scoring move', () {
+      final board = List<Mark?>.filled(144, null)..[60] = Mark.o..[61] = Mark.o;
+      final state = GameState(board: board, turn: Mark.o, moves: 2);
+      expect(AiOpponent.chooseMove(state, difficulty: AiDifficulty.easy), 62);
+    });
   });
   group('Arena resource rules', () {
     test('enforces ability costs and caps energy', () {

@@ -196,7 +196,7 @@ class _GameScreenState extends State<GameScreen> {
                     tooltip: x12oText(context, 'AI difficulty'),
                     icon: const Icon(Icons.tune_rounded, color: Palette.cyan),
                     onSelected: (value) { setState(() => difficulty = value); _resetMatch(); },
-                    itemBuilder: (_) => AiDifficulty.values.map((d) => PopupMenuItem(value: d, child: Text(x12oText(context, d.name.toUpperCase()) + (d == difficulty ? '  ✓' : '')))).toList(),
+                    itemBuilder: (_) => AiDifficulty.values.map((d) => PopupMenuItem(value: d, child: SizedBox(width: 230, child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [Text(x12oText(context, d.name.toUpperCase()) + (d == difficulty ? '  ✓' : ''), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 11)), const SizedBox(height: 3), Text(x12oText(context, d.styleName), style: const TextStyle(color: Palette.cyan, fontSize: 9, fontWeight: FontWeight.w800)), Text(x12oText(context, d.styleDescription), style: const TextStyle(color: Palette.muted, fontSize: 9))])))).toList(),
                   ),
                 IconButton(tooltip: x12oText(context, 'FIELD GUIDE'), onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const RulesScreen())), icon: const Icon(Icons.menu_book_rounded, color: Palette.gold)),
                 _TopIcon(icon: Icons.refresh_rounded, onTap: _resetMatch),
