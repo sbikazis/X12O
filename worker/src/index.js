@@ -299,11 +299,82 @@ export class MatchmakingQueue extends DurableObject {
   }
 }
 
+
+async function hashToken(token) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function authenticatedPlayer(request, env) {
+  const token = request.headers.get("Authorization")?.replace(/^Bearer\\s+/i, "");
+  if (!token || !env.X12O_DB) return null;
+  const tokenHash = await hashToken(token);
+  return env.X12O_DB.prepare(
+    "SELECT p.id, p.display_name, p.title, p.bio, p.country, p.region, p.avatar_key, p.rating, p.xp, p.level, p.wins, p.losses, p.draws, p.matches_played FROM players p JOIN player_credentials c ON c.player_id = p.id WHERE c.token_hash = ? LIMIT 1"
+  ).bind(tokenHash).first();
+}
+
+function profileJson(player) {
+  return {
+    id: player.id, name: player.display_name, title: player.title, bio: player.bio,
+    country: player.country, region: player.region, avatarKey: player.avatar_key,
+    rating: player.rating, xp: player.xp, level: player.level,
+    wins: player.wins, losses: player.losses, draws: player.draws,
+    matchesPlayed: player.matches_played,
+  };
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/$/, "") || "/";
+
+
+    if (path === "/v1/players" && request.method === "POST") {
+      if (!env.X12O_DB) return json({ error: "DATABASE_UNAVAILABLE" }, 503);
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
+      const name = cleanName(body?.name);
+      const playerId = crypto.randomUUID();
+      const token = randomToken();
+      const now = Date.now();
+      try {
+        await env.X12O_DB.batch([
+          env.X12O_DB.prepare("INSERT INTO players (id, display_name, title, bio, country, region, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(
+            playerId, name, String(body?.title ?? "Rising Rival").slice(0, 22),
+            String(body?.bio ?? "").slice(0, 90), String(body?.country ?? "").slice(0, 40),
+            String(body?.region ?? "").slice(0, 50), now, now
+          ),
+          env.X12O_DB.prepare("INSERT INTO player_credentials (player_id, token_hash, created_at) VALUES (?, ?, ?)").bind(playerId, await hashToken(token), now),
+        ]);
+        const player = await env.X12O_DB.prepare("SELECT * FROM players WHERE id = ?").bind(playerId).first();
+        return json({ player: profileJson(player), token }, 201);
+      } catch {
+        return json({ error: "PLAYER_CREATION_FAILED" }, 500);
+      }
+    }
+
+    if (path === "/v1/players/me" && request.method === "GET") {
+      const player = await authenticatedPlayer(request, env);
+      return player ? json({ player: profileJson(player) }) : json({ error: "UNAUTHORIZED" }, 401);
+    }
+
+    if (path === "/v1/players/me" && request.method === "PATCH") {
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
+      const player = await authenticatedPlayer(request, env);
+      if (!player) return json({ error: "UNAUTHORIZED" }, 401);
+      const name = cleanName(body?.name ?? player.display_name);
+      const title = String(body?.title ?? player.title).slice(0, 22);
+      const bio = String(body?.bio ?? player.bio).slice(0, 90);
+      const country = String(body?.country ?? player.country).slice(0, 40);
+      const region = String(body?.region ?? player.region).slice(0, 50);
+      await env.X12O_DB.prepare("UPDATE players SET display_name = ?, title = ?, bio = ?, country = ?, region = ?, updated_at = ? WHERE id = ?")
+        .bind(name, title, bio, country, region, Date.now(), player.id).run();
+      const updated = await env.X12O_DB.prepare("SELECT * FROM players WHERE id = ?").bind(player.id).first();
+      return json({ player: profileJson(updated) });
+    }
 
     if (path === "/v1/health" && request.method === "GET") {
       return json({ service: "X12O Match", status: "ok", protocol: 1 });
