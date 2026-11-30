@@ -192,6 +192,8 @@ abstract final class OnlineMatchClient {
     }
   }
 
+  static OnlineRoomSession sessionFromJson(Map<String, dynamic> decoded) => _sessionFromJson(decoded);
+
   static OnlineRoomSession _sessionFromJson(Map<String, dynamic> decoded) => OnlineRoomSession(
     roomCode: decoded['roomCode'] as String,
     seat: decoded['seat'] as String,
