@@ -159,7 +159,7 @@ class _TacticalAcademyScreenState extends State<TacticalAcademyScreen> {
               ),
             ),
           ),
-        if (done) Padding(padding: const EdgeInsets.only(top: 7), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(wasCorrect ? 'GOOD READ' : 'TACTICAL REVIEW', style: TextStyle(color: wasCorrect ? Palette.lime : Palette.gold, fontSize: 9, fontWeight: FontWeight.w900)), const SizedBox(height: 5), if (!wasCorrect) Text('BEST RESPONSE: ' + lesson.answers[lesson.correct], style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)), const SizedBox(height: 4), Text(lesson.explanation, style: const TextStyle(color: Palette.muted, fontSize: 11, height: 1.5))]));
+        if (done) Padding(padding: const EdgeInsets.only(top: 7), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(wasCorrect ? 'GOOD READ' : 'TACTICAL REVIEW', style: TextStyle(color: wasCorrect ? Palette.lime : Palette.gold, fontSize: 9, fontWeight: FontWeight.w900)), const SizedBox(height: 5), if (!wasCorrect) Text('BEST RESPONSE: ' + lesson.answers[lesson.correct], style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800)), const SizedBox(height: 4), Text(lesson.explanation, style: const TextStyle(color: Palette.muted, fontSize: 11, height: 1.5))])),
       ]),
     );
   }
