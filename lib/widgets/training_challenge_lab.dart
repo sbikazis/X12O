@@ -73,7 +73,7 @@ class _TrainingChallengeLabState extends State<TrainingChallengeLab> {
           const Icon(Icons.grid_on_rounded, color: Palette.cyan, size: 18),
           const SizedBox(width: 8),
           const Expanded(child: Text('LIVE BOARD CHALLENGES', style: TextStyle(color: Palette.cyan, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.1))),
-          Text('${completedCount}/${TrainingPuzzles.all.length}', style: const TextStyle(color: Palette.lime, fontSize: 10, fontWeight: FontWeight.w900)),
+          Text('$completedCount/${TrainingPuzzles.all.length}', style: const TextStyle(color: Palette.lime, fontSize: 10, fontWeight: FontWeight.w900)),
         ]),
         const SizedBox(height: 10),
         Row(children: [
