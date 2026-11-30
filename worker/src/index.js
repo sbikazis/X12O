@@ -255,7 +255,7 @@ export class MatchmakingQueue extends DurableObject {
   }
 
   _ticket(ticket) {
-    const rows = this.ctx.storage.sql.exec("SELECT ticket, name, mode, status, payload, created_at FROM queue_tickets WHERE ticket = ? LIMIT 1", ticket).toArray();
+    const rows = this.ctx.storage.sql.exec("SELECT ticket, name, mode, status, payload, created_at, player_id FROM queue_tickets WHERE ticket = ? LIMIT 1", ticket).toArray();
     return rows[0] ?? null;
   }
 
