@@ -156,6 +156,42 @@ abstract final class OnlineMatchClient {
   static Future<OnlineRoomSession> joinRoom(String code, String name) =>
       _requestRoom('/v1/rooms/${code.trim().toUpperCase()}/join', name, method: 'POST');
 
+
+  static Future<OnlineRoomSession> findRandomMatch(String name, {String mode = 'classic', Duration timeout = const Duration(seconds: 120)}) async {
+    final start = DateTime.now();
+    final joined = await http.post(Uri.parse('$apiBase/v1/matchmaking/join'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'name': name.trim(), 'mode': mode}),
+    ).timeout(const Duration(seconds: 15));
+    final first = jsonDecode(joined.body) as Map<String, dynamic>;
+    if (joined.statusCode < 200 || joined.statusCode >= 300) {
+      throw StateError(_friendlyError(first['error'] as String?));
+    }
+    if (first['status'] == 'matched') return _sessionFromJson(Map<String, dynamic>.from(first['session'] as Map));
+    final ticket = first['ticket'] as String;
+    try {
+      while (DateTime.now().difference(start) < timeout) {
+        await Future<void>.delayed(const Duration(seconds: 2));
+        final response = await http.get(Uri.parse('$apiBase/v1/matchmaking/$ticket')).timeout(const Duration(seconds: 10));
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        if (response.statusCode == 404) throw StateError('Matchmaking ticket expired. Please try again.');
+        if (data['status'] == 'matched') return _sessionFromJson(Map<String, dynamic>.from(data['session'] as Map));
+      }
+      throw StateError('No rival found yet. Try again in a moment.');
+    } finally {
+      try { await http.delete(Uri.parse('$apiBase/v1/matchmaking/$ticket')).timeout(const Duration(seconds: 5)); } catch (_) {}
+    }
+  }
+
+  static OnlineRoomSession _sessionFromJson(Map<String, dynamic> decoded) => OnlineRoomSession(
+    roomCode: decoded['roomCode'] as String,
+    seat: decoded['seat'] as String,
+    token: decoded['token'] as String,
+    inviteUrl: decoded['inviteUrl'] as String? ?? '$apiBase/invite/' + (decoded['roomCode'] as String),
+    apiBase: apiBase,
+    initialState: OnlineRoomState.fromJson(Map<String, dynamic>.from(decoded['state'] as Map)),
+  );
+
   static Future<OnlineRoomSession> _requestRoom(
     String path,
     String name, {
@@ -177,17 +213,7 @@ abstract final class OnlineMatchClient {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw StateError(_friendlyError(decoded['error'] as String?));
     }
-    return OnlineRoomSession(
-      roomCode: decoded['roomCode'] as String,
-      seat: decoded['seat'] as String,
-      token: decoded['token'] as String,
-      inviteUrl: decoded['inviteUrl'] as String? ??
-          '$apiBase/invite/${decoded['roomCode']}',
-      apiBase: apiBase,
-      initialState: OnlineRoomState.fromJson(
-        Map<String, dynamic>.from(decoded['state'] as Map),
-      ),
-    );
+    return _sessionFromJson(decoded);
   }
 
   static String _friendlyError(String? code) => switch (code) {
