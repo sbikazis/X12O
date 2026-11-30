@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app.dart';
 import '../game/game_engine.dart';
@@ -16,13 +17,46 @@ class _TrainingChallengeLabState extends State<TrainingChallengeLab> {
   int active = 0;
   int? selectedCell;
   bool showHint = false;
-  final Set<String> solved = {};
+  final Map<String, int> starsByPuzzle = {};
+  int trainingXp = 0;
+  int attempts = 0;
+  bool usedHint = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProgress();
+  }
+
+  Future<void> _loadProgress() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      trainingXp = prefs.getInt('x12o_training_xp') ?? 0;
+      for (final puzzle in TrainingPuzzles.all) {
+        final stars = prefs.getInt('x12o_training_stars_${puzzle.id}');
+        if (stars != null && stars > 0) starsByPuzzle[puzzle.id] = stars;
+      }
+    });
+  }
+
+  Future<void> _saveProgress() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('x12o_training_xp', trainingXp);
+    for (final entry in starsByPuzzle.entries) {
+      await prefs.setInt('x12o_training_stars_${entry.key}', entry.value);
+    }
+  }
+
+  int get completedCount => starsByPuzzle.length;
+  bool _isUnlocked(int index) => index == 0 || index <= completedCount;
 
   @override
   Widget build(BuildContext context) {
     final puzzle = TrainingPuzzles.all[active];
     final state = puzzle.initialState;
-    final cleared = solved.contains(puzzle.id);
+    final cleared = starsByPuzzle.containsKey(puzzle.id);
+    final stars = starsByPuzzle[puzzle.id] ?? 0;
     final correctSelected = selectedCell == puzzle.bestMove;
     final boardWidth = MediaQuery.sizeOf(context).width - 66;
 
@@ -39,9 +73,17 @@ class _TrainingChallengeLabState extends State<TrainingChallengeLab> {
           const Icon(Icons.grid_on_rounded, color: Palette.cyan, size: 18),
           const SizedBox(width: 8),
           const Expanded(child: Text('LIVE BOARD CHALLENGES', style: TextStyle(color: Palette.cyan, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.1))),
-          Text('${solved.length}/${TrainingPuzzles.all.length}', style: const TextStyle(color: Palette.lime, fontSize: 10, fontWeight: FontWeight.w900)),
+          Text('${completedCount}/${TrainingPuzzles.all.length}', style: const TextStyle(color: Palette.lime, fontSize: 10, fontWeight: FontWeight.w900)),
         ]),
-        const SizedBox(height: 7),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: _progressMetric(Icons.bolt_rounded, '$trainingXp XP', 'TRAINING XP', Palette.gold)),
+          const SizedBox(width: 8),
+          Expanded(child: _progressMetric(Icons.workspace_premium_rounded, '${starsByPuzzle.values.fold<int>(0, (sum, value) => sum + value)} / ${TrainingPuzzles.all.length * 3}', 'STARS EARNED', Palette.violet)),
+        ]),
+        const SizedBox(height: 10),
+        ClipRRect(borderRadius: BorderRadius.circular(6), child: LinearProgressIndicator(value: completedCount / TrainingPuzzles.all.length, minHeight: 5, backgroundColor: Palette.line, color: Palette.lime)),
+        const SizedBox(height: 8),
         const Text('No multiple choice. Read the position, choose a cell, and prove your tactical instinct.', style: TextStyle(color: Palette.muted, fontSize: 11, height: 1.45)),
         const SizedBox(height: 13),
         Wrap(spacing: 6, runSpacing: 6, children: [
@@ -49,16 +91,20 @@ class _TrainingChallengeLabState extends State<TrainingChallengeLab> {
             ChoiceChip(
               label: Text('${i + 1}. ${TrainingPuzzles.all[i].title}', style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w800)),
               selected: active == i,
-              onSelected: (_) => setState(() { active = i; selectedCell = null; showHint = false; }),
+              onSelected: _isUnlocked(i) ? (_) => setState(() { active = i; selectedCell = null; showHint = false; attempts = 0; usedHint = false; }) : null,
               selectedColor: Palette.cyan.withValues(alpha: .16),
               backgroundColor: Palette.panel2,
               side: BorderSide(color: active == i ? Palette.cyan : Palette.line),
-              labelStyle: TextStyle(color: active == i ? Palette.cyan : Palette.muted),
+              labelStyle: TextStyle(color: !_isUnlocked(i) ? Palette.muted.withValues(alpha: .4) : active == i ? Palette.cyan : Palette.muted),
+              avatar: _isUnlocked(i) ? (starsByPuzzle.containsKey(TrainingPuzzles.all[i].id) ? const Icon(Icons.check_circle_rounded, size: 13, color: Palette.lime) : null) : const Icon(Icons.lock_rounded, size: 12),
               visualDensity: VisualDensity.compact,
             ),
         ]),
         const SizedBox(height: 14),
-        Text(puzzle.title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
+        Row(children: [
+          Expanded(child: Text(puzzle.title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900))),
+          if (cleared) Text('★' * stars, style: const TextStyle(color: Palette.gold, fontSize: 15, letterSpacing: 1)),
+        ]),
         const SizedBox(height: 4),
         Text(puzzle.goal, style: const TextStyle(color: Palette.muted, fontSize: 11, height: 1.45)),
         const SizedBox(height: 11),
@@ -142,6 +188,9 @@ class _TrainingChallengeLabState extends State<TrainingChallengeLab> {
             ]),
             const SizedBox(height: 6),
             Text(puzzle.explanation, style: const TextStyle(fontSize: 11, height: 1.5)),
+            const SizedBox(height: 8),
+            Text('${stars == 3 ? 'PERFECT SOLVE' : stars == 2 ? 'SOLVED WITH HINT' : 'PERSISTENCE REWARDED'}  ·  +${stars == 3 ? 50 : stars == 2 ? 35 : 25} XP',
+                style: const TextStyle(color: Palette.gold, fontSize: 9, fontWeight: FontWeight.w900)),
             if (puzzle.id != 'defence') Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text('ENGINE VERIFIED  ·  +${puzzle.totalPoints} POINTS', style: const TextStyle(color: Palette.lime, fontSize: 9, fontWeight: FontWeight.w900)),
@@ -154,7 +203,7 @@ class _TrainingChallengeLabState extends State<TrainingChallengeLab> {
         const SizedBox(height: 11),
         Row(children: [
           Expanded(child: OutlinedButton.icon(
-            onPressed: cleared ? null : () => setState(() => showHint = !showHint),
+            onPressed: cleared ? null : () => setState(() { showHint = !showHint; if (showHint) usedHint = true; }),
             icon: const Icon(Icons.lightbulb_outline_rounded, size: 15),
             label: Text(showHint ? 'HIDE HINT' : 'HINT', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
           )),
@@ -162,8 +211,16 @@ class _TrainingChallengeLabState extends State<TrainingChallengeLab> {
           Expanded(flex: 2, child: FilledButton.icon(
             onPressed: cleared || selectedCell == null ? null : () {
               if (correctSelected) {
-                setState(() => solved.add(puzzle.id));
+                final earnedStars = attempts == 0 && !usedHint ? 3 : usedHint ? 2 : 1;
+                setState(() {
+                  if (!starsByPuzzle.containsKey(puzzle.id)) {
+                    starsByPuzzle[puzzle.id] = earnedStars;
+                    trainingXp += earnedStars == 3 ? 50 : earnedStars == 2 ? 35 : 25;
+                  }
+                });
+                _saveProgress();
               } else {
+                setState(() => attempts++);
                 ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
                   content: Text('Not the strongest move. Re-read the position and try again.'),
                   duration: Duration(milliseconds: 1400),
@@ -178,7 +235,7 @@ class _TrainingChallengeLabState extends State<TrainingChallengeLab> {
           Align(
             alignment: Alignment.centerRight,
             child: TextButton.icon(
-              onPressed: () => setState(() { active++; selectedCell = null; showHint = false; }),
+              onPressed: () => setState(() { active++; selectedCell = null; showHint = false; attempts = 0; usedHint = false; }),
               icon: const Icon(Icons.arrow_forward_rounded, size: 15),
               label: const Text('NEXT CHALLENGE', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
             ),
@@ -186,6 +243,19 @@ class _TrainingChallengeLabState extends State<TrainingChallengeLab> {
       ]),
     );
   }
+
+  Widget _progressMetric(IconData icon, String value, String label, Color color) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+    decoration: BoxDecoration(color: color.withValues(alpha: .08), borderRadius: BorderRadius.circular(11), border: Border.all(color: color.withValues(alpha: .22))),
+    child: Row(children: [
+      Icon(icon, color: color, size: 16),
+      const SizedBox(width: 7),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(value, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w900)),
+        Text(label, style: const TextStyle(color: Palette.muted, fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: .6)),
+      ])),
+    ]),
+  );
 
   Widget _turnBadge(String mark, bool active, Color color) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
