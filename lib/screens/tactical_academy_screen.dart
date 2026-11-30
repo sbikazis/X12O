@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../l10n/translations.dart';
+import '../widgets/training_challenge_lab.dart';
 
 class TacticalAcademyScreen extends StatefulWidget {
   const TacticalAcademyScreen({super.key});
@@ -103,6 +104,8 @@ class _TacticalAcademyScreenState extends State<TacticalAcademyScreen> {
               Text('$correct correct · ${lessons.length - answered.length} lessons remaining', style: const TextStyle(color: Palette.muted, fontSize: 10)),
             ]),
           ),
+          const SizedBox(height: 22),
+          const TrainingChallengeLab(),
           const SizedBox(height: 22),
           Text(x12oText(context, 'FIELD MANUAL'), style: TextStyle(color: Palette.cyan, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 2)),
           const SizedBox(height: 10),

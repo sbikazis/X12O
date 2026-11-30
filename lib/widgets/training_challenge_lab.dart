@@ -1,0 +1,201 @@
+import 'package:flutter/material.dart';
+
+import '../app.dart';
+import '../game/game_engine.dart';
+import '../game/game_state.dart';
+import '../game/training_puzzles.dart';
+
+class TrainingChallengeLab extends StatefulWidget {
+  const TrainingChallengeLab({super.key});
+
+  @override
+  State<TrainingChallengeLab> createState() => _TrainingChallengeLabState();
+}
+
+class _TrainingChallengeLabState extends State<TrainingChallengeLab> {
+  int active = 0;
+  int? selectedCell;
+  bool showHint = false;
+  final Set<String> solved = {};
+
+  @override
+  Widget build(BuildContext context) {
+    final puzzle = TrainingPuzzles.all[active];
+    final state = puzzle.initialState;
+    final cleared = solved.contains(puzzle.id);
+    final correctSelected = selectedCell == puzzle.bestMove;
+    final boardWidth = MediaQuery.sizeOf(context).width - 66;
+
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Palette.panel,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Palette.cyan.withValues(alpha: .38)),
+        boxShadow: [BoxShadow(color: Palette.cyan.withValues(alpha: .07), blurRadius: 24)],
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          const Icon(Icons.grid_on_rounded, color: Palette.cyan, size: 18),
+          const SizedBox(width: 8),
+          const Expanded(child: Text('LIVE BOARD CHALLENGES', style: TextStyle(color: Palette.cyan, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.1))),
+          Text('${solved.length}/${TrainingPuzzles.all.length}', style: const TextStyle(color: Palette.lime, fontSize: 10, fontWeight: FontWeight.w900)),
+        ]),
+        const SizedBox(height: 7),
+        const Text('No multiple choice. Read the position, choose a cell, and prove your tactical instinct.', style: TextStyle(color: Palette.muted, fontSize: 11, height: 1.45)),
+        const SizedBox(height: 13),
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (var i = 0; i < TrainingPuzzles.all.length; i++)
+            ChoiceChip(
+              label: Text('${i + 1}. ${TrainingPuzzles.all[i].title}', style: const TextStyle(fontSize: 8, fontWeight: FontWeight.w800)),
+              selected: active == i,
+              onSelected: (_) => setState(() { active = i; selectedCell = null; showHint = false; }),
+              selectedColor: Palette.cyan.withValues(alpha: .16),
+              backgroundColor: Palette.panel2,
+              side: BorderSide(color: active == i ? Palette.cyan : Palette.line),
+              labelStyle: TextStyle(color: active == i ? Palette.cyan : Palette.muted),
+              visualDensity: VisualDensity.compact,
+            ),
+        ]),
+        const SizedBox(height: 14),
+        Text(puzzle.title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 4),
+        Text(puzzle.goal, style: const TextStyle(color: Palette.muted, fontSize: 11, height: 1.45)),
+        const SizedBox(height: 11),
+        Row(children: [
+          _turnBadge('X', state.turn == Mark.x, Palette.cyan),
+          const SizedBox(width: 6),
+          _turnBadge('O', state.turn == Mark.o, Palette.coral),
+          const Spacer(),
+          const Text('12 × 12 BOARD', style: TextStyle(color: Palette.muted, fontSize: 8, fontWeight: FontWeight.w900)),
+        ]),
+        const SizedBox(height: 9),
+        Center(
+          child: SizedBox(
+            width: boardWidth,
+            child: AspectRatio(
+              aspectRatio: 1,
+              child: GridView.builder(
+                physics: const NeverScrollableScrollPhysics(),
+                padding: EdgeInsets.zero,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 12, crossAxisSpacing: 2, mainAxisSpacing: 2),
+                itemCount: GameEngine.cells,
+                itemBuilder: (context, index) {
+                  final mark = state.board[index];
+                  final chosen = selectedCell == index;
+                  final best = cleared && puzzle.bestMove == index;
+                  final inHotZone = state.hotZoneIndex == 0 && index ~/ 12 < 3 && index % 12 < 3;
+                  return InkWell(
+                    onTap: mark == null && !cleared ? () => setState(() => selectedCell = index) : null,
+                    borderRadius: BorderRadius.circular(3),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 140),
+                      decoration: BoxDecoration(
+                        color: best ? Palette.lime.withValues(alpha: .24)
+                            : chosen ? Palette.cyan.withValues(alpha: .25)
+                            : inHotZone ? Palette.gold.withValues(alpha: .10)
+                            : Palette.panel2,
+                        borderRadius: BorderRadius.circular(3),
+                        border: Border.all(
+                          color: best ? Palette.lime : chosen ? Palette.cyan : inHotZone ? Palette.gold.withValues(alpha: .48) : Palette.line.withValues(alpha: .5),
+                          width: best || chosen ? 1.4 : .5,
+                        ),
+                      ),
+                      child: Center(
+                        child: mark == Mark.x
+                            ? const Icon(Icons.close_rounded, color: Palette.cyan, size: 12)
+                            : mark == Mark.o
+                                ? const Icon(Icons.circle_outlined, color: Palette.coral, size: 9)
+                                : chosen
+                                    ? const Icon(Icons.add_rounded, color: Palette.cyan, size: 11)
+                                    : best
+                                        ? const Icon(Icons.check_rounded, color: Palette.lime, size: 11)
+                                        : null,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(spacing: 11, runSpacing: 5, children: [
+          _legend(Palette.cyan, 'X'),
+          _legend(Palette.coral, 'O'),
+          _legend(Palette.gold, 'HOT ZONE'),
+          _legend(Palette.lime, 'BEST MOVE'),
+        ]),
+        if (showHint && !cleared) Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Text(puzzle.hint, style: const TextStyle(color: Palette.gold, fontSize: 11, height: 1.5)),
+        ),
+        if (cleared) Container(
+          margin: const EdgeInsets.only(top: 12),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: Palette.lime.withValues(alpha: .08), borderRadius: BorderRadius.circular(12), border: Border.all(color: Palette.lime.withValues(alpha: .35))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Row(children: [
+              Icon(Icons.verified_rounded, color: Palette.lime, size: 16),
+              SizedBox(width: 7),
+              Text('TACTICAL SUCCESS', style: TextStyle(color: Palette.lime, fontWeight: FontWeight.w900, fontSize: 10)),
+            ]),
+            const SizedBox(height: 6),
+            Text(puzzle.explanation, style: const TextStyle(fontSize: 11, height: 1.5)),
+            if (puzzle.id != 'defence') Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text('ENGINE VERIFIED  ·  +${puzzle.totalPoints} POINTS', style: const TextStyle(color: Palette.lime, fontSize: 9, fontWeight: FontWeight.w900)),
+            ),
+          ]),
+        ) else if (selectedCell != null) Padding(
+          padding: const EdgeInsets.only(top: 9),
+          child: Text(correctSelected ? 'Strong candidate. Analyze it to reveal the engine result.' : 'Cell ${selectedCell! + 1} selected. Check whether it solves the tactical objective.', style: const TextStyle(color: Palette.muted, fontSize: 10, height: 1.4)),
+        ),
+        const SizedBox(height: 11),
+        Row(children: [
+          Expanded(child: OutlinedButton.icon(
+            onPressed: cleared ? null : () => setState(() => showHint = !showHint),
+            icon: const Icon(Icons.lightbulb_outline_rounded, size: 15),
+            label: Text(showHint ? 'HIDE HINT' : 'HINT', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
+          )),
+          const SizedBox(width: 8),
+          Expanded(flex: 2, child: FilledButton.icon(
+            onPressed: cleared || selectedCell == null ? null : () {
+              if (correctSelected) {
+                setState(() => solved.add(puzzle.id));
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+                  content: Text('Not the strongest move. Re-read the position and try again.'),
+                  duration: Duration(milliseconds: 1400),
+                ));
+              }
+            },
+            icon: const Icon(Icons.bolt_rounded, size: 15),
+            label: Text(cleared ? 'CHALLENGE CLEARED' : 'ANALYZE MOVE', style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
+          )),
+        ]),
+        if (cleared && active < TrainingPuzzles.all.length - 1)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () => setState(() { active++; selectedCell = null; showHint = false; }),
+              icon: const Icon(Icons.arrow_forward_rounded, size: 15),
+              label: const Text('NEXT CHALLENGE', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
+            ),
+          ),
+      ]),
+    );
+  }
+
+  Widget _turnBadge(String mark, bool active, Color color) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+    decoration: BoxDecoration(color: active ? color.withValues(alpha: .14) : Palette.panel2, borderRadius: BorderRadius.circular(8), border: Border.all(color: active ? color : Palette.line)),
+    child: Text('$mark TO MOVE', style: TextStyle(color: active ? color : Palette.muted, fontSize: 8, fontWeight: FontWeight.w900)),
+  );
+
+  Widget _legend(Color color, String label) => Row(mainAxisSize: MainAxisSize.min, children: [
+    Container(width: 6, height: 6, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+    const SizedBox(width: 4),
+    Text(label, style: const TextStyle(color: Palette.muted, fontSize: 7, fontWeight: FontWeight.w800)),
+  ]);
+}
