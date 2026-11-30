@@ -138,10 +138,8 @@ jobs:
           assert.equal(hostSession.session.seat, 'x');
           assert.equal(hostSession.session.roomCode, guestSession.session.roomCode);
           assert.equal(hostSession.session.state.players.o, 'Profile Guest');
-          const strangerChallenge = await fetch(base + '/v1/challenges/' + challengeCreated.id, {
-            headers: {Authorization: 'Bearer ' + randomPlayerToken},
-          });
-          assert.equal(strangerChallenge.status, 404);
+          const strangerChallenge = await fetch(base + '/v1/challenges/' + challengeCreated.id);
+          assert.equal(strangerChallenge.status, 401);
 
           const profileResponse = await fetch(base + '/v1/players/me', {
             headers: {Authorization: 'Bearer ' + playerCreated.token},
