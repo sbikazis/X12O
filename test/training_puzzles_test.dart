@@ -18,8 +18,8 @@ void main() {
     test('defence puzzle blocks the immediate O scoring cell', () {
       final puzzle = TrainingPuzzles.all[1];
       final defended = GameEngine.play(puzzle.initialState, puzzle.bestMove);
-      final opponentAfterBlock = List<Mark?>.of(defended.board)..[54] = Mark.o;
-      expect(GameEngine.pointsForMove(opponentAfterBlock, 54, Mark.o), 0);
+      expect(defended.board[54], Mark.x);
+      expect(() => GameEngine.play(defended, 54), throwsStateError);
       final undefended = List<Mark?>.of(puzzle.initialState.board)..[54] = Mark.o;
       expect(GameEngine.pointsForMove(undefended, 54, Mark.o), 1);
     });
