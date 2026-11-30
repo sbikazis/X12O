@@ -265,9 +265,15 @@ export class MatchmakingQueue extends DurableObject {
     const ticket = randomToken();
     const normalizedMode = mode === "dominion" ? "dominion" : "classic";
     const safeName = cleanName(name);
+    const cutoff = Date.now() - 120000;
+    const ownWaiting = this.ctx.storage.sql.exec(
+      "SELECT ticket FROM queue_tickets WHERE status = 'waiting' AND player_id = ? AND created_at > ? ORDER BY created_at DESC LIMIT 1",
+      playerId, cutoff
+    ).toArray()[0];
+    if (ownWaiting) return { status: "waiting", ticket: ownWaiting.ticket };
     const waiting = this.ctx.storage.sql.exec(
-      "SELECT ticket, name, player_id FROM queue_tickets WHERE status = 'waiting' AND mode = ? AND player_id IS NOT NULL AND created_at > ? ORDER BY created_at ASC LIMIT 1",
-      normalizedMode, Date.now() - 120000
+      "SELECT ticket, name, player_id FROM queue_tickets WHERE status = 'waiting' AND mode = ? AND player_id IS NOT NULL AND player_id <> ? AND created_at > ? ORDER BY created_at ASC LIMIT 1",
+      normalizedMode, playerId, cutoff
     ).toArray()[0];
 
     if (!waiting) {
