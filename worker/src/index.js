@@ -238,6 +238,67 @@ export class MatchRoom extends DurableObject {
   }
 }
 
+
+export class MatchmakingQueue extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.env = env;
+    ctx.blockConcurrencyWhile(async () => {
+      ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS queue_tickets (ticket TEXT PRIMARY KEY, name TEXT NOT NULL, mode TEXT NOT NULL, status TEXT NOT NULL, payload TEXT, created_at INTEGER NOT NULL)");
+    });
+  }
+
+  _ticket() {
+    const rows = this.ctx.storage.sql.exec("SELECT ticket, name, mode, status, payload, created_at FROM queue_tickets WHERE ticket = ? LIMIT 1", arguments[0]).toArray();
+    return rows[0] ?? null;
+  }
+
+  async enqueue({ name, mode }) {
+    const ticket = randomToken();
+    const normalizedMode = mode === "dominion" ? "dominion" : "classic";
+    const safeName = cleanName(name);
+    const waiting = this.ctx.storage.sql.exec(
+      "SELECT ticket, name FROM queue_tickets WHERE status = 'waiting' AND mode = ? AND created_at > ? ORDER BY created_at ASC LIMIT 1",
+      normalizedMode, Date.now() - 120000
+    ).toArray()[0];
+
+    if (!waiting) {
+      this.ctx.storage.sql.exec(
+        "INSERT INTO queue_tickets (ticket, name, mode, status, payload, created_at) VALUES (?, ?, ?, 'waiting', NULL, ?)",
+        ticket, safeName, normalizedMode, Date.now()
+      );
+      return { status: "waiting", ticket };
+    }
+
+    const roomCode = randomString(8, CODE_ALPHABET);
+    const tokenX = randomToken();
+    const tokenO = randomToken();
+    const room = this.env.MATCH_ROOMS.getByName(roomCode);
+    const initial = await room.createRoom({ code: roomCode, hostToken: tokenX, hostName: waiting.name, mode: normalizedMode, now: Date.now() });
+    const state = await room.joinRoom({ guestToken: tokenO, guestName: safeName });
+    const inviteUrl = "https://x12o-match.pubget.workers.dev/invite/" + roomCode;
+    const xPayload = JSON.stringify({ roomCode, seat: "x", token: tokenX, inviteUrl, state: initial });
+    const oPayload = JSON.stringify({ roomCode, seat: "o", token: tokenO, inviteUrl, state });
+    this.ctx.storage.sql.exec("UPDATE queue_tickets SET status = 'matched', payload = ? WHERE ticket = ?", xPayload, waiting.ticket);
+    this.ctx.storage.sql.exec(
+      "INSERT INTO queue_tickets (ticket, name, mode, status, payload, created_at) VALUES (?, ?, ?, 'matched', ?, ?)",
+      ticket, safeName, normalizedMode, oPayload, Date.now()
+    );
+    return { status: "matched", ticket, session: JSON.parse(oPayload) };
+  }
+
+  async poll(ticket) {
+    const row = this._ticket(ticket);
+    if (!row) return { status: "not_found" };
+    return { status: row.status, ticket, session: row.payload ? JSON.parse(row.payload) : null };
+  }
+
+  async cancel(ticket) {
+    this.ctx.storage.sql.exec("DELETE FROM queue_tickets WHERE ticket = ? AND status = 'waiting'", ticket);
+    return { cancelled: true };
+  }
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
@@ -246,6 +307,28 @@ export default {
 
     if (path === "/v1/health" && request.method === "GET") {
       return json({ service: "X12O Match", status: "ok", protocol: 1 });
+    }
+
+
+    if (path === "/v1/matchmaking/join" && request.method === "POST") {
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
+      try {
+        const result = await env.MATCHMAKING.getByName("global").enqueue({ name: cleanName(body?.name), mode: body?.mode });
+        return json(result, 200);
+      } catch {
+        return json({ error: "MATCHMAKING_UNAVAILABLE" }, 503);
+      }
+    }
+
+    const queueMatch = path.match(/^\/v1\/matchmaking\/([A-Za-z0-9_-]{30,64})$/);
+    if (queueMatch && request.method === "GET") {
+      const result = await env.MATCHMAKING.getByName("global").poll(queueMatch[1]);
+      return result.status === "not_found" ? json({ error: "QUEUE_TICKET_NOT_FOUND" }, 404) : json(result);
+    }
+    if (queueMatch && request.method === "DELETE") {
+      const result = await env.MATCHMAKING.getByName("global").cancel(queueMatch[1]);
+      return json(result);
     }
 
     if (path === "/v1/rooms" && request.method === "POST") {
