@@ -135,7 +135,8 @@ jobs:
           });
           const openSocketFor = (url, token) => new Promise((resolve, reject) => {
             const socket = new WebSocket(url, {headers: {Authorization: 'Bearer ' + token}});
-            socket.once('open', () => resolve(socket));
+            const initialState = nextMessage(socket);
+            socket.once('open', () => resolve({socket, initialState}));
             socket.once('error', reject);
           });
           const nextMessage = (socket) => new Promise((resolve, reject) => {
@@ -300,9 +301,11 @@ jobs:
           const finishRoom = queueOneResult.session;
           const finishGuest = queueTwo.session;
           const finishSocketUrl = base.replace('http:', 'ws:') + '/v1/rooms/' + finishRoom.roomCode + '/connect';
-          const finishHostSocket = await openSocketFor(finishSocketUrl, finishRoom.token);
-          const finishGuestSocket = await openSocketFor(finishSocketUrl, finishGuest.token);
-          await Promise.all([nextMessage(finishHostSocket), nextMessage(finishGuestSocket)]);
+          const finishHostConnection = await openSocketFor(finishSocketUrl, finishRoom.token);
+          const finishGuestConnection = await openSocketFor(finishSocketUrl, finishGuest.token);
+          const finishHostSocket = finishHostConnection.socket;
+          const finishGuestSocket = finishGuestConnection.socket;
+          await Promise.all([finishHostConnection.initialState, finishGuestConnection.initialState]);
           for (let move = 0; move < 144; move++) {
             const hostNext = nextMessage(finishHostSocket);
             const guestNext = nextMessage(finishGuestSocket);
