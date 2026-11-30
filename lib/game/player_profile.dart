@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class X12OPlayerProfile {
@@ -18,6 +20,8 @@ abstract final class X12OProfileStore {
   static const _countryKey = 'x12o_profile_country';
   static const _regionKey = 'x12o_profile_region';
   static const _onboardingKey = 'x12o_onboarding_v1';
+  static const _cloudTokenKey = 'x12o_cloud_player_token';
+  static const _apiBase = 'https://x12o-match.pubget.workers.dev';
   static Future<X12OPlayerProfile> load() async {
     final prefs = await SharedPreferences.getInstance();
     return X12OPlayerProfile(name: prefs.getString(_nameKey) ?? X12OPlayerProfile.defaults.name, bio: prefs.getString(_bioKey) ?? X12OPlayerProfile.defaults.bio, title: prefs.getString(_titleKey) ?? X12OPlayerProfile.defaults.title, avatarPath: prefs.getString(_avatarKey), country: prefs.getString(_countryKey) ?? '', region: prefs.getString(_regionKey) ?? '');
@@ -30,6 +34,36 @@ abstract final class X12OProfileStore {
     await prefs.setString(_countryKey, profile.country.trim());
     await prefs.setString(_regionKey, profile.region.trim());
     if (profile.avatarPath == null) { await prefs.remove(_avatarKey); } else { await prefs.setString(_avatarKey, profile.avatarPath!); }
+    await _syncCloudProfile(prefs, profile);
+  }
+
+  static Future<void> _syncCloudProfile(SharedPreferences prefs, X12OPlayerProfile profile) async {
+    final uri = Uri.parse('$_apiBase/v1/players');
+    final existingToken = prefs.getString(_cloudTokenKey);
+    final headers = <String, String>{'Content-Type': 'application/json'};
+    final payload = jsonEncode({
+      'name': profile.name.trim(), 'title': profile.title.trim(),
+      'bio': profile.bio.trim(), 'country': profile.country.trim(),
+      'region': profile.region.trim(),
+    });
+    try {
+      if (existingToken == null || existingToken.isEmpty) {
+        final response = await http.post(uri, headers: headers, body: payload).timeout(const Duration(seconds: 8));
+        if (response.statusCode == 201) {
+          final data = jsonDecode(response.body) as Map<String, dynamic>;
+          final token = data['token'];
+          if (token is String && token.isNotEmpty) await prefs.setString(_cloudTokenKey, token);
+        }
+        return;
+      }
+      final response = await http.patch(Uri.parse('$_apiBase/v1/players/me'),
+        headers: {...headers, 'Authorization': 'Bearer $existingToken'}, body: payload,
+      ).timeout(const Duration(seconds: 8));
+      if (response.statusCode == 401) await prefs.remove(_cloudTokenKey);
+    } catch (_) {
+      // Local profile remains the source of truth while offline; retry on next save.
+    }
+  }
   }
   static Future<bool> onboardingComplete() async => (await SharedPreferences.getInstance()).getBool(_onboardingKey) ?? false;
   static Future<void> completeOnboarding() async => (await SharedPreferences.getInstance()).setBool(_onboardingKey, true);
