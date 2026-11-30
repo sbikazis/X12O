@@ -190,7 +190,7 @@ export class MatchRoom extends DurableObject {
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  webSocketMessage(socket, message) {
+  async webSocketMessage(socket, message) {
     const attachment = socket.deserializeAttachment();
     const seat = attachment?.seat;
     try {
