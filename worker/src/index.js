@@ -422,6 +422,88 @@ export default {
       return json({ player: profileJson(updated) });
     }
 
+    if (path === "/v1/players/search" && request.method === "GET") {
+      if (!env.X12O_DB) return json({ error: "DATABASE_UNAVAILABLE" }, 503);
+      const player = await authenticatedPlayer(request, env);
+      if (!player) return json({ error: "UNAUTHORIZED" }, 401);
+      const query = String(url.searchParams.get("q") ?? "").trim().replace(/[\\%_]/g, "").slice(0, 24);
+      if (query.length < 2) return json({ players: [] });
+      const result = await env.X12O_DB.prepare(
+        "SELECT p.id, p.display_name AS name, p.title, p.country, p.region, p.rating, p.level, CASE WHEN f.status IS NOT NULL THEN f.status WHEN r.status IS NOT NULL THEN CASE WHEN r.status = 'pending' THEN 'incoming' ELSE r.status END ELSE 'none' END AS friendship_status FROM players p LEFT JOIN friendships f ON f.requester_id = ? AND f.addressee_id = p.id LEFT JOIN friendships r ON r.requester_id = p.id AND r.addressee_id = ? WHERE p.id <> ? AND lower(p.display_name) LIKE lower(?) ORDER BY p.rating DESC LIMIT 20"
+      ).bind(player.id, player.id, player.id, "%" + query + "%").all();
+      return json({ players: result.results ?? [] });
+    }
+
+    if (path === "/v1/friends" && request.method === "GET") {
+      if (!env.X12O_DB) return json({ error: "DATABASE_UNAVAILABLE" }, 503);
+      const player = await authenticatedPlayer(request, env);
+      if (!player) return json({ error: "UNAUTHORIZED" }, 401);
+      const result = await env.X12O_DB.prepare(
+        "SELECT p.id, p.display_name AS name, p.title, p.country, p.region, p.rating, p.level, f.status, 'outgoing' AS direction, f.created_at FROM friendships f JOIN players p ON p.id = f.addressee_id WHERE f.requester_id = ? AND f.status = 'pending' UNION ALL SELECT p.id, p.display_name AS name, p.title, p.country, p.region, p.rating, p.level, f.status, 'incoming' AS direction, f.created_at FROM friendships f JOIN players p ON p.id = f.requester_id WHERE f.addressee_id = ? AND f.status = 'pending' UNION ALL SELECT p.id, p.display_name AS name, p.title, p.country, p.region, p.rating, p.level, 'accepted' AS status, 'friend' AS direction, f.created_at FROM friendships f JOIN players p ON p.id = CASE WHEN f.requester_id = ? THEN f.addressee_id ELSE f.requester_id END WHERE (f.requester_id = ? OR f.addressee_id = ?) AND f.status = 'accepted' ORDER BY created_at DESC LIMIT 100"
+      ).bind(player.id, player.id, player.id, player.id, player.id).all();
+      return json({ friends: result.results ?? [] });
+    }
+
+    if (path === "/v1/friends/requests" && request.method === "POST") {
+      if (!env.X12O_DB) return json({ error: "DATABASE_UNAVAILABLE" }, 503);
+      const player = await authenticatedPlayer(request, env);
+      if (!player) return json({ error: "UNAUTHORIZED" }, 401);
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
+      const targetId = String(body?.playerId ?? "");
+      if (!targetId || targetId === player.id) return json({ error: "INVALID_TARGET" }, 400);
+      const target = await env.X12O_DB.prepare("SELECT id FROM players WHERE id = ?").bind(targetId).first();
+      if (!target) return json({ error: "PLAYER_NOT_FOUND" }, 404);
+      const [forward, reverse] = await Promise.all([
+        env.X12O_DB.prepare("SELECT status FROM friendships WHERE requester_id = ? AND addressee_id = ?").bind(player.id, targetId).first(),
+        env.X12O_DB.prepare("SELECT status FROM friendships WHERE requester_id = ? AND addressee_id = ?").bind(targetId, player.id).first(),
+      ]);
+      if (forward?.status === "accepted" || reverse?.status === "accepted") return json({ error: "ALREADY_FRIENDS" }, 409);
+      if (forward?.status === "blocked" || reverse?.status === "blocked") return json({ error: "REQUEST_NOT_ALLOWED" }, 403);
+      if (forward?.status === "pending") return json({ error: "REQUEST_ALREADY_SENT" }, 409);
+      if (reverse?.status === "pending") {
+        await env.X12O_DB.prepare("UPDATE friendships SET status = 'accepted', updated_at = ? WHERE requester_id = ? AND addressee_id = ?")
+          .bind(Date.now(), targetId, player.id).run();
+        return json({ status: "accepted", playerId: targetId });
+      }
+      const now = Date.now();
+      await env.X12O_DB.prepare("INSERT INTO friendships (requester_id, addressee_id, status, created_at, updated_at) VALUES (?, ?, 'pending', ?, ?)")
+        .bind(player.id, targetId, now, now).run();
+      return json({ status: "pending", playerId: targetId }, 201);
+    }
+
+    const friendAction = path.match(/^\\/v1\\/friends\\/requests\\/([a-f0-9-]+)$/i);
+    if (friendAction && request.method === "PATCH") {
+      const player = await authenticatedPlayer(request, env);
+      if (!player) return json({ error: "UNAUTHORIZED" }, 401);
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
+      const requesterId = friendAction[1];
+      const action = body?.action;
+      if (!["accept", "decline"].includes(action)) return json({ error: "INVALID_ACTION" }, 400);
+      const pending = await env.X12O_DB.prepare("SELECT status FROM friendships WHERE requester_id = ? AND addressee_id = ?")
+        .bind(requesterId, player.id).first();
+      if (pending?.status !== "pending") return json({ error: "REQUEST_NOT_FOUND" }, 404);
+      if (action === "accept") {
+        await env.X12O_DB.prepare("UPDATE friendships SET status = 'accepted', updated_at = ? WHERE requester_id = ? AND addressee_id = ?")
+          .bind(Date.now(), requesterId, player.id).run();
+      } else {
+        await env.X12O_DB.prepare("DELETE FROM friendships WHERE requester_id = ? AND addressee_id = ?")
+          .bind(requesterId, player.id).run();
+      }
+      return json({ status: action === "accept" ? "accepted" : "declined" });
+    }
+
+    const friendRemove = path.match(/^\\/v1\\/friends\\/([a-f0-9-]+)$/i);
+    if (friendRemove && request.method === "DELETE") {
+      const player = await authenticatedPlayer(request, env);
+      if (!player) return json({ error: "UNAUTHORIZED" }, 401);
+      const otherId = friendRemove[1];
+      await env.X12O_DB.prepare("DELETE FROM friendships WHERE status = 'accepted' AND ((requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?))")
+        .bind(player.id, otherId, otherId, player.id).run();
+      return json({ removed: true });
+    }
+
     if (path === "/v1/leaderboard" && request.method === "GET") {
       if (!env.X12O_DB) return json({ error: "DATABASE_UNAVAILABLE" }, 503);
       const requestedLimit = Number(url.searchParams.get("limit") ?? 25);
