@@ -451,7 +451,7 @@ export default {
       ]);
       const friends = [...(outgoing.results ?? []), ...(incoming.results ?? []), ...(accepted.results ?? [])]
         .sort((a, b) => b.created_at - a.created_at);
-
+      return json({ friends });
     }
 
     if (path === "/v1/friends/requests" && request.method === "POST") {
