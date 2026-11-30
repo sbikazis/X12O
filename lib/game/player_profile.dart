@@ -149,6 +149,21 @@ abstract final class X12OProfileStore {
   static Future<Map<String, dynamic>?> removeFriend(String playerId) =>
       _friendApi('/v1/friends/$playerId', method: 'DELETE');
 
+  static Future<List<Map<String, dynamic>>> challenges() async {
+    final result = await _friendApi('/v1/challenges');
+    return (result?['challenges'] as List<dynamic>? ?? const [])
+        .map((entry) => Map<String, dynamic>.from(entry as Map)).toList();
+  }
+
+  static Future<Map<String, dynamic>?> sendChallenge(String playerId, {String mode = 'classic'}) =>
+      _friendApi('/v1/challenges', method: 'POST', body: {'playerId': playerId, 'mode': mode});
+
+  static Future<Map<String, dynamic>?> respondChallenge(String challengeId, {required String action}) =>
+      _friendApi('/v1/challenges/$challengeId', method: 'PATCH', body: {'action': action});
+
+  static Future<Map<String, dynamic>?> getChallenge(String challengeId) =>
+      _friendApi('/v1/challenges/$challengeId');
+
   static Future<void> _syncCloudProfile(SharedPreferences prefs, X12OPlayerProfile profile) async {
     final uri = Uri.parse('$_apiBase/v1/players');
     final existingToken = prefs.getString(_cloudTokenKey);
