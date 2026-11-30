@@ -2,7 +2,22 @@ import 'dart:math';
 import 'game_engine.dart';
 import 'game_state.dart';
 
+
 enum AiDifficulty { easy, medium, hard }
+
+extension AiDifficultyProfile on AiDifficulty {
+  String get styleName => switch (this) {
+    AiDifficulty.easy => 'THE EXPLORER',
+    AiDifficulty.medium => 'THE TACTICIAN',
+    AiDifficulty.hard => 'THE GRANDMASTER',
+  };
+
+  String get styleDescription => switch (this) {
+    AiDifficulty.easy => 'Builds simple patterns and sometimes overlooks a counter.',
+    AiDifficulty.medium => 'Balances scoring, forks and immediate defence.',
+    AiDifficulty.hard => 'Reads your strongest reply and protects high-value plans.',
+  };
+}
 
 /// Deterministic, offline opponent. It evaluates immediate scoring windows,
 /// threats and board control; no network or paid service is required.
@@ -15,9 +30,18 @@ abstract final class AiOpponent {
     final candidates = legal.where((i) => _nearExisting(state.board, i)).toList();
     final pool = candidates.isEmpty ? legal : candidates;
     if (difficulty == AiDifficulty.easy) {
-      pool.sort((a, b) => _centerDistance(a).compareTo(_centerDistance(b)));
-      final count = max(1, min(pool.length, 8));
-      return pool[Random(seed + state.moves).nextInt(count)];
+      // Easy recognises points but explores broadly and skips reply calculation.
+      final ranked = pool.map((cell) => (
+        cell: cell,
+        score: _evaluate(state, cell, state.turn),
+      )).toList()
+        ..sort((a, b) => b.score.compareTo(a.score));
+      final count = max(1, min(ranked.length, (ranked.length * .38).ceil()));
+      final random = Random(seed + state.moves);
+      if (random.nextInt(5) == 0 && pool.length > count) {
+        return pool[random.nextInt(pool.length)];
+      }
+      return ranked[random.nextInt(count)].cell;
     }
     var best = pool.first;
     var bestScore = -double.infinity;

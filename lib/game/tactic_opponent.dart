@@ -112,7 +112,18 @@ abstract final class TacticOpponent {
     ];
     if (legal.isEmpty) throw StateError('No legal DOMINION moves remain.');
     if (difficulty == AiDifficulty.easy) {
-      return TacticAction.place(legal[Random(12 + game.totalMoves).nextInt(legal.length)]);
+      // Easy recognises immediate scoring but samples from a broad shortlist.
+      final ranked = legal.map((cell) {
+        final next = ArenaEngine.play(state, cell);
+        final gained = mark == Mark.x
+            ? next.game.xScore - game.xScore
+            : next.game.oScore - game.oScore;
+        return (cell: cell, score: gained * 1000.0 - _centerDistance(cell) * .04);
+      }).toList()
+        ..sort((a, b) => b.score.compareTo(a.score));
+      final count = max(1, min(ranked.length, (ranked.length * .4).ceil()));
+      final random = Random(12 + game.totalMoves);
+      return TacticAction.place(ranked[random.nextInt(count)].cell);
     }
 
     var bestCell = legal.first;
