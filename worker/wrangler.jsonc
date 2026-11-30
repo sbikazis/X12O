@@ -4,15 +4,41 @@
   "main": "src/index.js",
   "compatibility_date": "2026-11-28",
   "workers_dev": true,
-  "observability": { "enabled": true },
+  "observability": {
+    "enabled": true
+  },
   "durable_objects": {
     "bindings": [
-      { "name": "MATCH_ROOMS", "class_name": "MatchRoom" },
-      { "name": "MATCHMAKING", "class_name": "MatchmakingQueue" }
+      {
+        "name": "MATCH_ROOMS",
+        "class_name": "MatchRoom"
+      },
+      {
+        "name": "MATCHMAKING",
+        "class_name": "MatchmakingQueue"
+      }
     ]
   },
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["MatchRoom"] },
-    { "tag": "v2", "new_sqlite_classes": ["MatchmakingQueue"] }
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "MatchRoom"
+      ]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": [
+        "MatchmakingQueue"
+      ]
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "X12O_DB",
+      "database_name": "x12o-production",
+      "database_id": "98e37300-e7d6-4aaf-8a82-024a0fd03858",
+      "migrations_dir": "migrations"
+    }
   ]
 }
