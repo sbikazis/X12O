@@ -188,3 +188,11 @@ class TrainingPuzzle {
   static List<TrainingPuzzle> inTier(TrainingTier tier) =>
       all.where((puzzle) => puzzle.tier == tier).toList(growable: false);
 }
+
+/// Public catalogue facade used by the Academy UI and its tests.
+class TrainingPuzzles {
+  static const List<TrainingPuzzle> all = TrainingPuzzle.all;
+
+  static List<TrainingPuzzle> inTier(TrainingTier tier) =>
+      TrainingPuzzle.inTier(tier);
+}

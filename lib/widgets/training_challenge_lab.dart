@@ -253,7 +253,7 @@ class _TrainingChallengeLabState extends State<TrainingChallengeLab> {
           Align(
             alignment: Alignment.centerRight,
             child: TextButton.icon(
-              onPressed: () => setState(() { active = (active + 1) % visiblePuzzles.length; selectedCell = null; showHint = false; attempts = 0; usedHint = false; }),
+              onPressed: () => setState(() { active = (active + 1) % visiblePuzzles.length.toInt(); selectedCell = null; showHint = false; attempts = 0; usedHint = false; }),
               icon: const Icon(Icons.arrow_forward_rounded, size: 15),
               label: const Text('NEXT CHALLENGE', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
             ),
