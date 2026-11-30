@@ -212,5 +212,29 @@ jobs:
           assert.match((await protectedTargetError).message, /TARGET_PROTECTED_OR_BLOCKED/);
           domHost.close();
           domGuest.close();
-          console.log('Classic and Dominion room lifecycle, tactical abilities, turn order, energy and protected-target validation passed.');
+
+          const queueOneResponse = await fetch(base + '/v1/matchmaking/join', {
+            method: 'POST', headers: {'content-type': 'application/json'},
+            body: JSON.stringify({name: 'Queue One', mode: 'classic'}),
+          });
+          assert.equal(queueOneResponse.status, 200);
+          const queueOne = await queueOneResponse.json();
+          assert.equal(queueOne.status, 'waiting');
+          const queueTwoResponse = await fetch(base + '/v1/matchmaking/join', {
+            method: 'POST', headers: {'content-type': 'application/json'},
+            body: JSON.stringify({name: 'Queue Two', mode: 'classic'}),
+          });
+          assert.equal(queueTwoResponse.status, 200);
+          const queueTwo = await queueTwoResponse.json();
+          assert.equal(queueTwo.status, 'matched');
+          assert.equal(queueTwo.session.seat, 'o');
+          const queueOnePoll = await fetch(base + '/v1/matchmaking/' + queueOne.ticket);
+          assert.equal(queueOnePoll.status, 200);
+          const queueOneResult = await queueOnePoll.json();
+          assert.equal(queueOneResult.status, 'matched');
+          assert.equal(queueOneResult.session.seat, 'x');
+          assert.equal(queueOneResult.session.roomCode, queueTwo.session.roomCode);
+          assert.equal(queueOneResult.session.state.status, 'playing');
+
+          console.log('Classic, Dominion and global matchmaking lifecycle passed.');
           NODE
