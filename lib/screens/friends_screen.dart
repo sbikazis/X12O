@@ -21,7 +21,6 @@ class _FriendsScreenState extends State<FriendsScreen> {
   bool _loading = true;
   bool _searching = false;
   String? _busyId;
-  String? _error;
 
   @override
   void initState() {
@@ -57,16 +56,22 @@ class _FriendsScreenState extends State<FriendsScreen> {
     setState(() => _searching = true);
     _searchTimer = Timer(const Duration(milliseconds: 320), () async {
       final results = await X12OProfileStore.searchPlayers(value);
-      if (mounted) setState(() {
-        _results = results;
-        _searching = false;
-      });
+      if (mounted) {
+        setState(() {
+          _results = results;
+          _searching = false;
+        });
+      }
     });
   }
 
   Future<void> _sendRequest(Map<String, dynamic> player) async {
     final id = player['id'].toString();
     setState(() => _busyId = id);
+    final successMessage = x12oText(context, 'FRIEND REQUEST SENT');
+    final acceptedMessage = x12oText(context, 'YOU ARE NOW FRIENDS');
+    final errorMessage = x12oText(context, 'COULD NOT SEND REQUEST');
+    final duplicateMessage = x12oText(context, 'ALREADY CONNECTED OR REQUEST SENT');
     final result = await X12OProfileStore.sendFriendRequest(id);
     if (!mounted) return;
     setState(() => _busyId = null);
@@ -74,37 +79,41 @@ class _FriendsScreenState extends State<FriendsScreen> {
     if (status == 201 || result?['status'] == 'accepted') {
       _onSearch(_search.text);
       await _refresh();
-      _message(x12oText(context, status == 201 ? 'FRIEND REQUEST SENT' : 'YOU ARE NOW FRIENDS'));
+      _message(status == 201 ? successMessage : acceptedMessage);
     } else {
-      _message(x12oText(context, status == 409 ? 'ALREADY CONNECTED OR REQUEST SENT' : 'COULD NOT SEND REQUEST'));
+      _message(status == 409 ? duplicateMessage : errorMessage);
     }
   }
 
   Future<void> _respond(Map<String, dynamic> player, {required bool accept}) async {
     final id = player['id'].toString();
     setState(() => _busyId = id);
+    final successMessage = x12oText(context, accept ? 'FRIEND REQUEST ACCEPTED' : 'REQUEST DECLINED');
+    final errorMessage = x12oText(context, 'ACTION FAILED. TRY AGAIN.');
     final result = await X12OProfileStore.respondFriendRequest(id, accept: accept);
     if (!mounted) return;
     setState(() => _busyId = null);
     if (result?['statusCode'] == 200) {
       await _refresh();
-      _message(x12oText(context, accept ? 'FRIEND REQUEST ACCEPTED' : 'REQUEST DECLINED'));
+      _message(successMessage);
     } else {
-      _message(x12oText(context, 'ACTION FAILED. TRY AGAIN.'));
+      _message(errorMessage);
     }
   }
 
   Future<void> _remove(Map<String, dynamic> player) async {
     final id = player['id'].toString();
     setState(() => _busyId = id);
+    final successMessage = x12oText(context, 'FRIEND REMOVED');
+    final errorMessage = x12oText(context, 'ACTION FAILED. TRY AGAIN.');
     final result = await X12OProfileStore.removeFriend(id);
     if (!mounted) return;
     setState(() => _busyId = null);
     if (result?['statusCode'] == 200) {
       await _refresh();
-      _message(x12oText(context, 'FRIEND REMOVED'));
+      _message(successMessage);
     } else {
-      _message(x12oText(context, 'ACTION FAILED. TRY AGAIN.'));
+      _message(errorMessage);
     }
   }
 
