@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../app.dart';
 import '../game/player_profile.dart';
 import '../l10n/translations.dart';
+import '../online/online_match_client.dart';
+import 'online_match_screen.dart';
 
 class FriendsScreen extends StatefulWidget {
   const FriendsScreen({super.key});
@@ -18,6 +20,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
   Timer? _searchTimer;
   List<Map<String, dynamic>> _friends = [];
   List<Map<String, dynamic>> _results = [];
+  List<Map<String, dynamic>> _challenges = [];
   bool _loading = true;
   bool _searching = false;
   String? _busyId;
@@ -36,10 +39,11 @@ class _FriendsScreenState extends State<FriendsScreen> {
   }
 
   Future<void> _refresh() async {
-    final friends = await X12OProfileStore.friends();
+    final values = await Future.wait([X12OProfileStore.friends(), X12OProfileStore.challenges()]);
     if (!mounted) return;
     setState(() {
-      _friends = friends;
+      _friends = values[0];
+      _challenges = values[1];
       _loading = false;
     });
   }
@@ -101,6 +105,80 @@ class _FriendsScreenState extends State<FriendsScreen> {
     }
   }
 
+  Future<void> _challenge(Map<String, dynamic> player) async {
+    final mode = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: Palette.panel,
+        title: Text(x12oText(context, 'CHALLENGE A FRIEND')),
+        content: Text(x12oText(context, 'Choose the arena for your duel.')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, 'classic'), child: Text(x12oText(context, 'CLASSIC'))),
+          FilledButton(onPressed: () => Navigator.pop(context, 'dominion'), child: Text(x12oText(context, 'DOMINION'))),
+        ],
+      ),
+    );
+    if (mode == null || !mounted) return;
+    final id = player['id'].toString();
+    setState(() => _busyId = id);
+    final result = await X12OProfileStore.sendChallenge(id, mode: mode);
+    if (!mounted) return;
+    setState(() => _busyId = null);
+    if (result?['statusCode'] == 201) {
+      await _refresh();
+      _message(x12oText(context, 'CHALLENGE SENT'));
+    } else {
+      final error = result?['error']?.toString();
+      _message(x12oText(context, error == 'CHALLENGE_ALREADY_PENDING' ? 'CHALLENGE ALREADY PENDING' : 'COULD NOT SEND CHALLENGE'));
+    }
+  }
+
+  Future<void> _acceptChallenge(Map<String, dynamic> challenge) async {
+    final id = challenge['id'].toString();
+    setState(() => _busyId = id);
+    final result = await X12OProfileStore.respondChallenge(id, action: 'accept');
+    if (!mounted) return;
+    setState(() => _busyId = null);
+    if (result?['statusCode'] != 200 || result?['session'] is! Map) {
+      _message(x12oText(context, 'COULD NOT ACCEPT CHALLENGE'));
+      await _refresh();
+      return;
+    }
+    final session = OnlineMatchClient.sessionFromJson(Map<String, dynamic>.from(result!['session'] as Map));
+    await _refresh();
+    if (!mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => OnlineMatchScreen(session: session)));
+  }
+
+  Future<void> _openAcceptedChallenge(Map<String, dynamic> challenge) async {
+    final id = challenge['id'].toString();
+    setState(() => _busyId = id);
+    final result = await X12OProfileStore.getChallenge(id);
+    if (!mounted) return;
+    setState(() => _busyId = null);
+    if (result?['statusCode'] != 200 || result?['session'] is! Map) {
+      _message(x12oText(context, 'MATCH IS NOT READY YET'));
+      await _refresh();
+      return;
+    }
+    final session = OnlineMatchClient.sessionFromJson(Map<String, dynamic>.from(result!['session'] as Map));
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => OnlineMatchScreen(session: session)));
+  }
+
+  Future<void> _declineChallenge(Map<String, dynamic> challenge) async {
+    final id = challenge['id'].toString();
+    setState(() => _busyId = id);
+    final result = await X12OProfileStore.respondChallenge(id, action: 'decline');
+    if (!mounted) return;
+    setState(() => _busyId = null);
+    if (result?['statusCode'] == 200) {
+      await _refresh();
+      _message(x12oText(context, 'CHALLENGE DECLINED'));
+    } else {
+      _message(x12oText(context, 'ACTION FAILED. TRY AGAIN.'));
+    }
+  }
+
   Future<void> _remove(Map<String, dynamic> player) async {
     final id = player['id'].toString();
     setState(() => _busyId = id);
@@ -154,6 +232,12 @@ class _FriendsScreenState extends State<FriendsScreen> {
                       else
                         ..._results.map(_searchResult),
                     ],
+                    const SizedBox(height: 23),
+                    _sectionTitle('FRIEND CHALLENGES', _challenges.length),
+                    if (_challenges.isEmpty)
+                      _empty('NO ACTIVE CHALLENGES')
+                    else
+                      ..._challenges.map(_challengeTile),
                     const SizedBox(height: 23),
                     _sectionTitle('INCOMING REQUESTS', incoming.length),
                     if (incoming.isEmpty) _empty('NO PENDING REQUESTS')
@@ -247,7 +331,10 @@ class _FriendsScreenState extends State<FriendsScreen> {
               IconButton(tooltip: x12oText(context, 'DECLINE'), onPressed: () => _respond(player, accept: false), icon: const Icon(Icons.close_rounded, color: Palette.coral, size: 20)),
             ]);
     } else if (trailing == null && type == 'friend') {
-      action = IconButton(tooltip: x12oText(context, 'REMOVE FRIEND'), onPressed: () => _remove(player), icon: const Icon(Icons.person_remove_alt_1_rounded, color: Palette.muted, size: 19));
+      action = Row(mainAxisSize: MainAxisSize.min, children: [
+        IconButton(tooltip: x12oText(context, 'CHALLENGE'), onPressed: busy ? null : () => _challenge(player), icon: const Icon(Icons.sports_esports_rounded, color: Palette.violet, size: 20)),
+        IconButton(tooltip: x12oText(context, 'REMOVE FRIEND'), onPressed: busy ? null : () => _remove(player), icon: const Icon(Icons.person_remove_alt_1_rounded, color: Palette.muted, size: 19)),
+      ]);
     } else if (trailing == null && type == 'outgoing') {
       action = Text(x12oText(context, 'PENDING'), style: const TextStyle(color: Palette.gold, fontSize: 8, fontWeight: FontWeight.w900));
     }
@@ -264,6 +351,44 @@ class _FriendsScreenState extends State<FriendsScreen> {
           Text('${player['title'] ?? 'Rising Rival'}  ·  ${player['country'] ?? 'WORLD'}  ·  $rating ELO', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Palette.muted, fontSize: 8)),
         ])),
         action,
+      ]),
+    );
+  }
+
+  Widget _challengeTile(Map<String, dynamic> challenge) {
+    final id = challenge['id'].toString();
+    final incoming = challenge['direction'] == 'incoming';
+    final accepted = challenge['status'] == 'accepted';
+    final busy = _busyId == id;
+    final name = (challenge['player_name'] ?? 'Player').toString();
+    final mode = (challenge['mode'] ?? 'classic').toString().toUpperCase();
+    return Container(
+      margin: const EdgeInsets.only(bottom: 9),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Palette.panel,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: accepted ? Palette.lime.withValues(alpha: .4) : Palette.violet.withValues(alpha: .3)),
+      ),
+      child: Row(children: [
+        Container(width: 38, height: 38, decoration: BoxDecoration(color: Palette.violet.withValues(alpha: .13), borderRadius: BorderRadius.circular(12)), child: Icon(accepted ? Icons.bolt_rounded : Icons.sports_kabaddi_rounded, color: accepted ? Palette.lime : Palette.violet)),
+        const SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+          const SizedBox(height: 4),
+          Text('$mode  ·  ${incoming ? x12oText(context, 'CHALLENGES YOU') : accepted ? x12oText(context, 'ACCEPTED') : x12oText(context, 'AWAITING RESPONSE')}', style: const TextStyle(color: Palette.muted, fontSize: 8, fontWeight: FontWeight.w800)),
+        ])),
+        if (busy)
+          const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Palette.cyan))
+        else if (incoming)
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            IconButton(tooltip: x12oText(context, 'ACCEPT'), onPressed: () => _acceptChallenge(challenge), icon: const Icon(Icons.check_circle_rounded, color: Palette.lime)),
+            IconButton(tooltip: x12oText(context, 'DECLINE'), onPressed: () => _declineChallenge(challenge), icon: const Icon(Icons.close_rounded, color: Palette.coral)),
+          ])
+        else if (accepted)
+          TextButton(onPressed: () => _openAcceptedChallenge(challenge), child: Text(x12oText(context, 'JOIN MATCH'), style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900)))
+        else
+          const Icon(Icons.hourglass_top_rounded, color: Palette.gold, size: 18),
       ]),
     );
   }
