@@ -19,8 +19,6 @@ const Map<String, Map<String, String>> _translations = {
     "NO ACTIVE CHALLENGES": "لا توجد تحديات نشطة",
     "CHALLENGE A FRIEND": "تحدَّ صديقاً",
     "Choose the arena for your duel.": "اختر ساحة المواجهة.",
-    "CLASSIC": "كلاسيكي",
-    "DOMINION": "دومينيون",
     "CHALLENGE SENT": "تم إرسال التحدي",
     "CHALLENGE ALREADY PENDING": "يوجد تحدٍ معلّق بالفعل",
     "COULD NOT SEND CHALLENGE": "تعذر إرسال التحدي",
