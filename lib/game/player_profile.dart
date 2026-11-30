@@ -64,7 +64,6 @@ abstract final class X12OProfileStore {
       // Local profile remains the source of truth while offline; retry on next save.
     }
   }
-  }
   static Future<bool> onboardingComplete() async => (await SharedPreferences.getInstance()).getBool(_onboardingKey) ?? false;
   static Future<void> completeOnboarding() async => (await SharedPreferences.getInstance()).setBool(_onboardingKey, true);
   static bool avatarExists(String? path) => path != null && path.isNotEmpty && File(path).existsSync();
