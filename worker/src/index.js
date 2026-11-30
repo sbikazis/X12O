@@ -376,6 +376,28 @@ export default {
       return json({ player: profileJson(updated) });
     }
 
+    if (path === "/v1/leaderboard" && request.method === "GET") {
+      if (!env.X12O_DB) return json({ error: "DATABASE_UNAVAILABLE" }, 503);
+      const requestedLimit = Number(url.searchParams.get("limit") ?? 25);
+      const limit = Number.isFinite(requestedLimit) ? Math.max(1, Math.min(50, Math.floor(requestedLimit))) : 25;
+      const result = await env.X12O_DB.prepare(
+        "SELECT id, display_name AS name, title, country, region, rating, level, wins, losses, draws, matches_played FROM players ORDER BY rating DESC, wins DESC, matches_played ASC, created_at ASC LIMIT ?"
+      ).bind(limit).all();
+      return json({ players: result.results ?? [] });
+    }
+
+    if (path === "/v1/players/me/matches" && request.method === "GET") {
+      if (!env.X12O_DB) return json({ error: "DATABASE_UNAVAILABLE" }, 503);
+      const player = await authenticatedPlayer(request, env);
+      if (!player) return json({ error: "UNAUTHORIZED" }, 401);
+      const requestedLimit = Number(url.searchParams.get("limit") ?? 20);
+      const limit = Number.isFinite(requestedLimit) ? Math.max(1, Math.min(50, Math.floor(requestedLimit))) : 20;
+      const result = await env.X12O_DB.prepare(
+        "SELECT m.id, m.mode, m.status, m.score_x, m.score_o, m.winner, m.move_count, m.started_at, m.finished_at, s.seat, s.result, s.rating_before, s.rating_after, s.xp_earned, CASE WHEN s.seat = 'x' THEN o.display_name ELSE x.display_name END AS opponent_name FROM player_match_stats s JOIN matches m ON m.id = s.match_id LEFT JOIN players x ON x.id = m.player_x LEFT JOIN players o ON o.id = m.player_o WHERE s.player_id = ? ORDER BY m.started_at DESC LIMIT ?"
+      ).bind(player.id, limit).all();
+      return json({ matches: result.results ?? [] });
+    }
+
     if (path === "/v1/health" && request.method === "GET") {
       return json({ service: "X12O Match", status: "ok", protocol: 1 });
     }
