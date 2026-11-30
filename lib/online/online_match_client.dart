@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:web_socket_channel/io.dart';
 
+import '../game/player_profile.dart';
+
 const _defaultApiBase = 'https://x12o-match.pubget.workers.dev';
 
 class OnlineRoomState {
@@ -150,6 +152,12 @@ abstract final class OnlineMatchClient {
     defaultValue: _defaultApiBase,
   );
 
+  static Future<Map<String, String>> _authHeaders() async {
+    final token = await X12OProfileStore.ensureCloudToken();
+    if (token == null) throw StateError('Your online player profile could not be verified. Check your connection and try again.');
+    return {'Content-Type': 'application/json', 'Authorization': 'Bearer $token'};
+  }
+
   static Future<OnlineRoomSession> createRoom(String name, {String mode = 'classic'}) =>
       _requestRoom('/v1/rooms', name, method: 'POST', mode: mode);
 
@@ -159,8 +167,9 @@ abstract final class OnlineMatchClient {
 
   static Future<OnlineRoomSession> findRandomMatch(String name, {String mode = 'classic', Duration timeout = const Duration(seconds: 120)}) async {
     final start = DateTime.now();
+    final headers = await _authHeaders();
     final joined = await http.post(Uri.parse('$apiBase/v1/matchmaking/join'),
-      headers: {'Content-Type': 'application/json'},
+      headers: headers,
       body: jsonEncode({'name': name.trim(), 'mode': mode}),
     ).timeout(const Duration(seconds: 15));
     final first = jsonDecode(joined.body) as Map<String, dynamic>;
@@ -172,14 +181,14 @@ abstract final class OnlineMatchClient {
     try {
       while (DateTime.now().difference(start) < timeout) {
         await Future<void>.delayed(const Duration(seconds: 2));
-        final response = await http.get(Uri.parse('$apiBase/v1/matchmaking/$ticket')).timeout(const Duration(seconds: 10));
+        final response = await http.get(Uri.parse('$apiBase/v1/matchmaking/$ticket'), headers: headers).timeout(const Duration(seconds: 10));
         final data = jsonDecode(response.body) as Map<String, dynamic>;
         if (response.statusCode == 404) throw StateError('Matchmaking ticket expired. Please try again.');
         if (data['status'] == 'matched') return _sessionFromJson(Map<String, dynamic>.from(data['session'] as Map));
       }
       throw StateError('No rival found yet. Try again in a moment.');
     } finally {
-      try { await http.delete(Uri.parse('$apiBase/v1/matchmaking/$ticket')).timeout(const Duration(seconds: 5)); } catch (_) {}
+      try { await http.delete(Uri.parse('$apiBase/v1/matchmaking/$ticket'), headers: headers).timeout(const Duration(seconds: 5)); } catch (_) {}
     }
   }
 
@@ -199,10 +208,11 @@ abstract final class OnlineMatchClient {
     String mode = 'classic',
   }) async {
     final uri = Uri.parse('$apiBase$path');
+    final headers = await _authHeaders();
     final response = method == 'POST'
         ? await http.post(
             uri,
-            headers: {'Content-Type': 'application/json'},
+            headers: headers,
             body: jsonEncode({'name': name.trim(), 'mode': mode}),
           ).timeout(const Duration(seconds: 15))
         : await http.get(uri).timeout(const Duration(seconds: 15));
