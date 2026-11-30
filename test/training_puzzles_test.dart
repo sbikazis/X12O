@@ -23,9 +23,9 @@ void main() {
 
     test('quality grading rewards strong alternatives without requiring one square', () {
       final puzzle = TrainingPuzzles.all.firstWhere((p) => p.id == 'line-builder');
-      expect(puzzle.qualityFor(38), 3);
-      expect(puzzle.qualityFor(35), 2);
-      expect(puzzle.qualityFor(39), 0);
+      expect(puzzle.qualityFor(39), 3);
+      expect(puzzle.qualityFor(36), 2);
+      expect(puzzle.qualityFor(35), 0);
     });
 
     test('Hot Zone puzzle move claims the zone and scores three', () {
