@@ -12,10 +12,11 @@ class ProfileScreen extends StatefulWidget {
 }
 class _ProfileScreenState extends State<ProfileScreen>{
  late Future<PlayerStats> _stats;
+ late Future<CloudProfileSnapshot?> _cloud;
  X12OPlayerProfile _profile = X12OPlayerProfile.defaults;
- @override void initState(){super.initState();_stats=MatchRepository.stats();_loadProfile();}
+ @override void initState(){super.initState();_stats=MatchRepository.stats();_cloud=X12OProfileStore.cloudSnapshot();_loadProfile();}
  Future<void> _loadProfile() async { final profile=await X12OProfileStore.load(); if(mounted)setState(()=>_profile=profile); }
- void _refresh(){setState(()=>_stats=MatchRepository.stats());}
+ void _refresh(){setState(()=>_stats=MatchRepository.stats());_cloud=X12OProfileStore.cloudSnapshot();}
  @override Widget build(BuildContext context)=>Scaffold(
   appBar:AppBar(title:Text(x12oText(context, 'PLAYER PROFILE'),style:TextStyle(fontSize:12,fontWeight:FontWeight.w900,letterSpacing:1.5)),actions:[IconButton(onPressed:() async { final changed=await Navigator.of(context).push<bool>(MaterialPageRoute(builder:(_) => const ProfileEditorScreen())); if(changed==true && mounted) await _loadProfile(); },icon:Icon(Icons.edit_rounded),tooltip:x12oText(context,'EDIT PROFILE')),IconButton(onPressed:_refresh,icon:Icon(Icons.refresh_rounded))]),
   body:FutureBuilder<PlayerStats>(future:_stats,builder:(context,snapshot){
@@ -49,6 +50,8 @@ class _ProfileScreenState extends State<ProfileScreen>{
      SizedBox(width:8),Expanded(child:_Metric('POINTS',stats.points.toString(),Palette.cyan)),
     ]),
     SizedBox(height:23),
+    _globalLadder(),
+    SizedBox(height:23),
     Text(x12oText(context, 'ACHIEVEMENTS'),style:TextStyle(fontWeight:FontWeight.w900,letterSpacing:1.3,fontSize:11)),
     SizedBox(height:10),
     Wrap(spacing:8,runSpacing:8,children:stats.achievements.map((a)=>Container(width:(MediaQuery.sizeOf(context).width-48)/2,padding:EdgeInsets.all(12),decoration:BoxDecoration(color:a.unlocked?Palette.cyan.withValues(alpha:.09):Palette.panel,borderRadius:BorderRadius.circular(12),border:Border.all(color:a.unlocked?Palette.cyan.withValues(alpha:.35):Palette.line)),child:Row(children:[
@@ -73,9 +76,49 @@ class _ProfileScreenState extends State<ProfileScreen>{
      ]));
     }),
     SizedBox(height:12),
-    Text(x12oText(context, 'Match history and detailed progress remain on this device. Your basic player identity is synced to X12O online; global rankings and account recovery are not active yet.'),style:TextStyle(color:Palette.muted,fontSize:11,height:1.5)),
+    Text(x12oText(context, 'Local matches stay on this device. Ranked online matches update your cloud rating, wins, XP and private online match history.'),style:TextStyle(color:Palette.muted,fontSize:11,height:1.5)),
    ]);
   }),
+ );
+ Widget _globalLadder()=>FutureBuilder<CloudProfileSnapshot?>(
+  future:_cloud,
+  builder:(context,snapshot){
+   if(snapshot.connectionState==ConnectionState.waiting)return Container(padding:EdgeInsets.all(18),decoration:BoxDecoration(color:Palette.panel,borderRadius:BorderRadius.circular(16),border:Border.all(color:Palette.line)),child:Row(children:[SizedBox(width:17,height:17,child:CircularProgressIndicator(strokeWidth:2,color:Palette.cyan)),SizedBox(width:11),Text(x12oText(context,'SYNCING GLOBAL LADDER'),style:TextStyle(fontSize:9,fontWeight:FontWeight.w900,letterSpacing:1))]));
+   final cloud=snapshot.data;
+   if(cloud==null)return Container(padding:EdgeInsets.all(16),decoration:BoxDecoration(color:Palette.panel,borderRadius:BorderRadius.circular(16),border:Border.all(color:Palette.line)),child:Row(children:[Icon(Icons.cloud_off_rounded,color:Palette.muted,size:20),SizedBox(width:10),Expanded(child:Text(x12oText(context,'ONLINE RANKING WILL APPEAR WHEN YOUR PROFILE CONNECTS.'),style:TextStyle(color:Palette.muted,fontSize:9,height:1.5,fontWeight:FontWeight.w800))),IconButton(onPressed:()=>setState(()=>_cloud=X12OProfileStore.cloudSnapshot()),icon:Icon(Icons.refresh_rounded,color:Palette.cyan,size:18))]));
+   final player=cloud.player;
+   final rank=cloud.rank;
+   return Container(padding:EdgeInsets.all(16),decoration:BoxDecoration(borderRadius:BorderRadius.circular(17),gradient:LinearGradient(colors:[Color(0xFF1B3548),Palette.panel],begin:Alignment.topLeft,end:Alignment.bottomRight),border:Border.all(color:Palette.cyan.withValues(alpha:.28))),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Row(children:[Icon(Icons.public_rounded,color:Palette.cyan,size:18),SizedBox(width:8),Expanded(child:Text(x12oText(context,'GLOBAL LADDER'),style:TextStyle(fontSize:10,fontWeight:FontWeight.w900,letterSpacing:1.3))),Text(rank==0?x12oText(context,'TOP 10+'): '#'+rank.toString(),style:TextStyle(color:Palette.gold,fontSize:11,fontWeight:FontWeight.w900))]),
+    SizedBox(height:13),
+    Row(children:[Expanded(child:_Stat((player['rating']??1000).toString(),'ELO RATING')),Expanded(child:_Stat((player['wins']??0).toString(),'ONLINE WINS')),Expanded(child:_Stat((player['matchesPlayed']??0).toString(),'RANKED MATCHES'))]),
+    if(cloud.leaderboard.isNotEmpty)...[
+     SizedBox(height:14),Divider(color:Palette.line),Text(x12oText(context,'TOP RIVALS'),style:TextStyle(color:Palette.muted,fontSize:8,fontWeight:FontWeight.w900,letterSpacing:1)),
+     SizedBox(height:7),
+     ...cloud.leaderboard.take(5).toList().asMap().entries.map((entry){
+      final item=entry.value;final mine=item['id']==player['id'];
+      return Padding(padding:EdgeInsets.symmetric(vertical:5),child:Row(children:[
+       SizedBox(width:25,child:Text('#'+(entry.key+1).toString(),style:TextStyle(color:mine?Palette.gold:Palette.muted,fontSize:10,fontWeight:FontWeight.w900))),
+       Expanded(child:Text((item['name']??'Player').toString(),maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(color:mine?Palette.cyan:Colors.white,fontSize:10,fontWeight:mine?FontWeight.w900:FontWeight.w700))),
+       Text((item['rating']??1000).toString(),style:TextStyle(color:Palette.gold,fontSize:10,fontWeight:FontWeight.w900)),
+      ]));
+     }),
+    ],
+    if(cloud.matches.isNotEmpty)...[
+     SizedBox(height:13),Divider(color:Palette.line),Text(x12oText(context,'LATEST ONLINE MATCHES'),style:TextStyle(color:Palette.muted,fontSize:8,fontWeight:FontWeight.w900,letterSpacing:1)),
+     SizedBox(height:7),
+     ...cloud.matches.take(4).map((entry){
+      final result=(entry['result']??'draw').toString();final color=result=='win'?Palette.cyan:result=='loss'?Palette.coral:Palette.gold;
+      final date=DateTime.fromMillisecondsSinceEpoch((entry['started_at'] as num?)?.toInt()??0).toLocal();
+      return Padding(padding:EdgeInsets.symmetric(vertical:5),child:Row(children:[
+       Icon(result=='win'?Icons.emoji_events_rounded:result=='loss'?Icons.flag_rounded:Icons.balance_rounded,color:color,size:14),SizedBox(width:8),
+       Expanded(child:Text((entry['opponent_name']??'Rival').toString()+' · '+date.toString().substring(0,10),style:TextStyle(fontSize:9,color:Palette.muted))),
+       Text((entry['score_x']??0).toString()+' : '+(entry['score_o']??0).toString(),style:TextStyle(color:color,fontSize:10,fontWeight:FontWeight.w900)),
+      ]));
+     }),
+    ],
+   ]));
+  },
  );
  String _date(DateTime d){final local=d.toLocal();return '${local.year}-${local.month.toString().padLeft(2,'0')}-${local.day.toString().padLeft(2,'0')}';}
 }
