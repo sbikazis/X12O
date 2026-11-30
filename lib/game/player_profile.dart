@@ -37,6 +37,38 @@ abstract final class X12OProfileStore {
     await _syncCloudProfile(prefs, profile);
   }
 
+  static Future<String?> ensureCloudToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    var token = prefs.getString(_cloudTokenKey);
+    final headers = <String, String>{'Content-Type': 'application/json'};
+    try {
+      if (token != null && token.isNotEmpty) {
+        final check = await http.get(Uri.parse('$_apiBase/v1/players/me'),
+          headers: {...headers, 'Authorization': 'Bearer $token'},
+        ).timeout(const Duration(seconds: 8));
+        if (check.statusCode == 200) return token;
+        if (check.statusCode != 401) return null;
+        await prefs.remove(_cloudTokenKey);
+      }
+      final profile = await load();
+      final created = await http.post(Uri.parse('$_apiBase/v1/players'),
+        headers: headers,
+        body: jsonEncode({
+          'name': profile.name, 'title': profile.title, 'bio': profile.bio,
+          'country': profile.country, 'region': profile.region,
+        }),
+      ).timeout(const Duration(seconds: 8));
+      if (created.statusCode != 201) return null;
+      final data = jsonDecode(created.body) as Map<String, dynamic>;
+      token = data['token'] as String?;
+      if (token == null || token.isEmpty) return null;
+      await prefs.setString(_cloudTokenKey, token);
+      return token;
+    } catch (_) {
+      return null;
+    }
+  }
+
   static Future<void> _syncCloudProfile(SharedPreferences prefs, X12OPlayerProfile profile) async {
     final uri = Uri.parse('$_apiBase/v1/players');
     final existingToken = prefs.getString(_cloudTokenKey);
