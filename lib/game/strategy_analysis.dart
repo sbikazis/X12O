@@ -78,7 +78,7 @@ class StrategyAnalysis {
       // creating several future threats are also meaningful strategic choices.
       final value = immediate * 100 +
           (blocksThreat ? 85 : 0) +
-          (followUps.clamp(0, 4) * 18) -
+          (followUps.clamp(0, 4).toInt() * 18) -
           _edgePenalty(cell);
 
       evaluations.add(TacticalMoveEvaluation(
