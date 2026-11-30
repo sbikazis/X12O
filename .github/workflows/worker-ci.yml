@@ -90,7 +90,10 @@ jobs:
           assert.equal((await profilePatch.json()).player.title, 'Verified Rival');
           const unauthenticatedProfile = await fetch(base + '/v1/players/me');
           assert.equal(unauthenticatedProfile.status, 401);
-          const unauthenticatedRoom = await fetch(base + '/v1/rooms', {method: 'POST'});
+          const unauthenticatedRoom = await fetch(base + '/v1/rooms', {
+            method: 'POST', headers: {'content-type': 'application/json'},
+            body: JSON.stringify({name: 'Unauthenticated'}),
+          });
           assert.equal(unauthenticatedRoom.status, 401);
           const createdResponse = await fetch(base + '/v1/rooms', {
             method: 'POST',
