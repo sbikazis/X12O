@@ -272,6 +272,12 @@ jobs:
           assert.equal(queueOneResponse.status, 200);
           const queueOne = await queueOneResponse.json();
           assert.equal(queueOne.status, 'waiting');
+          const duplicateQueueResponse = await fetch(base + '/v1/matchmaking/join', {
+            method: 'POST', headers: {'content-type': 'application/json', Authorization: 'Bearer ' + playerCreated.token},
+            body: JSON.stringify({name: 'Queue One', mode: 'classic'}),
+          });
+          const duplicateQueue = await duplicateQueueResponse.json();
+          assert.equal(duplicateQueue.ticket, queueOne.ticket);
           const queueTwoResponse = await fetch(base + '/v1/matchmaking/join', {
             method: 'POST', headers: {'content-type': 'application/json', Authorization: 'Bearer ' + guestCreated.token},
             body: JSON.stringify({name: 'Queue Two', mode: 'classic'}),
