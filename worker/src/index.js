@@ -514,6 +514,136 @@ export default {
       return json({ removed: true });
     }
 
+    if (path === "/v1/challenges" && request.method === "GET") {
+      if (!env.X12O_DB) return json({ error: "DATABASE_UNAVAILABLE" }, 503);
+      const player = await authenticatedPlayer(request, env);
+      if (!player) return json({ error: "UNAUTHORIZED" }, 401);
+      const now = Date.now();
+      await env.X12O_DB.prepare("UPDATE friend_challenges SET status = 'expired', updated_at = ? WHERE status = 'pending' AND expires_at <= ?")
+        .bind(now, now).run();
+      const result = await env.X12O_DB.prepare(
+        "SELECT c.id, c.mode, c.status, c.created_at, c.expires_at, CASE WHEN c.requester_id = ? THEN 'outgoing' ELSE 'incoming' END AS direction, CASE WHEN c.requester_id = ? THEN c.addressee_id ELSE c.requester_id END AS player_id, CASE WHEN c.requester_id = ? THEN target.display_name ELSE sender.display_name END AS player_name FROM friend_challenges c JOIN players sender ON sender.id = c.requester_id JOIN players target ON target.id = c.addressee_id WHERE (c.requester_id = ? OR c.addressee_id = ?) AND c.status IN ('pending','accepted') AND c.expires_at > ? ORDER BY c.created_at DESC LIMIT 50"
+      ).bind(player.id, player.id, player.id, player.id, player.id, now).all();
+      return json({ challenges: result.results ?? [] });
+    }
+
+    if (path === "/v1/challenges" && request.method === "POST") {
+      if (!env.X12O_DB) return json({ error: "DATABASE_UNAVAILABLE" }, 503);
+      const player = await authenticatedPlayer(request, env);
+      if (!player) return json({ error: "UNAUTHORIZED" }, 401);
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
+      const targetId = String(body?.playerId ?? "");
+      if (!targetId || targetId === player.id) return json({ error: "INVALID_TARGET" }, 400);
+      const target = await env.X12O_DB.prepare("SELECT id, display_name FROM players WHERE id = ?").bind(targetId).first();
+      if (!target) return json({ error: "PLAYER_NOT_FOUND" }, 404);
+      const friendship = await env.X12O_DB.prepare(
+        "SELECT status FROM friendships WHERE status = 'accepted' AND ((requester_id = ? AND addressee_id = ?) OR (requester_id = ? AND addressee_id = ?)) LIMIT 1"
+      ).bind(player.id, targetId, targetId, player.id).first();
+      if (!friendship) return json({ error: "FRIENDS_ONLY" }, 403);
+      const existing = await env.X12O_DB.prepare(
+        "SELECT id FROM friend_challenges WHERE requester_id = ? AND addressee_id = ? AND status = 'pending' AND expires_at > ? LIMIT 1"
+      ).bind(player.id, targetId, Date.now()).first();
+      if (existing) return json({ error: "CHALLENGE_ALREADY_PENDING", challengeId: existing.id }, 409);
+      const mode = body?.mode === "dominion" ? "dominion" : "classic";
+      const challengeId = crypto.randomUUID();
+      const now = Date.now();
+      const expiresAt = now + ROOM_LIFETIME_MS;
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const roomCode = randomString(8, CODE_ALPHABET);
+        const hostToken = randomToken();
+        const room = env.MATCH_ROOMS.getByName(roomCode);
+        try {
+          await room.createRoom({
+            code: roomCode, hostToken, hostName: player.display_name, hostPlayerId: player.id,
+            mode, ranked: false, now,
+          });
+          await env.X12O_DB.prepare(
+            "INSERT INTO friend_challenges (id, requester_id, addressee_id, mode, room_code, host_token, status, created_at, updated_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)"
+          ).bind(challengeId, player.id, targetId, mode, roomCode, hostToken, now, now, expiresAt).run();
+          return json({ id: challengeId, status: "pending", mode, playerName: target.display_name, expiresAt }, 201);
+        } catch (error) {
+          if (error instanceof Error && error.message === "ROOM_CODE_TAKEN") continue;
+          return json({ error: "CHALLENGE_CREATION_FAILED" }, 503);
+        }
+      }
+      return json({ error: "CHALLENGE_CREATION_FAILED" }, 503);
+    }
+
+    const challengeMatch = path.match(/^\\/v1\\/challenges\\/([a-f0-9-]+)$/i);
+    if (challengeMatch && request.method === "GET") {
+      const player = await authenticatedPlayer(request, env);
+      if (!player) return json({ error: "UNAUTHORIZED" }, 401);
+      const challenge = await env.X12O_DB.prepare(
+        "SELECT * FROM friend_challenges WHERE id = ? AND (requester_id = ? OR addressee_id = ?) LIMIT 1"
+      ).bind(challengeMatch[1], player.id, player.id).first();
+      if (!challenge) return json({ error: "CHALLENGE_NOT_FOUND" }, 404);
+      if (challenge.expires_at <= Date.now() && challenge.status === "pending") {
+        await env.X12O_DB.prepare("UPDATE friend_challenges SET status = 'expired', updated_at = ? WHERE id = ? AND status = 'pending'")
+          .bind(Date.now(), challenge.id).run();
+        return json({ id: challenge.id, status: "expired" });
+      }
+      if (challenge.status !== "accepted") return json({ id: challenge.id, status: challenge.status, mode: challenge.mode });
+      const isHost = challenge.requester_id === player.id;
+      const token = isHost ? challenge.host_token : challenge.guest_token;
+      if (!token) return json({ error: "CHALLENGE_SESSION_UNAVAILABLE" }, 503);
+      const state = await env.MATCH_ROOMS.getByName(challenge.room_code).getRoomState();
+      if (!state) return json({ error: "ROOM_NOT_FOUND" }, 404);
+      return json({
+        id: challenge.id, status: "accepted",
+        session: {
+          roomCode: challenge.room_code, seat: isHost ? "x" : "o", token,
+          inviteUrl: new URL("/invite/" + challenge.room_code, url.origin).toString(), state,
+        },
+      });
+    }
+
+    if (challengeMatch && request.method === "PATCH") {
+      const player = await authenticatedPlayer(request, env);
+      if (!player) return json({ error: "UNAUTHORIZED" }, 401);
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
+      const action = body?.action;
+      if (!["accept", "decline", "cancel"].includes(action)) return json({ error: "INVALID_ACTION" }, 400);
+      const challenge = await env.X12O_DB.prepare(
+        "SELECT * FROM friend_challenges WHERE id = ? AND (requester_id = ? OR addressee_id = ?) LIMIT 1"
+      ).bind(challengeMatch[1], player.id, player.id).first();
+      if (!challenge) return json({ error: "CHALLENGE_NOT_FOUND" }, 404);
+      const isHost = challenge.requester_id === player.id;
+      if ((action === "cancel" && !isHost) || (action !== "cancel" && isHost)) return json({ error: "NOT_ALLOWED" }, 403);
+      if (challenge.status !== "pending") return json({ error: "CHALLENGE_NOT_PENDING" }, 409);
+      const now = Date.now();
+      if (challenge.expires_at <= now) {
+        await env.X12O_DB.prepare("UPDATE friend_challenges SET status = 'expired', updated_at = ? WHERE id = ?")
+          .bind(now, challenge.id).run();
+        return json({ error: "CHALLENGE_EXPIRED" }, 410);
+      }
+      if (action === "decline" || action === "cancel") {
+        await env.X12O_DB.prepare("UPDATE friend_challenges SET status = ?, updated_at = ? WHERE id = ? AND status = 'pending'")
+          .bind(action === "decline" ? "declined" : "cancelled", now, challenge.id).run();
+        return json({ id: challenge.id, status: action === "decline" ? "declined" : "cancelled" });
+      }
+      const guestToken = randomToken();
+      try {
+        const state = await env.MATCH_ROOMS.getByName(challenge.room_code).joinRoom({
+          guestToken, guestName: player.display_name, guestPlayerId: player.id,
+        });
+        await env.X12O_DB.prepare("UPDATE friend_challenges SET status = 'accepted', guest_token = ?, updated_at = ? WHERE id = ? AND status = 'pending'")
+          .bind(guestToken, now, challenge.id).run();
+        return json({
+          id: challenge.id, status: "accepted",
+          session: {
+            roomCode: challenge.room_code, seat: "o", token: guestToken,
+            inviteUrl: new URL("/invite/" + challenge.room_code, url.origin).toString(), state,
+          },
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "ROOM_JOIN_FAILED";
+        const status = message === "ROOM_FULL" ? 409 : message === "ROOM_NOT_FOUND" ? 404 : 400;
+        return json({ error: message }, status);
+      }
+    }
+
     if (path === "/v1/leaderboard" && request.method === "GET") {
       if (!env.X12O_DB) return json({ error: "DATABASE_UNAVAILABLE" }, 503);
       const requestedLimit = Number(url.searchParams.get("limit") ?? 25);
