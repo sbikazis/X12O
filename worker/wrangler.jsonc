@@ -7,10 +7,12 @@
   "observability": { "enabled": true },
   "durable_objects": {
     "bindings": [
-      { "name": "MATCH_ROOMS", "class_name": "MatchRoom" }
+      { "name": "MATCH_ROOMS", "class_name": "MatchRoom" },
+      { "name": "MATCHMAKING", "class_name": "MatchmakingQueue" }
     ]
   },
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["MatchRoom"] }
+    { "tag": "v1", "new_sqlite_classes": ["MatchRoom"] },
+    { "tag": "v2", "new_sqlite_classes": ["MatchmakingQueue"] }
   ]
 }
