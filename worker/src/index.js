@@ -494,7 +494,7 @@ export default {
       return json({ status: action === "accept" ? "accepted" : "declined" });
     }
 
-    const friendRemove = path.match(/^\\/v1\\/friends\\/([a-f0-9-]+)$/i);
+    const friendRemove = path.match(/^\/v1\/friends\/([a-f0-9-]+)$/i);
     if (friendRemove && request.method === "DELETE") {
       const player = await authenticatedPlayer(request, env);
       if (!player) return json({ error: "UNAUTHORIZED" }, 401);
