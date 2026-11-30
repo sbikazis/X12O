@@ -58,6 +58,13 @@ jobs:
           const playerCreated = await playerResponse.json();
           assert.ok(playerCreated.player.id);
           assert.ok(playerCreated.token);
+          const guestCreateResponse = await fetch(base + '/v1/players', {
+            method: 'POST', headers: {'content-type': 'application/json'},
+            body: JSON.stringify({name: 'Profile Guest', country: 'Morocco', region: 'Agadir'}),
+          });
+          assert.equal(guestCreateResponse.status, 201);
+          const guestCreated = await guestCreateResponse.json();
+          assert.ok(guestCreated.player.id);
           const profileResponse = await fetch(base + '/v1/players/me', {
             headers: {Authorization: 'Bearer ' + playerCreated.token},
           });
@@ -83,9 +90,11 @@ jobs:
           assert.equal((await profilePatch.json()).player.title, 'Verified Rival');
           const unauthenticatedProfile = await fetch(base + '/v1/players/me');
           assert.equal(unauthenticatedProfile.status, 401);
+          const unauthenticatedRoom = await fetch(base + '/v1/rooms', {method: 'POST'});
+          assert.equal(unauthenticatedRoom.status, 401);
           const createdResponse = await fetch(base + '/v1/rooms', {
             method: 'POST',
-            headers: {'content-type': 'application/json'},
+            headers: {'content-type': 'application/json', Authorization: 'Bearer ' + playerCreated.token},
             body: JSON.stringify({name: 'Host'}),
           });
           assert.equal(createdResponse.status, 201);
@@ -94,7 +103,7 @@ jobs:
           assert.equal(created.state.status, 'waiting');
           const joinedResponse = await fetch(base + '/v1/rooms/' + created.roomCode + '/join', {
             method: 'POST',
-            headers: {'content-type': 'application/json'},
+            headers: {'content-type': 'application/json', Authorization: 'Bearer ' + guestCreated.token},
             body: JSON.stringify({name: 'Guest'}),
           });
           assert.equal(joinedResponse.status, 200);
@@ -108,7 +117,7 @@ jobs:
           assert.equal(current.state.players.o, 'Guest');
           const thirdJoin = await fetch(base + '/v1/rooms/' + created.roomCode + '/join', {
             method: 'POST',
-            headers: {'content-type': 'application/json'},
+            headers: {'content-type': 'application/json', Authorization: 'Bearer ' + playerCreated.token},
             body: JSON.stringify({name: 'Third'}),
           });
           assert.equal(thirdJoin.status, 409);
@@ -117,6 +126,11 @@ jobs:
           const socketUrl = base.replace('http:', 'ws:') + '/v1/rooms/' + created.roomCode + '/connect';
           const openSocket = (token) => new Promise((resolve, reject) => {
             const socket = new WebSocket(socketUrl, {headers: {Authorization: 'Bearer ' + token}});
+            socket.once('open', () => resolve(socket));
+            socket.once('error', reject);
+          });
+          const openSocketFor = (url, token) => new Promise((resolve, reject) => {
+            const socket = new WebSocket(url, {headers: {Authorization: 'Bearer ' + token}});
             socket.once('open', () => resolve(socket));
             socket.once('error', reject);
           });
@@ -153,7 +167,7 @@ jobs:
           guestSocket.close();
           const domCreateResponse = await fetch(base + '/v1/rooms', {
             method: 'POST',
-            headers: {'content-type': 'application/json'},
+            headers: {'content-type': 'application/json', Authorization: 'Bearer ' + playerCreated.token},
             body: JSON.stringify({name: 'Dom Host', mode: 'dominion'}),
           });
           assert.equal(domCreateResponse.status, 201);
@@ -162,7 +176,7 @@ jobs:
           assert.equal(domCreated.state.xEnergy, 2);
           const domJoinResponse = await fetch(base + '/v1/rooms/' + domCreated.roomCode + '/join', {
             method: 'POST',
-            headers: {'content-type': 'application/json'},
+            headers: {'content-type': 'application/json', Authorization: 'Bearer ' + guestCreated.token},
             body: JSON.stringify({name: 'Dom Guest'}),
           });
           assert.equal(domJoinResponse.status, 200);
@@ -248,21 +262,21 @@ jobs:
           domGuest.close();
 
           const queueOneResponse = await fetch(base + '/v1/matchmaking/join', {
-            method: 'POST', headers: {'content-type': 'application/json'},
+            method: 'POST', headers: {'content-type': 'application/json', Authorization: 'Bearer ' + playerCreated.token},
             body: JSON.stringify({name: 'Queue One', mode: 'classic'}),
           });
           assert.equal(queueOneResponse.status, 200);
           const queueOne = await queueOneResponse.json();
           assert.equal(queueOne.status, 'waiting');
           const queueTwoResponse = await fetch(base + '/v1/matchmaking/join', {
-            method: 'POST', headers: {'content-type': 'application/json'},
+            method: 'POST', headers: {'content-type': 'application/json', Authorization: 'Bearer ' + guestCreated.token},
             body: JSON.stringify({name: 'Queue Two', mode: 'classic'}),
           });
           assert.equal(queueTwoResponse.status, 200);
           const queueTwo = await queueTwoResponse.json();
           assert.equal(queueTwo.status, 'matched');
           assert.equal(queueTwo.session.seat, 'o');
-          const queueOnePoll = await fetch(base + '/v1/matchmaking/' + queueOne.ticket);
+          const queueOnePoll = await fetch(base + '/v1/matchmaking/' + queueOne.ticket, {headers: {Authorization: 'Bearer ' + playerCreated.token}});
           assert.equal(queueOnePoll.status, 200);
           const queueOneResult = await queueOnePoll.json();
           assert.equal(queueOneResult.status, 'matched');
@@ -270,5 +284,54 @@ jobs:
           assert.equal(queueOneResult.session.roomCode, queueTwo.session.roomCode);
           assert.equal(queueOneResult.session.state.status, 'playing');
 
-          console.log('Classic, Dominion and global matchmaking lifecycle passed.');
+
+
+          const finishRoomResponse = await fetch(base + '/v1/rooms', {
+            method: 'POST', headers: {'content-type': 'application/json', Authorization: 'Bearer ' + playerCreated.token},
+            body: JSON.stringify({mode: 'classic'}),
+          });
+          assert.equal(finishRoomResponse.status, 201);
+          const finishRoom = await finishRoomResponse.json();
+          const finishJoinResponse = await fetch(base + '/v1/rooms/' + finishRoom.roomCode + '/join', {
+            method: 'POST', headers: {'content-type': 'application/json', Authorization: 'Bearer ' + guestCreated.token},
+            body: JSON.stringify({}),
+          });
+          assert.equal(finishJoinResponse.status, 200);
+          const finishGuest = await finishJoinResponse.json();
+          const finishSocketUrl = base.replace('http:', 'ws:') + '/v1/rooms/' + finishRoom.roomCode + '/connect';
+          const finishHostSocket = await openSocketFor(finishSocketUrl, finishRoom.token);
+          const finishGuestSocket = await openSocketFor(finishSocketUrl, finishGuest.token);
+          await Promise.all([nextMessage(finishHostSocket), nextMessage(finishGuestSocket)]);
+          for (let move = 0; move < 144; move++) {
+            const hostNext = nextMessage(finishHostSocket);
+            const guestNext = nextMessage(finishGuestSocket);
+            const socket = move % 2 === 0 ? finishHostSocket : finishGuestSocket;
+            socket.send(JSON.stringify({type: 'place', seq: move, cell: move}));
+            const states = await Promise.all([hostNext, guestNext]);
+            assert.equal(states[0].state.revision, move + 1);
+            if (move === 143) assert.equal(states[0].state.status, 'finished');
+          }
+          finishHostSocket.close();
+          finishGuestSocket.close();
+          const cloudHistoryX = await fetch(base + '/v1/players/me/matches', {
+            headers: {Authorization: 'Bearer ' + playerCreated.token},
+          });
+          const cloudHistoryO = await fetch(base + '/v1/players/me/matches', {
+            headers: {Authorization: 'Bearer ' + guestCreated.token},
+          });
+          assert.equal(cloudHistoryX.status, 200);
+          assert.equal(cloudHistoryO.status, 200);
+          const historyX = await cloudHistoryX.json();
+          const historyO = await cloudHistoryO.json();
+          assert.equal(historyX.matches.length, 1);
+          assert.equal(historyO.matches.length, 1);
+          assert.equal(historyX.matches[0].opponent_name, 'Profile Guest');
+          assert.equal(historyO.matches[0].opponent_name, 'Profile Smoke');
+          const rankedPlayer = await fetch(base + '/v1/leaderboard?limit=10');
+          const ranked = (await rankedPlayer.json()).players;
+          assert.equal(ranked.find((player) => player.id === playerCreated.player.id).matches_played, 1);
+          assert.equal(ranked.find((player) => player.id === guestCreated.player.id).matches_played, 1);
+
+          console.log('Authenticated matchmaking, persistent match history, rating and XP lifecycle passed.');
+
           NODE
