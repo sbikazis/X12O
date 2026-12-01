@@ -8,7 +8,10 @@ void main() {
     var state = NexusEngine.initialState();
     state = NexusEngine.endTurn(state);
     final action = NexusAi.chooseAction(state);
-    expect(NexusEngine.legalActions(state), contains(action));
+    expect(NexusEngine.legalActions(state).any((candidate) =>
+        candidate.kind == action.kind &&
+        candidate.source == action.source &&
+        candidate.target == action.target), isTrue);
   });
 
   test('Nexus AI selection is deterministic for the same state', () {
