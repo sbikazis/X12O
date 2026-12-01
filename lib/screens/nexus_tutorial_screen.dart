@@ -41,7 +41,7 @@ class _NexusTutorialScreenState extends State<NexusTutorialScreen> {
       eyebrow: 'CORE ACTIONS',
       title: 'BUILD. REPOSITION. BREAK.',
       body: 'DEPLOY extends your connected network. MOVE shifts a connected node one adjacent cell. STRIKE attacks an adjacent enemy node; a Shield absorbs one hit. FORTIFY gives a friendly node a Shield. WAIT spends an AP without Energy.',
-      icon: Icons.tactic_rounded,
+      icon: Icons.grid_view_rounded,
       color: Palette.lime,
       facts: ['DEPLOY · expand from your network', 'MOVE / STRIKE · reposition or attack', 'FORTIFY / WAIT · protect or pass'],
     ),
