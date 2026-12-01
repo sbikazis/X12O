@@ -4,6 +4,7 @@ import '../app.dart';
 import '../game/nexus/nexus_types.dart';
 import '../game/nexus/nexus_clock.dart';
 import 'nexus_match_screen.dart';
+import 'nexus_tutorial_screen.dart';
 
 class NexusForceSelectionScreen extends StatefulWidget {
   const NexusForceSelectionScreen({super.key, this.vsAi = false});
@@ -72,6 +73,15 @@ class _NexusForceSelectionScreenState extends State<NexusForceSelectionScreen> {
       appBar: AppBar(
         title: const Text('CHOOSE YOUR FORCES',
           style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+        actions: [
+          TextButton.icon(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const NexusTutorialScreen(),
+            )),
+            icon: const Icon(Icons.school_outlined, size: 16),
+            label: const Text('HOW TO PLAY', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900)),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Column(
