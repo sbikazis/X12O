@@ -7,7 +7,8 @@ abstract final class NexusEngine {
   static const energyPerTurn = 2;
   static const actionsPerTurn = 2;
 
-  static NexusState initialState() => NexusState.initial();
+  static NexusState initialState({Map<NexusPlayer, Set<NexusForce>>? selectedForces}) =>
+      NexusState.initial(selectedForces: selectedForces);
 
   /// Returns the IDs of all nodes connected to [player]'s immutable Anchor.
   static Set<String> connectedNodeIds(

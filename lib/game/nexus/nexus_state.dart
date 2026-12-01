@@ -83,7 +83,7 @@ class NexusState {
         suppressedRelays = Set.unmodifiable(suppressedRelays),
         crownWardsUsed = Set.unmodifiable(crownWardsUsed);
 
-  factory NexusState.initial() {
+  factory NexusState.initial({Map<NexusPlayer, Set<NexusForce>>? selectedForces}) {
     final nodes = <HexCoord, NexusNode>{};
     for (final player in NexusPlayer.values) {
       final positions = NexusBoard.startingNodes[player]!;
@@ -103,7 +103,7 @@ class NexusState {
       completedTurns: const {NexusPlayer.alpha: 0, NexusPlayer.beta: 0},
       activePlayer: NexusPlayer.alpha,
       nextNodeSequence: 3,
-      selectedForces: const {
+      selectedForces: selectedForces ?? const {
         NexusPlayer.alpha: {NexusForce.voidForce, NexusForce.tide},
         NexusPlayer.beta: {NexusForce.nova, NexusForce.life},
       },

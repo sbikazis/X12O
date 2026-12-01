@@ -10,16 +10,27 @@ import '../game/nexus/nexus_types.dart';
 import '../widgets/nexus_board_widget.dart';
 
 class NexusMatchScreen extends StatefulWidget {
-  const NexusMatchScreen({super.key, this.vsAi = false});
+  const NexusMatchScreen({
+    super.key,
+    this.vsAi = false,
+    this.selectedForces,
+  });
 
   final bool vsAi;
+  final Map<NexusPlayer, Set<NexusForce>>? selectedForces;
 
   @override
   State<NexusMatchScreen> createState() => _NexusMatchScreenState();
 }
 
 class _NexusMatchScreenState extends State<NexusMatchScreen> {
-  NexusState _state = NexusEngine.initialState();
+  late NexusState _state;
+
+  @override
+  void initState() {
+    super.initState();
+    _state = NexusEngine.initialState(selectedForces: widget.selectedForces);
+  }
   NexusActionKind _action = NexusActionKind.deploy;
   HexCoord? _source;
   bool _aiThinking = false;
@@ -211,7 +222,7 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
           IconButton(
             tooltip: 'Restart local match',
             onPressed: () => setState(() {
-              _state = NexusEngine.initialState();
+              _state = NexusEngine.initialState(selectedForces: widget.selectedForces);
               _source = null;
               _action = NexusActionKind.deploy;
               _selectedForce = null;
