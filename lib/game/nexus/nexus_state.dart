@@ -44,6 +44,7 @@ class NexusState {
         NexusPlayer.beta: 0,
       },
       activePlayer: NexusPlayer.alpha,
+      nextNodeSequence: 3,
     );
   }
 
