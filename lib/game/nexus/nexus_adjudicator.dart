@@ -4,7 +4,7 @@ import 'nexus_objectives.dart';
 import 'nexus_state.dart';
 import 'nexus_types.dart';
 
-enum NexusVictoryReason { nexusDominance, coreCollapse, surrender, timeForfeit }
+enum NexusVictoryReason { nexusDominance, coreCollapse, surrender, timeForfeit, judgesDecision }
 
 class NexusVictory {
   const NexusVictory({required this.winner, required this.reason});

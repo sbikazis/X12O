@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../game/nexus/nexus_engine.dart';
 import '../game/nexus/nexus_ai.dart';
+import '../game/nexus/nexus_adjudicator.dart';
+import '../game/nexus/nexus_clock.dart';
 import '../game/nexus/nexus_abilities.dart';
 import '../game/nexus/nexus_objectives.dart';
 import '../game/nexus/nexus_state.dart';
@@ -14,10 +18,12 @@ class NexusMatchScreen extends StatefulWidget {
     super.key,
     this.vsAi = false,
     this.selectedForces,
+    this.format = NexusMatchFormat.standardNexus,
   });
 
   final bool vsAi;
   final Map<NexusPlayer, Set<NexusForce>>? selectedForces;
+  final NexusMatchFormat format;
 
   @override
   State<NexusMatchScreen> createState() => _NexusMatchScreenState();
@@ -25,11 +31,135 @@ class NexusMatchScreen extends StatefulWidget {
 
 class _NexusMatchScreenState extends State<NexusMatchScreen> {
   late NexusState _state;
+  late NexusClockState _clock;
+  late Timer _clockTimer;
+  NexusRoundAccumulator _roundAccumulator = NexusRoundAccumulator();
+  NexusMatchAdjudicator _adjudicator = NexusMatchAdjudicator();
+  NexusJudgeScorecard? _lastScorecard;
+  NexusVictory? _victory;
+  bool _draw = false;
+  double _alphaMatchPoints = 0;
+  double _betaMatchPoints = 0;
+
+  bool get _matchOver =>
+      _victory != null || _draw || _clock.phase == NexusClockPhase.finished;
 
   @override
   void initState() {
     super.initState();
     _state = NexusEngine.initialState(selectedForces: widget.selectedForces);
+    _clock = NexusClockState.start(widget.format);
+    _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) => _onClockTick());
+  }
+
+  @override
+  void dispose() {
+    _clockTimer.cancel();
+    super.dispose();
+  }
+
+  void _finishWithVictory(NexusVictory victory) {
+    if (_victory != null || _draw) return;
+    _victory = victory;
+    _clock = _clock.copyWith(
+      phase: NexusClockPhase.finished,
+      winner: victory.winner,
+    );
+  }
+
+  void _syncAfterStateChange(NexusPlayer previousPlayer) {
+    if (_state.activePlayer != previousPlayer) {
+      _clock = NexusMatchClock.switchTurn(_clock, _state.activePlayer);
+      final collapse = _adjudicator.checkTurnStart(_state);
+      if (collapse != null) _finishWithVictory(collapse);
+    } else {
+      _clock = NexusMatchClock.acceptedAction(_clock);
+    }
+    final dominance = _adjudicator.observeAfterAction(_state);
+    if (dominance != null) _finishWithVictory(dominance);
+  }
+
+  void _onClockTick() {
+    if (!mounted || _matchOver) return;
+    if (_clock.phase == NexusClockPhase.breakTime) {
+      setState(() {
+        _clock = NexusMatchClock.tick(_clock).state;
+        if (_clock.phase == NexusClockPhase.ready) {
+          _clock = NexusMatchClock.startNextRound(_clock);
+          _state = NexusAbilityEngine.beginNextRound(_state).copyWith(
+            activePlayer: _clock.activePlayer,
+            actionPoints: {
+              NexusPlayer.alpha: _clock.activePlayer == NexusPlayer.alpha ? 2 : 0,
+              NexusPlayer.beta: _clock.activePlayer == NexusPlayer.beta ? 2 : 0,
+            },
+          );
+          _roundAccumulator = NexusRoundAccumulator();
+          _lastScorecard = null;
+        }
+      });
+      _scheduleAiTurn();
+      return;
+    }
+    if (_clock.phase != NexusClockPhase.playing) return;
+
+    _roundAccumulator.sample(_state);
+    final tick = NexusMatchClock.tick(_clock);
+    setState(() => _clock = tick.state);
+
+    if (tick.state.phase == NexusClockPhase.finished) {
+      setState(() {
+        _finishWithVictory(_adjudicator.declareTimeForfeit(tick.state.activePlayer));
+      });
+      return;
+    }
+
+    if (tick.autoPass) {
+      final previous = _state.activePlayer;
+      try {
+        setState(() {
+          _state = NexusEngine.apply(_state, NexusAction.wait());
+          _syncAfterStateChange(previous);
+        });
+        _scheduleAiTurn();
+      } on NexusRuleViolation catch (error) {
+        _message(error.message);
+      }
+    }
+
+    if (tick.roundExpired && !_matchOver) _judgeRound();
+  }
+
+  void _judgeRound() {
+    final score = NexusJudgeScorecard.score(
+      alpha: _roundAccumulator.performanceFor(NexusPlayer.alpha),
+      beta: _roundAccumulator.performanceFor(NexusPlayer.beta),
+    );
+    setState(() {
+      _lastScorecard = score;
+      _alphaMatchPoints += score.alphaTotal;
+      _betaMatchPoints += score.betaTotal;
+      final finalRound = widget.format != NexusMatchFormat.endlessConvergence &&
+          _clock.roundNumber >= widget.format.roundCount;
+      NexusPlayer? matchWinner;
+      if (finalRound) {
+        if (_alphaMatchPoints > _betaMatchPoints) {
+          matchWinner = NexusPlayer.alpha;
+        } else if (_betaMatchPoints > _alphaMatchPoints) {
+          matchWinner = NexusPlayer.beta;
+        }
+      }
+      _clock = NexusMatchClock.finishRound(_clock, matchWinner: matchWinner);
+      if (_clock.phase == NexusClockPhase.finished) {
+        if (matchWinner == null) {
+          _draw = true;
+        } else {
+          _finishWithVictory(NexusVictory(
+            winner: matchWinner,
+            reason: NexusVictoryReason.judgesDecision,
+          ));
+        }
+      }
+    });
   }
   NexusActionKind _action = NexusActionKind.deploy;
   HexCoord? _source;
@@ -64,7 +194,8 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
   }
 
   void _tapCell(HexCoord cell) {
-    if (_aiThinking || (widget.vsAi && _state.activePlayer == NexusPlayer.beta)) return;
+    if (_matchOver || _clock.phase != NexusClockPhase.playing ||
+        _aiThinking || (widget.vsAi && _state.activePlayer == NexusPlayer.beta)) return;
     if (_selectedForce != null) {
       final candidates = _legalAbilityActions.where((a) => a.force == _selectedForce);
       final needsSource = _selectedForce == NexusForce.voidForce ||
@@ -115,9 +246,11 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
 
   void _apply(NexusAction action) {
     try {
+      final previous = _state.activePlayer;
       setState(() {
         _state = NexusEngine.apply(_state, action);
         _source = null;
+        _syncAfterStateChange(previous);
       });
       _scheduleAiTurn();
     } on NexusRuleViolation catch (error) {
@@ -127,10 +260,12 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
 
   void _applyAbility(NexusAbilityAction action) {
     try {
+      final previous = _state.activePlayer;
       setState(() {
         _state = NexusAbilityEngine.apply(_state, action);
         _source = null;
         _selectedForce = null;
+        _syncAfterStateChange(previous);
       });
       _scheduleAiTurn();
     } on NexusRuleViolation catch (error) {
@@ -140,9 +275,11 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
 
   void _endTurn() {
     try {
+      final previous = _state.activePlayer;
       setState(() {
         _state = NexusEngine.endTurn(_state);
         _source = null;
+        _syncAfterStateChange(previous);
       });
       _scheduleAiTurn();
     } on NexusRuleViolation catch (error) {
@@ -151,14 +288,19 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
   }
 
   void _scheduleAiTurn() {
-    if (!widget.vsAi || _state.activePlayer != NexusPlayer.beta || _state.finished || _aiThinking) return;
+    if (!widget.vsAi || _state.activePlayer != NexusPlayer.beta ||
+        _state.finished || _matchOver ||
+        _clock.phase != NexusClockPhase.playing || _aiThinking) return;
     setState(() => _aiThinking = true);
     Future<void>.delayed(const Duration(milliseconds: 420), () {
-      if (!mounted || _state.activePlayer != NexusPlayer.beta || _state.finished) {
+      if (!mounted || _state.activePlayer != NexusPlayer.beta ||
+          _state.finished || _matchOver ||
+          _clock.phase != NexusClockPhase.playing) {
         if (mounted) setState(() => _aiThinking = false);
         return;
       }
       try {
+        final previous = _state.activePlayer;
         final ability = NexusAi.chooseAbilityAction(_state);
         if (ability != null) {
           setState(() {
@@ -166,6 +308,7 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
             _source = null;
             _selectedForce = null;
             _aiThinking = false;
+            _syncAfterStateChange(previous);
           });
         } else {
           final action = NexusAi.chooseAction(_state);
@@ -174,6 +317,7 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
             _source = null;
             _selectedForce = null;
             _aiThinking = false;
+            _syncAfterStateChange(previous);
           });
         }
         _scheduleAiTurn();
@@ -216,13 +360,33 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
     final active = _state.activePlayer;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('THE NEXUS',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 2)),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Text('THE NEXUS',
+              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 2)),
+            Text(_clock.phase == NexusClockPhase.breakTime
+                ? 'ROUND BREAK · ${_clock.breakSecondsRemaining}s'
+                : _clock.phase == NexusClockPhase.roundEnded
+                    ? 'JUDGES DECIDING'
+                    : 'ROUND ${_clock.roundNumber} · ${_formatClock(_clock.roundSecondsRemaining)}',
+              style: const TextStyle(color: Palette.gold, fontSize: 8, fontWeight: FontWeight.w800)),
+          ],
+        ),
         actions: [
           IconButton(
             tooltip: 'Restart local match',
             onPressed: () => setState(() {
               _state = NexusEngine.initialState(selectedForces: widget.selectedForces);
+              _clock = NexusClockState.start(widget.format);
+              _roundAccumulator = NexusRoundAccumulator();
+              _adjudicator = NexusMatchAdjudicator();
+              _lastScorecard = null;
+              _victory = null;
+              _draw = false;
+              _alphaMatchPoints = 0;
+              _betaMatchPoints = 0;
               _source = null;
               _action = NexusActionKind.deploy;
               _selectedForce = null;
@@ -252,6 +416,8 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
                 ],
               ),
             ),
+            if (_lastScorecard != null) _scorecardPanel(),
+            if (_victory != null || _draw) _resultPanel(),
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -259,7 +425,9 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
                   child: NexusBoardWidget(
                     state: _state,
                     selectedCell: _source,
-                    legalTargets: _aiThinking ? const {} : _legalTargets,
+                    legalTargets: _aiThinking || _clock.phase != NexusClockPhase.playing || _matchOver
+                        ? const {}
+                        : _legalTargets,
                     onCellTap: _tapCell,
                   ),
                 ),
@@ -294,7 +462,7 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: _state.finished || _aiThinking || (widget.vsAi && active == NexusPlayer.beta) ? null : () => _apply(NexusAction.wait()),
+                          onPressed: _state.finished || _matchOver || _clock.phase != NexusClockPhase.playing || _aiThinking || (widget.vsAi && active == NexusPlayer.beta) ? null : () => _apply(NexusAction.wait()),
                           icon: const Icon(Icons.hourglass_empty_rounded, size: 17),
                           label: const Text('WAIT'),
                           style: OutlinedButton.styleFrom(
@@ -307,7 +475,7 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
                       const SizedBox(width: 9),
                       Expanded(
                         child: FilledButton.icon(
-                          onPressed: _state.finished || _aiThinking || (widget.vsAi && active == NexusPlayer.beta) ? null : _endTurn,
+                          onPressed: _state.finished || _matchOver || _clock.phase != NexusClockPhase.playing || _aiThinking || (widget.vsAi && active == NexusPlayer.beta) ? null : _endTurn,
                           icon: const Icon(Icons.skip_next_rounded, size: 18),
                           label: const Text('END TURN'),
                           style: FilledButton.styleFrom(
@@ -340,6 +508,59 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
         ),
       ),
     );
+  }
+
+  Widget _scorecardPanel() {
+    final score = _lastScorecard!;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+      decoration: BoxDecoration(
+        color: Palette.panel,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: Palette.gold.withValues(alpha: .35)),
+      ),
+      child: Row(children: [
+        const Icon(Icons.gavel_rounded, color: Palette.gold, size: 17),
+        const SizedBox(width: 8),
+        Expanded(child: Text('ROUND ${_clock.roundNumber} · JUDGES',
+          style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900))),
+        Text('${score.alphaTotal.toStringAsFixed(1)} : ${score.betaTotal.toStringAsFixed(1)}',
+          style: const TextStyle(color: Palette.gold, fontSize: 12, fontWeight: FontWeight.w900)),
+      ]),
+    );
+  }
+
+  Widget _resultPanel() {
+    final title = _draw
+        ? 'MATCH DRAW'
+        : _victory?.reason == NexusVictoryReason.judgesDecision
+            ? (_victory!.winner == NexusPlayer.alpha ? 'ALPHA WINS · JUDGES' : 'BETA WINS · JUDGES')
+            : (_victory?.winner == NexusPlayer.alpha ? 'ALPHA WINS' : 'BETA WINS');
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Palette.panel,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: Palette.gold.withValues(alpha: .55)),
+      ),
+      child: Row(children: [
+        const Icon(Icons.emoji_events_rounded, color: Palette.gold, size: 20),
+        const SizedBox(width: 9),
+        Expanded(child: Text(title,
+          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900))),
+        Text('${_alphaMatchPoints.toStringAsFixed(1)} : ${_betaMatchPoints.toStringAsFixed(1)}',
+          style: const TextStyle(color: Palette.gold, fontWeight: FontWeight.w900)),
+      ]),
+    );
+  }
+
+  String _formatClock(int seconds) {
+    final safe = seconds.clamp(0, 999999);
+    final minutes = safe ~/ 60;
+    final remainder = safe % 60;
+    return '${minutes.toString().padLeft(2, '0')}:${remainder.toString().padLeft(2, '0')}';
   }
 
   Widget _playerPanel({
@@ -384,6 +605,10 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
             Text('$relays / 7', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
             const Spacer(),
             Text('AP ${_state.actionPointsFor(player)}', style: const TextStyle(color: Palette.muted, fontSize: 10)),
+            const SizedBox(width: 7),
+            Text('${_formatClock(_clock.bankFor(player))}',
+              style: TextStyle(color: active ? Palette.lime : Palette.muted,
+                fontSize: 9, fontWeight: FontWeight.w900)),
           ]),
         ],
       ),
@@ -392,7 +617,8 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
 
   Widget _forceButton(NexusForce force) {
     final selected = _selectedForce == force;
-    final available = _legalAbilityActions.any((action) => action.force == force);
+    final available = !_matchOver && _clock.phase == NexusClockPhase.playing &&
+        _legalAbilityActions.any((action) => action.force == force);
     final used = _state.usedForces(_state.activePlayer).contains(force);
     final color = switch (force) {
       NexusForce.voidForce => Palette.violet,
@@ -439,7 +665,8 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
 
   Widget _actionButton(NexusActionKind kind, String label, IconData icon) {
     final selected = _action == kind;
-    final enabled = _legalActions.any((action) => action.kind == kind);
+    final enabled = !_matchOver && _clock.phase == NexusClockPhase.playing &&
+        _legalActions.any((action) => action.kind == kind);
     final color = kind == NexusActionKind.strike
         ? Palette.coral
         : kind == NexusActionKind.fortify

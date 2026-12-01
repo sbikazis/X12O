@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../game/nexus/nexus_types.dart';
+import '../game/nexus/nexus_clock.dart';
 import 'nexus_match_screen.dart';
 
 class NexusForceSelectionScreen extends StatefulWidget {
@@ -14,6 +15,7 @@ class NexusForceSelectionScreen extends StatefulWidget {
 }
 
 class _NexusForceSelectionScreenState extends State<NexusForceSelectionScreen> {
+  NexusMatchFormat _format = NexusMatchFormat.standardNexus;
   final Set<NexusForce> _alpha = {};
   final Set<NexusForce> _beta = {};
   NexusPlayer _selecting = NexusPlayer.alpha;
@@ -57,6 +59,7 @@ class _NexusForceSelectionScreenState extends State<NexusForceSelectionScreen> {
       builder: (_) => NexusMatchScreen(
         vsAi: widget.vsAi,
         selectedForces: selected,
+        format: _format,
       ),
     ));
   }
@@ -87,6 +90,25 @@ class _NexusForceSelectionScreenState extends State<NexusForceSelectionScreen> {
                   const SizedBox(height: 5),
                   Text('Choose exactly two distinct forces. Their abilities can each be used once per round.',
                     style: TextStyle(color: Palette.muted, fontSize: 11, height: 1.5)),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<NexusMatchFormat>(
+                    value: _format,
+                    dropdownColor: Palette.panel,
+                    decoration: const InputDecoration(
+                      labelText: 'MATCH FORMAT',
+                      isDense: true,
+                      border: OutlineInputBorder(),
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: NexusMatchFormat.quickRift, child: Text('QUICK RIFT · 1 × 5 MIN')),
+                      DropdownMenuItem(value: NexusMatchFormat.standardNexus, child: Text('STANDARD · 3 × 3 MIN')),
+                      DropdownMenuItem(value: NexusMatchFormat.championsRift, child: Text('CHAMPION · 3 × 5 MIN')),
+                      DropdownMenuItem(value: NexusMatchFormat.endlessConvergence, child: Text('ENDLESS · 5 MIN BANK')),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) setState(() => _format = value);
+                    },
+                  ),
                   const SizedBox(height: 10),
                   Row(children: [
                     for (var i = 0; i < 2; i++) ...[
