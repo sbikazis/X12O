@@ -130,6 +130,14 @@ abstract final class NexusMatchClock {
       actionSecondsRemaining: actionRemaining,
     );
 
+    // The global round buzzer takes precedence at the exact boundary:
+    // no new action or personal-bank forfeit is accepted at/after the buzzer.
+    if (state.format != NexusMatchFormat.endlessConvergence &&
+        roundRemaining == 0) {
+      return NexusClockTick(base.copyWith(phase: NexusClockPhase.roundEnded),
+        roundExpired: true);
+    }
+
     if (banks[player] == 0) {
       return NexusClockTick(base.copyWith(
         phase: NexusClockPhase.finished,
@@ -154,11 +162,6 @@ abstract final class NexusMatchClock {
       ), autoPass: true);
     }
 
-    if (state.format != NexusMatchFormat.endlessConvergence &&
-        roundRemaining == 0) {
-      return NexusClockTick(base.copyWith(phase: NexusClockPhase.roundEnded),
-        roundExpired: true);
-    }
     return NexusClockTick(base);
   }
 

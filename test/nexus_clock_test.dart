@@ -58,6 +58,10 @@ void main() {
     var clock = NexusClockState.start(NexusMatchFormat.standardNexus);
     for (var second = 0; second < 180; second++) {
       clock = NexusMatchClock.tick(clock).state;
+      clock = NexusMatchClock.switchTurn(
+        clock,
+        clock.activePlayer.opponent,
+      );
     }
     expect(clock.phase, NexusClockPhase.roundEnded);
     clock = NexusMatchClock.finishRound(clock);
@@ -77,6 +81,10 @@ void main() {
     var clock = NexusClockState.start(NexusMatchFormat.quickRift);
     for (var second = 0; second < 300; second++) {
       clock = NexusMatchClock.tick(clock).state;
+      clock = NexusMatchClock.switchTurn(
+        clock,
+        clock.activePlayer.opponent,
+      );
     }
     clock = NexusMatchClock.finishRound(clock, matchWinner: NexusPlayer.alpha);
     expect(clock.phase, NexusClockPhase.finished);
