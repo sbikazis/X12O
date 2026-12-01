@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../game/nexus/nexus_engine.dart';
+import '../game/nexus/nexus_ai.dart';
 import '../game/nexus/nexus_objectives.dart';
 import '../game/nexus/nexus_state.dart';
 import '../game/nexus/nexus_types.dart';
 import '../widgets/nexus_board_widget.dart';
 
 class NexusMatchScreen extends StatefulWidget {
-  const NexusMatchScreen({super.key});
+  const NexusMatchScreen({super.key, this.vsAi = false});
+
+  final bool vsAi;
 
   @override
   State<NexusMatchScreen> createState() => _NexusMatchScreenState();
@@ -18,6 +21,7 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
   NexusState _state = NexusEngine.initialState();
   NexusActionKind _action = NexusActionKind.deploy;
   HexCoord? _source;
+  bool _aiThinking = false;
 
   List<NexusAction> get _legalActions => NexusEngine.legalActions(_state);
 
@@ -31,6 +35,7 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
   }
 
   void _tapCell(HexCoord cell) {
+    if (_aiThinking || (widget.vsAi && _state.activePlayer == NexusPlayer.beta)) return;
     final candidates = _legalActions.where((action) => action.kind == _action);
     if (_action == NexusActionKind.deploy ||
         _action == NexusActionKind.fortify) {
@@ -63,6 +68,7 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
         _state = NexusEngine.apply(_state, action);
         _source = null;
       });
+      _scheduleAiTurn();
     } on NexusRuleViolation catch (error) {
       _message(error.message);
     }
@@ -74,9 +80,35 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
         _state = NexusEngine.endTurn(_state);
         _source = null;
       });
+      _scheduleAiTurn();
     } on NexusRuleViolation catch (error) {
       _message(error.message);
     }
+  }
+
+  void _scheduleAiTurn() {
+    if (!widget.vsAi || _state.activePlayer != NexusPlayer.beta || _state.finished || _aiThinking) return;
+    setState(() => _aiThinking = true);
+    Future<void>.delayed(const Duration(milliseconds: 420), () {
+      if (!mounted || _state.activePlayer != NexusPlayer.beta || _state.finished) {
+        if (mounted) setState(() => _aiThinking = false);
+        return;
+      }
+      try {
+        final action = NexusAi.chooseAction(_state);
+        setState(() {
+          _state = NexusEngine.apply(_state, action);
+          _source = null;
+          _aiThinking = false;
+        });
+        _scheduleAiTurn();
+      } on NexusRuleViolation catch (error) {
+        if (mounted) {
+          setState(() => _aiThinking = false);
+          _message(error.message);
+        }
+      }
+    });
   }
 
   void _message(String message) {
@@ -143,7 +175,7 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
                   child: NexusBoardWidget(
                     state: _state,
                     selectedCell: _source,
-                    legalTargets: _legalTargets,
+                    legalTargets: _aiThinking ? const {} : _legalTargets,
                     onCellTap: _tapCell,
                   ),
                 ),
@@ -169,7 +201,7 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
-                          onPressed: _state.finished ? null : () => _apply(NexusAction.wait()),
+                          onPressed: _state.finished || _aiThinking || (widget.vsAi && active == NexusPlayer.beta) ? null : () => _apply(NexusAction.wait()),
                           icon: const Icon(Icons.hourglass_empty_rounded, size: 17),
                           label: const Text('WAIT'),
                           style: OutlinedButton.styleFrom(
@@ -182,7 +214,7 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
                       const SizedBox(width: 9),
                       Expanded(
                         child: FilledButton.icon(
-                          onPressed: _state.finished ? null : _endTurn,
+                          onPressed: _state.finished || _aiThinking || (widget.vsAi && active == NexusPlayer.beta) ? null : _endTurn,
                           icon: const Icon(Icons.skip_next_rounded, size: 18),
                           label: const Text('END TURN'),
                           style: FilledButton.styleFrom(
@@ -196,9 +228,11 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
                   ),
                   const SizedBox(height: 7),
                   Text(
-                    _source == null
-                        ? 'Choose an action, then select a highlighted cell.'
-                        : 'Choose a highlighted destination for the selected node.',
+                    _aiThinking
+                        ? 'NEXUS TACTICIAN IS ANALYZING THE BOARD…'
+                        : _source == null
+                            ? 'Choose an action, then select a highlighted cell.'
+                            : 'Choose a highlighted destination for the selected node.',
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: Palette.muted, fontSize: 10),
                   ),
@@ -237,7 +271,7 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
             Container(width: 7, height: 7,
               decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
             const SizedBox(width: 7),
-            Text(player == NexusPlayer.alpha ? 'ALPHA' : 'BETA',
+            Text(player == NexusPlayer.alpha ? 'ALPHA' : (widget.vsAi ? 'NEXUS AI' : 'BETA'),
               style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 1.2)),
             const Spacer(),
             if (active) const Text('ACTIVE', style: TextStyle(color: Palette.lime, fontSize: 8, fontWeight: FontWeight.w900)),
@@ -271,7 +305,7 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
       color: selected ? color.withValues(alpha: .16) : Palette.panel,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
-        onTap: enabled ? () => _chooseAction(kind) : null,
+        onTap: enabled && !_aiThinking && !(widget.vsAi && _state.activePlayer == NexusPlayer.beta) ? () => _chooseAction(kind) : null,
         borderRadius: BorderRadius.circular(12),
         child: Container(
           height: 55,

@@ -99,7 +99,7 @@ class _MatchSetupScreenState extends State<MatchSetupScreen> {
       Text(x12oText(context, 'Same scoring DNA. Two different ways to master the board.'),
         style: const TextStyle(color: Palette.muted, fontSize: 12, height: 1.5)),
       const SizedBox(height: 18),
-      if (_opponent == _Opponent.local)
+      if (_opponent != _Opponent.online)
         _modeCard(
           title: 'X12O — THE NEXUS',
           subtitle: 'The new hex strategy game',
@@ -107,11 +107,11 @@ class _MatchSetupScreenState extends State<MatchSetupScreen> {
           icon: Icons.hub_rounded,
           color: Palette.violet,
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const NexusMatchScreen()),
+            MaterialPageRoute<void>(builder: (_) => NexusMatchScreen(vsAi: _opponent == _Opponent.ai)),
           ),
           footnote: 'NEW STRATEGY EXPERIENCE',
         ),
-      if (_opponent == _Opponent.local) const SizedBox(height: 12),
+      if (_opponent != _Opponent.online) const SizedBox(height: 12),
       _modeCard(
         title: 'CLASSIC',
         subtitle: 'Pure board mastery',
