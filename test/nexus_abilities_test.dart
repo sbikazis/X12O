@@ -127,12 +127,12 @@ void main() {
   test('Endless force cooldown becomes ready after ten completed owner turns', () {
     final state = fixture(
       active: NexusPlayer.alpha, forces: {NexusForce.nova},
-      nodes: [n('a1', NexusPlayer.alpha, 3,-1)],
+      nodes: [n('a1', NexusPlayer.alpha, 3,-1),
+        n('a2', NexusPlayer.alpha, 2,-1)],
     ).copyWith(endlessMode: true);
-    final first = NexusAbilityEngine.apply(
-      state,
-      NexusAbilityEngine.legalActions(state).single,
-    );
+    final firstAction = NexusAbilityEngine.legalActions(state).firstWhere(
+      (action) => action.target == const HexCoord(3,-1));
+    final first = NexusAbilityEngine.apply(state, firstAction);
     expect(NexusAbilityEngine.legalActions(first), isEmpty);
     final ready = first.copyWith(
       completedTurns: const {NexusPlayer.alpha: 12, NexusPlayer.beta: 2},
