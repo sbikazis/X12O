@@ -176,6 +176,7 @@ class NexusRoundPerformance {
     required this.centralRelayControlSeconds,
     required this.tacticalImpactUnits,
     required this.formationPoints,
+    this.totalOwnedNodeSeconds = 0,
   });
 
   final double outerRelayControlSeconds;
@@ -183,10 +184,14 @@ class NexusRoundPerformance {
   final double centralRelayControlSeconds;
   final double tacticalImpactUnits;
   final double formationPoints;
+  final double totalOwnedNodeSeconds;
 
   double rawFor(NexusJudgeCategory category) => switch (category) {
         NexusJudgeCategory.relayControl => outerRelayControlSeconds,
-        NexusJudgeCategory.networkIntegrity => connectedNodeSeconds,
+        NexusJudgeCategory.networkIntegrity =>
+          totalOwnedNodeSeconds > 0
+              ? connectedNodeSeconds / totalOwnedNodeSeconds
+              : connectedNodeSeconds,
         NexusJudgeCategory.strategicDominance => centralRelayControlSeconds,
         NexusJudgeCategory.tacticalImpact => tacticalImpactUnits,
         NexusJudgeCategory.constellationMastery => formationPoints,
@@ -257,4 +262,78 @@ class NexusJudgeScorecard {
     if (betaTotal > alphaTotal) return NexusPlayer.beta;
     return null;
   }
+}
+
+/// Accumulates deterministic, time-integrated round evidence. Call [sample]
+/// from the authoritative one-second match clock, never from a render frame.
+class NexusRoundAccumulator {
+  final Map<NexusPlayer, double> _outerRelaySeconds = {
+    for (final p in NexusPlayer.values) p: 0,
+  };
+  final Map<NexusPlayer, double> _connectedNodeSeconds = {
+    for (final p in NexusPlayer.values) p: 0,
+  };
+  final Map<NexusPlayer, double> _ownedNodeSeconds = {
+    for (final p in NexusPlayer.values) p: 0,
+  };
+  final Map<NexusPlayer, double> _centralRelaySeconds = {
+    for (final p in NexusPlayer.values) p: 0,
+  };
+  final Map<NexusPlayer, double> _tacticalImpact = {
+    for (final p in NexusPlayer.values) p: 0,
+  };
+  final Map<NexusPlayer, Set<NexusFormation>> _formations = {
+    for (final p in NexusPlayer.values) p: <NexusFormation>{},
+  };
+
+  static const double tacticalImpactCap = 10;
+
+  void sample(NexusState state, {double seconds = 1}) {
+    if (seconds <= 0) return;
+    final control = NexusObjectives.relayControl(state);
+    final center = const HexCoord(0, 0);
+    for (final player in NexusPlayer.values) {
+      final held = control.forPlayer(player);
+      _outerRelaySeconds[player] =
+          _outerRelaySeconds[player]! +
+          held.where((relay) => relay != center).length * seconds;
+      if (held.contains(center)) {
+        _centralRelaySeconds[player] =
+            _centralRelaySeconds[player]! + seconds;
+      }
+      final connected = NexusEngine.connectedNodeIds(state, player);
+      final ownedCount =
+          state.nodes.values.where((node) => node.owner == player).length;
+      _ownedNodeSeconds[player] =
+          _ownedNodeSeconds[player]! + ownedCount * seconds;
+      _connectedNodeSeconds[player] =
+          _connectedNodeSeconds[player]! + connected.length * seconds;
+    }
+    final formations = NexusObjectives.formations(state);
+    for (final player in NexusPlayer.values) {
+      _formations[player]!.addAll(formations.forPlayer(player));
+    }
+  }
+
+  /// Adds a bounded tactical event value; raw values cannot grow without limit.
+  void recordTacticalImpact(NexusPlayer player, double units) {
+    if (units <= 0) return;
+    _tacticalImpact[player] =
+        (_tacticalImpact[player]! + units).clamp(0, tacticalImpactCap).toDouble();
+  }
+
+  /// Each formation type contributes at most once per player per round.
+  void recordFormation(NexusPlayer player, NexusFormation formation) {
+    _formations[player]!.add(formation);
+  }
+
+  NexusRoundPerformance performanceFor(NexusPlayer player) =>
+      NexusRoundPerformance(
+        outerRelayControlSeconds: _outerRelaySeconds[player]!,
+        connectedNodeSeconds: _connectedNodeSeconds[player]!,
+        totalOwnedNodeSeconds: _ownedNodeSeconds[player]!,
+        centralRelayControlSeconds: _centralRelaySeconds[player]!,
+        tacticalImpactUnits: _tacticalImpact[player]!,
+        formationPoints: _formations[player]!.length.toDouble(),
+      );
 }
