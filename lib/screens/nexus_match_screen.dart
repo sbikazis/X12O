@@ -393,6 +393,39 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
     }
   }
 
+  Future<void> _confirmSurrender() async {
+    if (_matchOver || _aiThinking ||
+        (widget.vsAi && _state.activePlayer == NexusPlayer.beta)) return;
+    final surrender = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: Palette.panel,
+        title: const Text('SURRENDER THIS MATCH?'),
+        content: const Text(
+          'The current match will end immediately and your opponent will be declared the winner.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('KEEP PLAYING'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Palette.coral,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('SURRENDER'),
+          ),
+        ],
+      ),
+    );
+    if (surrender != true || !mounted || _matchOver) return;
+    setState(() {
+      _finishWithVictory(_adjudicator.declareSurrender(_state.activePlayer));
+    });
+  }
+
   void _scheduleAiTurn() {
     if (!widget.vsAi || _state.activePlayer != NexusPlayer.beta ||
         _state.finished || _matchOver ||
@@ -487,6 +520,15 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
           ],
         ),
         actions: [
+          if (!_matchOver)
+            IconButton(
+              tooltip: 'Surrender match',
+              onPressed: _aiThinking ||
+                      (widget.vsAi && active == NexusPlayer.beta)
+                  ? null
+                  : _confirmSurrender,
+              icon: const Icon(Icons.flag_outlined, color: Palette.coral),
+            ),
           IconButton(
             tooltip: 'Restart local match',
             onPressed: () => setState(() {
@@ -657,11 +699,18 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
   }
 
   Widget _resultPanel() {
+    final winnerLabel =
+        _victory?.winner == NexusPlayer.alpha ? 'ALPHA WINS' : 'BETA WINS';
     final title = _draw
         ? 'MATCH DRAW'
-        : _victory?.reason == NexusVictoryReason.judgesDecision
-            ? (_victory!.winner == NexusPlayer.alpha ? 'ALPHA WINS · JUDGES' : 'BETA WINS · JUDGES')
-            : (_victory?.winner == NexusPlayer.alpha ? 'ALPHA WINS' : 'BETA WINS');
+        : switch (_victory?.reason) {
+            NexusVictoryReason.judgesDecision => '$winnerLabel · JUDGES',
+            NexusVictoryReason.surrender => '$winnerLabel · SURRENDER',
+            NexusVictoryReason.timeForfeit => '$winnerLabel · TIME FORFEIT',
+            NexusVictoryReason.coreCollapse => '$winnerLabel · CORE COLLAPSE',
+            NexusVictoryReason.nexusDominance => '$winnerLabel · NEXUS DOMINANCE',
+            null => winnerLabel,
+          };
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       padding: const EdgeInsets.all(12),
