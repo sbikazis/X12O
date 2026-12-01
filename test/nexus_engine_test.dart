@@ -62,7 +62,7 @@ void main() {
         {'a-1'},
       );
       expect(moved.nodes.containsKey(const HexCoord(2, -2)), isTrue);
-      expect(moved.nodes.containsKey(const HexCoord(2, -1)), isTrue);
+      expect(moved.nodes.containsKey(const HexCoord(2, -1)), isFalse);
     });
   });
 
