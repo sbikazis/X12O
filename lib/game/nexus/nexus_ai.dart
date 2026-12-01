@@ -47,7 +47,7 @@ abstract final class NexusAi {
 
     for (final node in ownNodes) {
       score += ownConnected.contains(node.id) ? 2.4 : -2.0;
-      if (node.shielded || node.overcharged) score += .8;
+      if (node.shielded) score += .8;
     }
     for (final node in enemyNodes) {
       score -= enemyConnected.contains(node.id) ? 1.5 : -.5;

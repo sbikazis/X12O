@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:x12o/game/nexus/nexus_ai.dart';
 import 'package:x12o/game/nexus/nexus_engine.dart';
-import 'package:x12o/game/nexus/nexus_types.dart';
 
 void main() {
   test('Nexus AI always selects a legal action', () {
