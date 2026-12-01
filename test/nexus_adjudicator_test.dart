@@ -88,7 +88,7 @@ void main() {
     final lostControl = claim.copyWith(
       nodes: {
         for (final entry in claim.nodes.entries)
-          if (entry.key != const HexCoord(2,0)) entry.key: entry.value,
+          if (entry.key != const HexCoord(0,0)) entry.key: entry.value,
       },
       activePlayer: NexusPlayer.beta,
       turnNumber: 6,

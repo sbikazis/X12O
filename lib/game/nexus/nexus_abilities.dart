@@ -121,7 +121,7 @@ abstract final class NexusAbilityEngine {
         case NexusForce.chronos:
           final record = state.lastMove;
           if (record != null && record.owner == player &&
-              record.turnNumber <= state.turnNumber - 2 &&
+              record.turnNumber == state.turnNumber - 2 &&
               state.nodes[record.to]?.id == record.nodeId && empty(record.from)) {
             actions.add(NexusAbilityAction(
               force: force, source: record.to, target: record.from));
