@@ -1,4 +1,5 @@
 import 'nexus_engine.dart';
+import 'nexus_abilities.dart';
 import 'nexus_objectives.dart';
 import 'nexus_state.dart';
 import 'nexus_types.dart';
@@ -25,6 +26,23 @@ abstract final class NexusAi {
       }
     }
     return best!;
+  }
+
+  static NexusAbilityAction? chooseAbilityAction(NexusState state) {
+    final player = state.activePlayer;
+    final before = _evaluate(state, player);
+    NexusAbilityAction? best;
+    var bestGain = .45;
+    for (final action in NexusAbilityEngine.legalActions(state)) {
+      final next = NexusAbilityEngine.apply(state, action);
+      final gain = _evaluate(next, player) - before -
+          action.force.energyCost * .22;
+      if (gain > bestGain) {
+        bestGain = gain;
+        best = action;
+      }
+    }
+    return best;
   }
 
   static double _evaluate(NexusState state, NexusPlayer player) {

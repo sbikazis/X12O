@@ -4,6 +4,7 @@ import '../app.dart';
 import '../game/nexus/nexus_engine.dart';
 import '../game/nexus/nexus_ai.dart';
 import '../game/nexus/nexus_abilities.dart';
+import '../game/nexus/nexus_abilities.dart';
 import '../game/nexus/nexus_objectives.dart';
 import '../game/nexus/nexus_state.dart';
 import '../game/nexus/nexus_types.dart';
@@ -148,12 +149,23 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
         return;
       }
       try {
-        final action = NexusAi.chooseAction(_state);
-        setState(() {
-          _state = NexusEngine.apply(_state, action);
-          _source = null;
-          _aiThinking = false;
-        });
+        final ability = NexusAi.chooseAbilityAction(_state);
+        if (ability != null) {
+          setState(() {
+            _state = NexusAbilityEngine.apply(_state, ability);
+            _source = null;
+            _selectedForce = null;
+            _aiThinking = false;
+          });
+        } else {
+          final action = NexusAi.chooseAction(_state);
+          setState(() {
+            _state = NexusEngine.apply(_state, action);
+            _source = null;
+            _selectedForce = null;
+            _aiThinking = false;
+          });
+        }
         _scheduleAiTurn();
       } on NexusRuleViolation catch (error) {
         if (mounted) {
