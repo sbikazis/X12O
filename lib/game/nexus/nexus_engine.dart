@@ -49,6 +49,68 @@ abstract final class NexusEngine {
   ) =>
       connectedNodeIds(state, node.owner).contains(node.id);
 
+  /// Enumerates every action currently legal for the active player.
+  /// The same generator can drive UI affordances and deterministic AI search.
+  static List<NexusAction> legalActions(NexusState state) {
+    if (state.finished || state.actionPointsFor(state.activePlayer) < 1) {
+      return const [];
+    }
+
+    final player = state.activePlayer;
+    final energy = state.energyFor(player);
+    final connected = connectedNodeIds(state, player);
+    final actions = <NexusAction>[];
+
+    bool empty(HexCoord cell) =>
+        NexusBoard.contains(cell) &&
+        !NexusBoard.isAnchor(cell) &&
+        !state.nodes.containsKey(cell);
+
+    bool deployable(HexCoord cell) => cell.neighbors.any((neighbor) {
+          if (neighbor == NexusBoard.anchors[player]) return true;
+          final node = state.nodes[neighbor];
+          return node != null &&
+              node.owner == player &&
+              connected.contains(node.id);
+        });
+
+    if (energy >= 1) {
+      for (final cell in NexusBoard.cells) {
+        if (empty(cell) && deployable(cell)) {
+          actions.add(NexusAction.deploy(cell));
+        }
+      }
+    }
+
+    for (final node in state.nodes.values.where((n) => n.owner == player)) {
+      if (energy >= 1 && !node.shielded) {
+        actions.add(NexusAction.fortify(node.position));
+      }
+
+      if (!connected.contains(node.id)) continue;
+
+      if (energy >= 1) {
+        for (final cell in node.position.neighbors) {
+          if (empty(cell)) {
+            actions.add(NexusAction.move(node.position, cell));
+          }
+        }
+      }
+
+      if (energy >= 2) {
+        for (final cell in node.position.neighbors) {
+          final victim = state.nodes[cell];
+          if (victim != null && victim.owner != player) {
+            actions.add(NexusAction.strike(node.position, cell));
+          }
+        }
+      }
+    }
+
+    actions.add(NexusAction.wait());
+    return List.unmodifiable(actions);
+  }
+
   static NexusState apply(NexusState state, NexusAction action) {
     if (state.finished) {
       throw const NexusRuleViolation('The match has finished.');
