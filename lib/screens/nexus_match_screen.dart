@@ -12,6 +12,7 @@ import '../game/nexus/nexus_objectives.dart';
 import '../game/nexus/nexus_state.dart';
 import '../game/nexus/nexus_types.dart';
 import '../widgets/nexus_board_widget.dart';
+import 'nexus_tutorial_screen.dart';
 
 class NexusMatchScreen extends StatefulWidget {
   const NexusMatchScreen({
@@ -522,6 +523,13 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Open field guide',
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const NexusTutorialScreen(),
+            )),
+            icon: const Icon(Icons.school_outlined),
+          ),
           if (!_matchOver)
             IconButton(
               tooltip: 'Surrender match',
