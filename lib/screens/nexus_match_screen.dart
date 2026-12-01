@@ -306,7 +306,7 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
         final beforeAction = _state;
         _state = NexusEngine.apply(_state, action);
         if (action.kind == NexusActionKind.strike && action.target != null) {
-          final victim = _state.nodes[action.target];
+          final victim = beforeAction.nodes[action.target];
           _roundAccumulator.recordTacticalImpact(
             previous, victim?.shielded == true ? 0.5 : 2);
         }
@@ -314,9 +314,14 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
           beforeAction, previous.opponent);
         final enemyAfter = NexusEngine.connectedNodeIds(
           _state, previous.opponent);
+        final stillPresentIds = _state.nodes.values.map((node) => node.id).toSet();
+        final newlyDisconnected = enemyBefore
+            .difference(enemyAfter)
+            .where(stillPresentIds.contains)
+            .length;
         _roundAccumulator.recordTacticalImpact(
           previous,
-          enemyBefore.difference(enemyAfter).length.toDouble(),
+          newlyDisconnected.toDouble(),
         );
         _source = null;
         _syncAfterStateChange(previous);
@@ -337,7 +342,11 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
           beforeAction, previous.opponent);
         final enemyAfter = NexusEngine.connectedNodeIds(
           _state, previous.opponent);
-        final disconnected = enemyBefore.difference(enemyAfter).length;
+        final stillPresentIds = _state.nodes.values.map((node) => node.id).toSet();
+        final disconnected = enemyBefore
+            .difference(enemyAfter)
+            .where(stillPresentIds.contains)
+            .length;
         _roundAccumulator.recordTacticalImpact(previous, disconnected.toDouble());
         if (action.force == NexusForce.voidForce &&
             beforeAction.nodes[action.source]?.shielded == true) {
