@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:x12o/game/nexus/nexus_adjudicator.dart';
-import 'package:x12o/game/nexus/nexus_abilities.dart';
 import 'package:x12o/game/nexus/nexus_state.dart';
 import 'package:x12o/game/nexus/nexus_types.dart';
 

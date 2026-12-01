@@ -107,7 +107,7 @@ class _MatchSetupScreenState extends State<MatchSetupScreen> {
           icon: Icons.hub_rounded,
           color: Palette.violet,
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => NexusMatchScreen(vsAi: _opponent == _Opponent.ai)),
+            MaterialPageRoute<void>(builder: (_) => NexusForceSelectionScreen(vsAi: _opponent == _Opponent.ai)),
           ),
           footnote: 'NEW STRATEGY EXPERIENCE',
         ),
