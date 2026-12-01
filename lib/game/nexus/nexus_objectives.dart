@@ -104,9 +104,30 @@ abstract final class NexusObjectives {
   }
 
   static bool _hasBridge(List<NexusNode> nodes) {
-    final relayNodes = nodes.where((node) => NexusBoard.isRelay(node.position));
-    return nodes.length >= 4 &&
-        relayNodes.map((node) => node.position).toSet().length >= 2;
+    final byPosition = {for (final node in nodes) node.position: node};
+    final relayNodes = nodes
+        .where((node) => NexusBoard.isRelay(node.position))
+        .toList(growable: false);
+
+    for (var i = 0; i < relayNodes.length; i++) {
+      for (var j = i + 1; j < relayNodes.length; j++) {
+        final start = relayNodes[i].position;
+        final goal = relayNodes[j].position;
+        final queue = <(HexCoord, int)>[(start, 1)];
+        final visited = <HexCoord>{start};
+
+        for (var cursor = 0; cursor < queue.length; cursor++) {
+          final (position, length) = queue[cursor];
+          if (position == goal && length >= 4) return true;
+          for (final neighbor in position.neighbors) {
+            if (byPosition.containsKey(neighbor) && visited.add(neighbor)) {
+              queue.add((neighbor, length + 1));
+            }
+          }
+        }
+      }
+    }
+    return false;
   }
 
   static bool _hasCrown(List<NexusNode> nodes) {
