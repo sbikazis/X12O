@@ -257,19 +257,22 @@ Relay control is recorded continuously by the server as time intervals. There ar
 ## 9.1 Timed-round rules
 
 - The round clock is authoritative and runs on the server.
-- The action clock is capped at 25 seconds per action.
-- If a player does not submit a valid action within 25 seconds, the action is treated as a timeout/pass and a time violation is recorded.
-- Three time violations by the same player in a match cause a forfeit.
+- Each player also has a personal thinking-time bank for the round: 150 seconds in a 5-minute round and 90 seconds in a 3-minute round. The personal clock runs only while that player owns the turn; the global round clock runs continuously.
+- The action clock is capped at 25 seconds per action, even if the player's bank has more time remaining.
+- If the 25-second action clock expires, the action is treated as a timeout/pass, one AP is consumed, and a time violation is recorded.
+- If a player's personal bank reaches zero before the round buzzer, that player forfeits immediately.
+- Three action-time violations by the same player in a match also cause a forfeit.
 - At the round buzzer, no new action may begin. Only actions fully validated and committed by the server before the buzzer count.
 - The board and surviving pieces persist between rounds; the match is not reset.
 - At a round boundary, temporary round effects expire, per-round ability uses and formation rewards reset, and the starting player alternates.
 - Energy is carried forward; no Energy is granted during the break.
 - The server finalizes that round's judge card from the event/time ledger.
+- At the beginning of each new round, both personal thinking-time banks reset to the amount defined for that round format.
 - During the break, players can inspect the scorecard and replay highlights, but cannot change forces or alter the board.
 
 ## 9.2 Endless rules
 
-Endless has no judge-by-round outcome and no round timer. The 25-second action deadline and three-strike time-forfeit rule remain active. Ability cooldowns use the provisional 10-owner-turn rule described above. Endless is initially a casual mode, not ranked, until long-match balance and abuse testing are complete.
+Endless has no round timer or round breaks, but each player receives a 5-minute personal thinking-time bank for the whole match. The 25-second action deadline and three-strike time-forfeit rule remain active. A player whose bank reaches zero forfeits. Ability cooldowns use the provisional 10-owner-turn rule described above. Endless is initially a casual mode, not ranked, until long-match balance and abuse testing are complete.
 
 ## 9.3 Disconnect handling
 
