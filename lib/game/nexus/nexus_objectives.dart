@@ -309,7 +309,6 @@ class NexusRoundAccumulator {
       _connectedNodeSeconds[player] =
           _connectedNodeSeconds[player]! + connected.length * seconds;
     }
-    const center = HexCoord(0, 0);
     final formations = NexusObjectives.formations(state);
     for (final player in NexusPlayer.values) {
       _formations[player]!.addAll(formations.forPlayer(player));
