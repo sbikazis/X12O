@@ -395,7 +395,9 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
 
   Future<void> _confirmSurrender() async {
     if (_matchOver || _aiThinking ||
-        (widget.vsAi && _state.activePlayer == NexusPlayer.beta)) return;
+        (widget.vsAi && _state.activePlayer == NexusPlayer.beta)) {
+      return;
+    }
     final surrender = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
