@@ -1,0 +1,243 @@
+import 'nexus_state.dart';
+import 'nexus_types.dart';
+
+abstract final class NexusEngine {
+  static const maxEnergy = 6;
+  static const startingEnergy = 3;
+  static const energyPerTurn = 2;
+  static const actionsPerTurn = 2;
+
+  static NexusState initialState() => NexusState.initial();
+
+  /// Returns the IDs of all nodes connected to [player]'s immutable Anchor.
+  static Set<String> connectedNodeIds(
+    NexusState state,
+    NexusPlayer player,
+  ) {
+    final anchor = NexusBoard.anchors[player]!;
+    final owned = state.nodes.values
+        .where((node) => node.owner == player)
+        .toList(growable: false);
+    final byPosition = {
+      for (final node in owned) node.position: node,
+    };
+    final connected = <String>{};
+    final queue = <NexusNode>[];
+
+    for (final neighbor in anchor.neighbors) {
+      final node = byPosition[neighbor];
+      if (node != null && connected.add(node.id)) {
+        queue.add(node);
+      }
+    }
+
+    for (var index = 0; index < queue.length; index++) {
+      final current = queue[index];
+      for (final neighbor in current.position.neighbors) {
+        final node = byPosition[neighbor];
+        if (node != null && connected.add(node.id)) {
+          queue.add(node);
+        }
+      }
+    }
+    return Set.unmodifiable(connected);
+  }
+
+  static bool isConnected(
+    NexusState state,
+    NexusNode node,
+  ) =>
+      connectedNodeIds(state, node.owner).contains(node.id);
+
+  static NexusState apply(NexusState state, NexusAction action) {
+    if (state.finished) {
+      throw const NexusRuleViolation('The match has finished.');
+    }
+
+    final player = state.activePlayer;
+    final ap = state.actionPointsFor(player);
+    if (ap < 1) {
+      throw const NexusRuleViolation('No Action Points remain.');
+    }
+
+    final target = action.target;
+    final source = action.source;
+    final cost = switch (action.kind) {
+      NexusActionKind.deploy => 1,
+      NexusActionKind.move => 1,
+      NexusActionKind.strike => 2,
+      NexusActionKind.fortify => 1,
+      NexusActionKind.wait => 0,
+    };
+    final currentEnergy = state.energyFor(player);
+    if (currentEnergy < cost) {
+      throw const NexusRuleViolation('Not enough Energy.');
+    }
+
+    final nodes = Map<HexCoord, NexusNode>.of(state.nodes);
+    var nextNodeSequence = state.nextNodeSequence;
+
+    switch (action.kind) {
+      case NexusActionKind.deploy:
+        _requireTarget(target);
+        _requireEmpty(state, target!);
+        final connected = connectedNodeIds(state, player);
+        final canReach = target.neighbors.any((cell) {
+          if (cell == NexusBoard.anchors[player]) return true;
+          final adjacent = state.nodes[cell];
+          return adjacent != null &&
+              adjacent.owner == player &&
+              connected.contains(adjacent.id);
+        });
+        if (!canReach) {
+          throw const NexusRuleViolation(
+            'DEPLOY must be adjacent to your connected network or Anchor.',
+          );
+        }
+        final id = '${player.shortCode.toLowerCase()}-${nextNodeSequence++}';
+        nodes[target] = NexusNode(
+          id: id,
+          owner: player,
+          position: target,
+        );
+        break;
+
+      case NexusActionKind.move:
+        _requireTarget(source);
+        _requireTarget(target);
+        final moving = state.nodes[source];
+        if (moving == null || moving.owner != player) {
+          throw const NexusRuleViolation(
+            'MOVE requires one of your own nodes.',
+          );
+        }
+        if (!connectedNodeIds(state, player).contains(moving.id)) {
+          throw const NexusRuleViolation(
+            'A disconnected node cannot MOVE.',
+          );
+        }
+        if (!NexusBoard.areAdjacent(source!, target!)) {
+          throw const NexusRuleViolation(
+            'MOVE destination must be an adjacent cell.',
+          );
+        }
+        _requireEmpty(state, target);
+        nodes.remove(source);
+        nodes[target] = moving.copyWith(position: target);
+        break;
+
+      case NexusActionKind.strike:
+        _requireTarget(source);
+        _requireTarget(target);
+        final attacker = state.nodes[source];
+        final victim = state.nodes[target];
+        if (attacker == null || attacker.owner != player) {
+          throw const NexusRuleViolation(
+            'STRIKE requires one of your own attacking nodes.',
+          );
+        }
+        if (!connectedNodeIds(state, player).contains(attacker.id)) {
+          throw const NexusRuleViolation(
+            'A disconnected node cannot STRIKE.',
+          );
+        }
+        if (victim == null || victim.owner == player) {
+          throw const NexusRuleViolation(
+            'STRIKE must target an enemy node.',
+          );
+        }
+        if (!NexusBoard.areAdjacent(source!, target!)) {
+          throw const NexusRuleViolation(
+            'STRIKE target must be adjacent.',
+          );
+        }
+        if (victim.shielded) {
+          nodes[target] = victim.copyWith(shielded: false);
+        } else {
+          nodes.remove(target);
+        }
+        break;
+
+      case NexusActionKind.fortify:
+        _requireTarget(target);
+        final node = state.nodes[target];
+        if (node == null || node.owner != player) {
+          throw const NexusRuleViolation(
+            'FORTIFY must target one of your own nodes.',
+          );
+        }
+        if (node.shielded) {
+          throw const NexusRuleViolation(
+            'A node cannot carry more than one Shield.',
+          );
+        }
+        nodes[target] = node.copyWith(shielded: true);
+        break;
+
+      case NexusActionKind.wait:
+        break;
+    }
+
+    final nextEnergy = Map<NexusPlayer, int>.of(state.energy)
+      ..[player] = currentEnergy - cost;
+    final nextAp = Map<NexusPlayer, int>.of(state.actionPoints)
+      ..[player] = ap - 1;
+
+    final next = state.copyWith(
+      nodes: nodes,
+      energy: nextEnergy,
+      actionPoints: nextAp,
+      nextNodeSequence: nextNodeSequence,
+    );
+
+    return nextAp[player] == 0 ? _advanceTurn(next) : next;
+  }
+
+  /// Ends the active player's turn early. Unused AP are discarded.
+  static NexusState endTurn(NexusState state) {
+    if (state.finished) {
+      throw const NexusRuleViolation('The match has finished.');
+    }
+    if (state.actionPointsFor(state.activePlayer) < 1) {
+      throw const NexusRuleViolation('The active turn has already ended.');
+    }
+    return _advanceTurn(state);
+  }
+
+  static NexusState _advanceTurn(NexusState state) {
+    final current = state.activePlayer;
+    final nextPlayer = current.opponent;
+    final completed = Map<NexusPlayer, int>.of(state.completedTurns)
+      ..[current] = state.completedTurnsFor(current) + 1;
+    final energy = Map<NexusPlayer, int>.of(state.energy);
+
+    if (completed[nextPlayer]! > 0) {
+      energy[nextPlayer] = (state.energyFor(nextPlayer) + energyPerTurn)
+          .clamp(0, maxEnergy);
+    }
+
+    final ap = Map<NexusPlayer, int>.of(state.actionPoints)
+      ..[current] = 0
+      ..[nextPlayer] = actionsPerTurn;
+
+    return state.copyWith(
+      energy: energy,
+      actionPoints: ap,
+      completedTurns: completed,
+      activePlayer: nextPlayer,
+      turnNumber: state.turnNumber + 1,
+    );
+  }
+
+  static void _requireTarget(HexCoord? target) {
+    if (target == null || !NexusBoard.contains(target)) {
+      throw const NexusRuleViolation('A valid board cell is required.');
+    }
+  }
+
+  static void _requireEmpty(NexusState state, HexCoord target) {
+    if (NexusBoard.isAnchor(target) || state.nodes.containsKey(target)) {
+      throw const NexusRuleViolation('The target cell is occupied.');
+    }
+  }
+}
