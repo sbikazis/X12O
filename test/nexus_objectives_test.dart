@@ -51,7 +51,7 @@ void main() {
       final state = stateWithNodes([
         node('a1', NexusPlayer.alpha, 3, -1),
         node('a2', NexusPlayer.alpha, 2, -1),
-        node('a3', NexusPlayer.alpha, 2, -2),
+        node('a3', NexusPlayer.alpha, 3, -2),
       ]);
 
       expect(
