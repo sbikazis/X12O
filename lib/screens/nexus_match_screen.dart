@@ -388,11 +388,11 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
     final generation = ++_aiGeneration;
     setState(() => _aiThinking = true);
     Future<void>.delayed(const Duration(milliseconds: 420), () {
-      if (!mounted || generation != _aiGeneration ||
-          _state.activePlayer != NexusPlayer.beta ||
+      if (!mounted || generation != _aiGeneration) return;
+      if (_state.activePlayer != NexusPlayer.beta ||
           _state.finished || _matchOver ||
           _clock.phase != NexusClockPhase.playing) {
-        if (mounted) setState(() => _aiThinking = false);
+        setState(() => _aiThinking = false);
         return;
       }
       try {
