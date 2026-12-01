@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app.dart';
 import '../l10n/translations.dart';
 import 'arena_screen.dart';
+import 'nexus_match_screen.dart';
 import 'game_screen.dart';
 import 'online_lobby_screen.dart';
 
@@ -98,6 +99,19 @@ class _MatchSetupScreenState extends State<MatchSetupScreen> {
       Text(x12oText(context, 'Same scoring DNA. Two different ways to master the board.'),
         style: const TextStyle(color: Palette.muted, fontSize: 12, height: 1.5)),
       const SizedBox(height: 18),
+      if (_opponent == _Opponent.local)
+        _modeCard(
+          title: 'X12O — THE NEXUS',
+          subtitle: 'The new hex strategy game',
+          description: 'Build connected networks, capture seven Relays, and break the rival’s lines on a 37-cell cosmic battlefield.',
+          icon: Icons.hub_rounded,
+          color: Palette.violet,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const NexusMatchScreen()),
+          ),
+          footnote: 'NEW STRATEGY EXPERIENCE',
+        ),
+      if (_opponent == _Opponent.local) const SizedBox(height: 12),
       _modeCard(
         title: 'CLASSIC',
         subtitle: 'Pure board mastery',

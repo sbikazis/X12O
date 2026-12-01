@@ -1,0 +1,299 @@
+import 'package:flutter/material.dart';
+
+import '../app.dart';
+import '../game/nexus/nexus_engine.dart';
+import '../game/nexus/nexus_objectives.dart';
+import '../game/nexus/nexus_state.dart';
+import '../game/nexus/nexus_types.dart';
+import '../widgets/nexus_board_widget.dart';
+
+class NexusMatchScreen extends StatefulWidget {
+  const NexusMatchScreen({super.key});
+
+  @override
+  State<NexusMatchScreen> createState() => _NexusMatchScreenState();
+}
+
+class _NexusMatchScreenState extends State<NexusMatchScreen> {
+  NexusState _state = NexusEngine.initialState();
+  NexusActionKind _action = NexusActionKind.deploy;
+  HexCoord? _source;
+
+  List<NexusAction> get _legalActions => NexusEngine.legalActions(_state);
+
+  Set<HexCoord> get _legalTargets {
+    return _legalActions
+        .where((action) => action.kind == _action &&
+            (_source == null || action.source == _source))
+        .map((action) => action.target)
+        .whereType<HexCoord>()
+        .toSet();
+  }
+
+  void _tapCell(HexCoord cell) {
+    final candidates = _legalActions.where((action) => action.kind == _action);
+    if (_action == NexusActionKind.deploy ||
+        _action == NexusActionKind.fortify) {
+      final action = candidates.where((item) => item.target == cell).firstOrNull;
+      if (action != null) _apply(action);
+      return;
+    }
+
+    if (_source == null) {
+      final canStart = candidates.any((item) => item.source == cell);
+      if (canStart) setState(() => _source = cell);
+      return;
+    }
+
+    final action = candidates
+        .where((item) => item.source == _source && item.target == cell)
+        .firstOrNull;
+    if (action != null) {
+      _apply(action);
+    } else if (candidates.any((item) => item.source == cell)) {
+      setState(() => _source = cell);
+    } else {
+      setState(() => _source = null);
+    }
+  }
+
+  void _apply(NexusAction action) {
+    try {
+      setState(() {
+        _state = NexusEngine.apply(_state, action);
+        _source = null;
+      });
+    } on NexusRuleViolation catch (error) {
+      _message(error.message);
+    }
+  }
+
+  void _endTurn() {
+    try {
+      setState(() {
+        _state = NexusEngine.endTurn(_state);
+        _source = null;
+      });
+    } on NexusRuleViolation catch (error) {
+      _message(error.message);
+    }
+  }
+
+  void _message(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
+      ));
+  }
+
+  void _chooseAction(NexusActionKind action) {
+    setState(() {
+      _action = action;
+      _source = null;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final control = NexusObjectives.relayControl(_state);
+    final active = _state.activePlayer;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('THE NEXUS',
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 2)),
+        actions: [
+          IconButton(
+            tooltip: 'Restart local match',
+            onPressed: () => setState(() {
+              _state = NexusEngine.initialState();
+              _source = null;
+              _action = NexusActionKind.deploy;
+            }),
+            icon: const Icon(Icons.restart_alt_rounded),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: Row(
+                children: [
+                  Expanded(child: _playerPanel(
+                    player: NexusPlayer.alpha,
+                    active: active == NexusPlayer.alpha,
+                    relays: control.alpha.length,
+                  )),
+                  const SizedBox(width: 10),
+                  Expanded(child: _playerPanel(
+                    player: NexusPlayer.beta,
+                    active: active == NexusPlayer.beta,
+                    relays: control.beta.length,
+                  )),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Center(
+                  child: NexusBoardWidget(
+                    state: _state,
+                    selectedCell: _source,
+                    legalTargets: _legalTargets,
+                    onCellTap: _tapCell,
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 5, 14, 14),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: _actionButton(NexusActionKind.deploy, 'DEPLOY', Icons.add_circle_outline)),
+                      const SizedBox(width: 7),
+                      Expanded(child: _actionButton(NexusActionKind.move, 'MOVE', Icons.open_with_rounded)),
+                      const SizedBox(width: 7),
+                      Expanded(child: _actionButton(NexusActionKind.strike, 'STRIKE', Icons.bolt_rounded)),
+                      const SizedBox(width: 7),
+                      Expanded(child: _actionButton(NexusActionKind.fortify, 'FORTIFY', Icons.shield_outlined)),
+                    ],
+                  ),
+                  const SizedBox(height: 9),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _state.finished ? null : () => _apply(NexusAction.wait()),
+                          icon: const Icon(Icons.hourglass_empty_rounded, size: 17),
+                          label: const Text('WAIT'),
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 46),
+                            foregroundColor: Palette.muted,
+                            side: const BorderSide(color: Palette.line),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: _state.finished ? null : _endTurn,
+                          icon: const Icon(Icons.skip_next_rounded, size: 18),
+                          label: const Text('END TURN'),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Palette.lime,
+                            foregroundColor: Palette.ink,
+                            minimumSize: const Size(0, 46),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    _source == null
+                        ? 'Choose an action, then select a highlighted cell.'
+                        : 'Choose a highlighted destination for the selected node.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Palette.muted, fontSize: 10),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _playerPanel({
+    required NexusPlayer player,
+    required bool active,
+    required int relays,
+  }) {
+    final color = player == NexusPlayer.alpha ? Palette.cyan : Palette.coral;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+      decoration: BoxDecoration(
+        color: Palette.panel,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(
+          color: active ? color.withValues(alpha: .85) : Palette.line,
+          width: active ? 1.5 : 1,
+        ),
+        boxShadow: active
+            ? [BoxShadow(color: color.withValues(alpha: .10), blurRadius: 18)]
+            : null,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Container(width: 7, height: 7,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+            const SizedBox(width: 7),
+            Text(player == NexusPlayer.alpha ? 'ALPHA' : 'BETA',
+              style: TextStyle(color: color, fontWeight: FontWeight.w900, fontSize: 11, letterSpacing: 1.2)),
+            const Spacer(),
+            if (active) const Text('ACTIVE', style: TextStyle(color: Palette.lime, fontSize: 8, fontWeight: FontWeight.w900)),
+          ]),
+          const SizedBox(height: 8),
+          Row(children: [
+            const Icon(Icons.bolt_rounded, color: Palette.gold, size: 15),
+            const SizedBox(width: 3),
+            Text('${_state.energyFor(player)}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+            const SizedBox(width: 10),
+            const Icon(Icons.hexagon_outlined, color: Palette.violet, size: 14),
+            const SizedBox(width: 3),
+            Text('$relays / 7', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+            const Spacer(),
+            Text('AP ${_state.actionPointsFor(player)}', style: const TextStyle(color: Palette.muted, fontSize: 10)),
+          ]),
+        ],
+      ),
+    );
+  }
+
+  Widget _actionButton(NexusActionKind kind, String label, IconData icon) {
+    final selected = _action == kind;
+    final enabled = _legalActions.any((action) => action.kind == kind);
+    final color = kind == NexusActionKind.strike
+        ? Palette.coral
+        : kind == NexusActionKind.fortify
+            ? Palette.gold
+            : Palette.cyan;
+    return Material(
+      color: selected ? color.withValues(alpha: .16) : Palette.panel,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: enabled ? () => _chooseAction(kind) : null,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          height: 55,
+          padding: const EdgeInsets.symmetric(horizontal: 3),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: selected ? color : Palette.line),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 18, color: enabled ? color : Palette.muted.withValues(alpha: .35)),
+              const SizedBox(height: 3),
+              Text(label, style: TextStyle(
+                fontSize: 8, fontWeight: FontWeight.w900,
+                letterSpacing: .45,
+                color: enabled ? Colors.white : Palette.muted.withValues(alpha: .4),
+              )),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
