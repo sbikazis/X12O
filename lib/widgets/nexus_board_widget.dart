@@ -126,7 +126,7 @@ class _NexusBoardPainter extends CustomPainter {
       if (endCell == null) continue;
       final linkPaint = Paint()
         ..color = Palette.cyan.withValues(alpha: .72)
-        ..strokeWidth = math.max(2, radius * .055)
+        ..strokeWidth = radius * .055 < 2 ? 2.0 : radius * .055
         ..strokeCap = StrokeCap.round
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
       canvas.drawLine(
