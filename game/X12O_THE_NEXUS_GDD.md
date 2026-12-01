@@ -257,7 +257,7 @@ Relay control is recorded continuously by the server as time intervals. There ar
 ## 9.1 Timed-round rules
 
 - The round clock is authoritative and runs on the server.
-- Each player also has a personal thinking-time bank for the round: 150 seconds in a 5-minute round and 90 seconds in a 3-minute round. The personal clock runs only while that player owns the turn; the global round clock runs continuously.
+- Each player also has a personal thinking-time bank for the round: 180 seconds in a 5-minute round and 110 seconds in a 3-minute round. The personal clock runs only while that player owns the turn; the global round clock runs continuously. The combined banks intentionally exceed the global round duration (60 seconds of total buffer in 5-minute rounds; 40 seconds in 3-minute rounds), so a player is not forced to forfeit merely because both clocks together equal the round timer and turn alternation creates a one-turn imbalance.
 - The action clock is capped at 25 seconds per action, even if the player's bank has more time remaining.
 - If the 25-second action clock expires, the action is treated as a timeout/pass, one AP is consumed, and a time violation is recorded.
 - If a player's personal bank reaches zero before the round buzzer, that player forfeits immediately.

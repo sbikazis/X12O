@@ -17,7 +17,7 @@ void main() {
   test('personal thinking bank and action deadline tick independently', () {
     var clock = NexusClockState.start(NexusMatchFormat.standardNexus);
     clock = NexusMatchClock.tick(clock).state;
-    expect(clock.bankFor(NexusPlayer.alpha), 89);
+    expect(clock.bankFor(NexusPlayer.alpha), 109);
     expect(clock.roundSecondsRemaining, 179);
     expect(clock.actionSecondsRemaining, 24);
   });
@@ -79,8 +79,8 @@ void main() {
     clock = NexusMatchClock.startNextRound(clock);
     expect(clock.roundNumber, 2);
     expect(clock.activePlayer, NexusPlayer.beta);
-    expect(clock.bankFor(NexusPlayer.alpha), 90);
-    expect(clock.bankFor(NexusPlayer.beta), 90);
+    expect(clock.bankFor(NexusPlayer.alpha), 110);
+    expect(clock.bankFor(NexusPlayer.beta), 110);
   });
 
   test('Quick Rift finishes after one judged round', () {

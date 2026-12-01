@@ -15,8 +15,8 @@ extension NexusMatchFormatInfo on NexusMatchFormat {
     NexusMatchFormat.endlessConvergence => 0,
   };
   int get playerBankSeconds => switch (this) {
-    NexusMatchFormat.quickRift || NexusMatchFormat.championsRift => 150,
-    NexusMatchFormat.standardNexus => 90,
+    NexusMatchFormat.quickRift || NexusMatchFormat.championsRift => 180,
+    NexusMatchFormat.standardNexus => 110,
     NexusMatchFormat.endlessConvergence => 300,
   };
   int get breakSeconds => switch (this) {
