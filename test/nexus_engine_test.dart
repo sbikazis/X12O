@@ -1,0 +1,188 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:x12o/game/nexus/nexus_engine.dart';
+import 'package:x12o/game/nexus/nexus_state.dart';
+import 'package:x12o/game/nexus/nexus_types.dart';
+
+void main() {
+  group('Nexus board geometry', () {
+    test('contains exactly 37 legal cells', () {
+      expect(NexusBoard.cells, hasLength(37));
+      expect(NexusBoard.cells.toSet(), hasLength(37));
+      expect(NexusBoard.cells.every(NexusBoard.contains), isTrue);
+    });
+
+    test('defines seven Relays and two immutable Anchors', () {
+      expect(NexusBoard.relays, hasLength(7));
+      expect(NexusBoard.anchors, hasLength(2));
+      expect(NexusBoard.relays.every(NexusBoard.contains), isTrue);
+      expect(NexusBoard.anchors.values.every(NexusBoard.contains), isTrue);
+    });
+
+    test('every listed neighbour is exactly one hex step away', () {
+      for (final cell in NexusBoard.cells) {
+        for (final neighbor in cell.neighbors) {
+          expect(cell.distanceTo(neighbor), 1);
+        }
+      }
+    });
+  });
+
+  group('Nexus initial state and connectivity', () {
+    test('creates two connected starting nodes for each player', () {
+      final state = NexusEngine.initialState();
+
+      expect(state.nodes, hasLength(4));
+      expect(
+        NexusEngine.connectedNodeIds(state, NexusPlayer.alpha),
+        {'a-1', 'a-2'},
+      );
+      expect(
+        NexusEngine.connectedNodeIds(state, NexusPlayer.beta),
+        {'b-1', 'b-2'},
+      );
+      expect(state.activePlayer, NexusPlayer.alpha);
+      expect(state.energyFor(NexusPlayer.alpha), 3);
+      expect(state.energyFor(NexusPlayer.beta), 3);
+      expect(state.actionPointsFor(NexusPlayer.alpha), 2);
+    });
+
+    test('moving a bridge node immediately disconnects its dependent node', () {
+      final state = NexusEngine.initialState();
+
+      final moved = NexusEngine.apply(
+        state,
+        NexusAction.move(
+          const HexCoord(3, -1),
+          const HexCoord(2, -2),
+        ),
+      );
+
+      expect(
+        NexusEngine.connectedNodeIds(moved, NexusPlayer.alpha),
+        isEmpty,
+      );
+      expect(moved.nodes.containsKey(const HexCoord(2, -2)), isTrue);
+      expect(moved.nodes.containsKey(const HexCoord(2, -1)), isTrue);
+    });
+  });
+
+  group('Nexus basic actions', () {
+    test('deploys beside the connected network and spends resources', () {
+      final state = NexusEngine.initialState();
+      final next = NexusEngine.apply(
+        state,
+        NexusAction.deploy(const HexCoord(1, -1)),
+      );
+
+      expect(next.nodes[const HexCoord(1, -1)]?.owner, NexusPlayer.alpha);
+      expect(next.energyFor(NexusPlayer.alpha), 2);
+      expect(next.actionPointsFor(NexusPlayer.alpha), 1);
+      expect(
+        NexusEngine.connectedNodeIds(next, NexusPlayer.alpha),
+        contains('a-3'),
+      );
+    });
+
+    test('rejects a remote deployment without mutating the original state', () {
+      final state = NexusEngine.initialState();
+
+      expect(
+        () => NexusEngine.apply(
+          state,
+          NexusAction.deploy(const HexCoord(0, 0)),
+        ),
+        throwsA(isA<NexusRuleViolation>()),
+      );
+      expect(state.nodes, hasLength(4));
+      expect(state.energyFor(NexusPlayer.alpha), 3);
+      expect(state.actionPointsFor(NexusPlayer.alpha), 2);
+    });
+
+    test('Fortify grants one Shield and prevents stacking', () {
+      final state = NexusEngine.initialState();
+      final fortified = NexusEngine.apply(
+        state,
+        NexusAction.fortify(const HexCoord(3, -1)),
+      );
+
+      expect(fortified.nodes[const HexCoord(3, -1)]?.shielded, isTrue);
+      expect(
+        () => NexusEngine.apply(
+          fortified,
+          NexusAction.fortify(const HexCoord(3, -1)),
+        ),
+        throwsA(isA<NexusRuleViolation>()),
+      );
+    });
+
+    test('Strike consumes a Shield before removing the node', () {
+      final initial = NexusState(
+        nodes: {
+          const HexCoord(3, -1): const NexusNode(
+            id: 'a-1',
+            owner: NexusPlayer.alpha,
+            position: HexCoord(3, -1),
+          ),
+          const HexCoord(2, -1): const NexusNode(
+            id: 'a-2',
+            owner: NexusPlayer.alpha,
+            position: HexCoord(2, -1),
+          ),
+          const HexCoord(-3, 1): const NexusNode(
+            id: 'b-1',
+            owner: NexusPlayer.beta,
+            position: HexCoord(-3, 1),
+          ),
+          const HexCoord(-2, 1): const NexusNode(
+            id: 'b-2',
+            owner: NexusPlayer.beta,
+            position: HexCoord(-2, 1),
+            shielded: true,
+          ),
+        },
+        energy: const {
+          NexusPlayer.alpha: 6,
+          NexusPlayer.beta: 3,
+        },
+        actionPoints: const {
+          NexusPlayer.alpha: 2,
+          NexusPlayer.beta: 0,
+        },
+        completedTurns: const {
+          NexusPlayer.alpha: 0,
+          NexusPlayer.beta: 0,
+        },
+        activePlayer: NexusPlayer.alpha,
+      );
+
+      final firstStrike = NexusEngine.apply(
+        initial,
+        NexusAction.strike(
+          const HexCoord(-3, 1),
+          const HexCoord(-2, 1),
+        ),
+      );
+      expect(firstStrike.nodes[const HexCoord(-2, 1)]?.shielded, isFalse);
+      expect(firstStrike.nodes, hasLength(4));
+    });
+
+    test('WAIT spends AP and turn transition regenerates Energy', () {
+      var state = NexusEngine.initialState();
+
+      state = NexusEngine.apply(state, NexusAction.wait());
+      expect(state.actionPointsFor(NexusPlayer.alpha), 1);
+
+      state = NexusEngine.apply(state, NexusAction.wait());
+      expect(state.activePlayer, NexusPlayer.beta);
+      expect(state.actionPointsFor(NexusPlayer.beta), 2);
+      expect(state.energyFor(NexusPlayer.beta), 3);
+
+      state = NexusEngine.apply(state, NexusAction.wait());
+      state = NexusEngine.apply(state, NexusAction.wait());
+
+      expect(state.activePlayer, NexusPlayer.alpha);
+      expect(state.energyFor(NexusPlayer.alpha), 5);
+      expect(state.actionPointsFor(NexusPlayer.alpha), 2);
+    });
+  });
+}
