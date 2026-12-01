@@ -213,7 +213,8 @@ abstract final class NexusEngine {
 
     if (completed[nextPlayer]! > 0) {
       energy[nextPlayer] = (state.energyFor(nextPlayer) + energyPerTurn)
-          .clamp(0, maxEnergy);
+          .clamp(0, maxEnergy)
+          .toInt();
     }
 
     final ap = Map<NexusPlayer, int>.of(state.actionPoints)
