@@ -104,7 +104,7 @@ class NexusState {
       activePlayer: NexusPlayer.alpha,
       nextNodeSequence: 3,
       selectedForces: const {
-        NexusPlayer.alpha: {NexusForce.void, NexusForce.tide},
+        NexusPlayer.alpha: {NexusForce.voidForce, NexusForce.tide},
         NexusPlayer.beta: {NexusForce.nova, NexusForce.life},
       },
     );

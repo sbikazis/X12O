@@ -32,11 +32,11 @@ NexusNode n(String id, NexusPlayer owner, int q, int r, {bool shield = false}) =
 void main() {
   test('VOID displaces an adjacent enemy node into an empty neighbor', () {
     final state = fixture(
-      active: NexusPlayer.alpha, forces: {NexusForce.void},
+      active: NexusPlayer.alpha, forces: {NexusForce.voidForce},
       nodes: [n('a1', NexusPlayer.alpha, 3,-1), n('b1', NexusPlayer.beta, 2,-1)],
     );
     final action = NexusAbilityEngine.legalActions(state).firstWhere(
-      (a) => a.force == NexusForce.void);
+      (a) => a.force == NexusForce.voidForce);
     final next = NexusAbilityEngine.apply(state, action);
     expect(next.nodes[action.target]?.id, 'b1');
     expect(next.energyFor(NexusPlayer.alpha), 3);
@@ -44,12 +44,12 @@ void main() {
 
   test('VOID consumes a Shield instead of displacing the target', () {
     final state = fixture(
-      active: NexusPlayer.alpha, forces: {NexusForce.void},
+      active: NexusPlayer.alpha, forces: {NexusForce.voidForce},
       nodes: [n('a1', NexusPlayer.alpha, 3,-1),
         n('b1', NexusPlayer.beta, 2,-1, shield: true)],
     );
     final action = NexusAbilityEngine.legalActions(state).firstWhere(
-      (a) => a.force == NexusForce.void);
+      (a) => a.force == NexusForce.voidForce);
     final next = NexusAbilityEngine.apply(state, action);
     expect(next.nodes[action.source]?.shielded, isFalse);
     expect(next.nodes[action.source]?.position, action.source);

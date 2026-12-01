@@ -3,11 +3,11 @@ import 'nexus_objectives.dart';
 import 'nexus_state.dart';
 import 'nexus_types.dart';
 
-enum NexusForce { void, tide, nova, life, chaos, chronos }
+enum NexusForce { voidForce, tide, nova, life, chaos, chronos }
 
 extension NexusForceInfo on NexusForce {
   String get title => switch (this) {
-    NexusForce.void => 'VOID',
+    NexusForce.voidForce => 'VOID',
     NexusForce.tide => 'TIDE',
     NexusForce.nova => 'NOVA',
     NexusForce.life => 'LIFE',
@@ -15,7 +15,7 @@ extension NexusForceInfo on NexusForce {
     NexusForce.chronos => 'CHRONOS',
   };
   String get abilityName => switch (this) {
-    NexusForce.void => 'DISPLACEMENT',
+    NexusForce.voidForce => 'DISPLACEMENT',
     NexusForce.tide => 'RECONNECTION',
     NexusForce.nova => 'OVERCHARGE',
     NexusForce.life => 'RESTORATION',
@@ -24,7 +24,7 @@ extension NexusForceInfo on NexusForce {
   };
   int get energyCost => switch (this) {
     NexusForce.nova => 2,
-    NexusForce.void || NexusForce.tide || NexusForce.life ||
+    NexusForce.voidForce || NexusForce.tide || NexusForce.life ||
     NexusForce.chaos || NexusForce.chronos => 3,
   };
 }
@@ -61,7 +61,7 @@ abstract final class NexusAbilityEngine {
     for (final force in NexusForce.values) {
       if (!available(force)) continue;
       switch (force) {
-        case NexusForce.void:
+        case NexusForce.voidForce:
           for (final enemy in state.nodes.values.where((n) => n.owner == player.opponent)) {
             final threatened = state.nodes.values.any((n) =>
                 n.owner == player && ownConnected.contains(n.id) &&
@@ -166,7 +166,7 @@ abstract final class NexusAbilityEngine {
     var lastDestruction = state.lastDestruction;
 
     switch (action.force) {
-      case NexusForce.void:
+      case NexusForce.voidForce:
         final victim = nodes.remove(action.source);
         if (victim == null) throw const NexusRuleViolation('VOID target no longer exists.');
         if (victim.shielded) {
