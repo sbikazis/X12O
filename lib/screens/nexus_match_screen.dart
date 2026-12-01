@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app.dart';
 import '../game/nexus/nexus_engine.dart';
 import '../game/nexus/nexus_ai.dart';
+import '../game/nexus/nexus_abilities.dart';
 import '../game/nexus/nexus_objectives.dart';
 import '../game/nexus/nexus_state.dart';
 import '../game/nexus/nexus_types.dart';
@@ -22,10 +23,27 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
   NexusActionKind _action = NexusActionKind.deploy;
   HexCoord? _source;
   bool _aiThinking = false;
+  NexusForce? _selectedForce;
 
   List<NexusAction> get _legalActions => NexusEngine.legalActions(_state);
 
+  List<NexusAbilityAction> get _legalAbilityActions =>
+      NexusAbilityEngine.legalActions(_state);
+
   Set<HexCoord> get _legalTargets {
+    if (_selectedForce != null) {
+      final actions = _legalAbilityActions.where((a) => a.force == _selectedForce);
+      final needsSource = _selectedForce == NexusForce.voidForce ||
+          _selectedForce == NexusForce.tide ||
+          _selectedForce == NexusForce.chronos;
+      if (needsSource && _source == null) {
+        return actions.map((a) => a.source).whereType<HexCoord>().toSet();
+      }
+      return actions
+          .where((a) => !needsSource || a.source == _source)
+          .map((a) => a.target)
+          .toSet();
+    }
     return _legalActions
         .where((action) => action.kind == _action &&
             (_source == null || action.source == _source))
@@ -36,6 +54,28 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
 
   void _tapCell(HexCoord cell) {
     if (_aiThinking || (widget.vsAi && _state.activePlayer == NexusPlayer.beta)) return;
+    if (_selectedForce != null) {
+      final candidates = _legalAbilityActions.where((a) => a.force == _selectedForce);
+      final needsSource = _selectedForce == NexusForce.voidForce ||
+          _selectedForce == NexusForce.tide ||
+          _selectedForce == NexusForce.chronos;
+      if (needsSource && _source == null) {
+        if (candidates.any((a) => a.source == cell)) {
+          setState(() => _source = cell);
+        }
+        return;
+      }
+      final ability = candidates.where((a) =>
+          (!needsSource || a.source == _source) && a.target == cell).firstOrNull;
+      if (ability != null) {
+        _applyAbility(ability);
+      } else if (needsSource && candidates.any((a) => a.source == cell)) {
+        setState(() => _source = cell);
+      } else {
+        setState(() => _source = null);
+      }
+      return;
+    }
     final candidates = _legalActions.where((action) => action.kind == _action);
     if (_action == NexusActionKind.deploy ||
         _action == NexusActionKind.fortify) {
@@ -67,6 +107,19 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
       setState(() {
         _state = NexusEngine.apply(_state, action);
         _source = null;
+      });
+      _scheduleAiTurn();
+    } on NexusRuleViolation catch (error) {
+      _message(error.message);
+    }
+  }
+
+  void _applyAbility(NexusAbilityAction action) {
+    try {
+      setState(() {
+        _state = NexusAbilityEngine.apply(_state, action);
+        _source = null;
+        _selectedForce = null;
       });
       _scheduleAiTurn();
     } on NexusRuleViolation catch (error) {
@@ -124,6 +177,14 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
     setState(() {
       _action = action;
       _source = null;
+      _selectedForce = null;
+    });
+  }
+
+  void _chooseForce(NexusForce force) {
+    setState(() {
+      _selectedForce = force;
+      _source = null;
     });
   }
 
@@ -142,6 +203,7 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
               _state = NexusEngine.initialState();
               _source = null;
               _action = NexusActionKind.deploy;
+              _selectedForce = null;
             }),
             icon: const Icon(Icons.restart_alt_rounded),
           ),
@@ -196,6 +258,15 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
                       Expanded(child: _actionButton(NexusActionKind.fortify, 'FORTIFY', Icons.shield_outlined)),
                     ],
                   ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      for (final force in _state.forcesFor(active)) ...[
+                        Expanded(child: _forceButton(force)),
+                        if (force != _state.forcesFor(active).last) const SizedBox(width: 7),
+                      ],
+                    ],
+                  ),
                   const SizedBox(height: 9),
                   Row(
                     children: [
@@ -230,9 +301,13 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
                   Text(
                     _aiThinking
                         ? 'NEXUS TACTICIAN IS ANALYZING THE BOARD…'
-                        : _source == null
-                            ? 'Choose an action, then select a highlighted cell.'
-                            : 'Choose a highlighted destination for the selected node.',
+                        : _selectedForce != null
+                            ? (_source == null
+                                ? 'Select the highlighted source or target for ${_selectedForce!.title}.'
+                                : 'Select a highlighted destination for ${_selectedForce!.title}.')
+                            : _source == null
+                                ? 'Choose an action, then select a highlighted cell.'
+                                : 'Choose a highlighted destination for the selected node.',
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: Palette.muted, fontSize: 10),
                   ),
@@ -289,6 +364,53 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
             Text('AP ${_state.actionPointsFor(player)}', style: const TextStyle(color: Palette.muted, fontSize: 10)),
           ]),
         ],
+      ),
+    );
+  }
+
+  Widget _forceButton(NexusForce force) {
+    final selected = _selectedForce == force;
+    final available = _legalAbilityActions.any((action) => action.force == force);
+    final used = _state.usedForces(_state.activePlayer).contains(force);
+    final color = switch (force) {
+      NexusForce.voidForce => Palette.violet,
+      NexusForce.tide => Palette.cyan,
+      NexusForce.nova => Palette.gold,
+      NexusForce.life => Palette.lime,
+      NexusForce.chaos => Palette.coral,
+      NexusForce.chronos => Colors.lightBlueAccent,
+    };
+    final icon = switch (force) {
+      NexusForce.voidForce => Icons.blur_on_rounded,
+      NexusForce.tide => Icons.water_rounded,
+      NexusForce.nova => Icons.flare_rounded,
+      NexusForce.life => Icons.spa_rounded,
+      NexusForce.chaos => Icons.broken_image_rounded,
+      NexusForce.chronos => Icons.history_rounded,
+    };
+    return Material(
+      color: selected ? color.withValues(alpha: .18) : Palette.panel,
+      borderRadius: BorderRadius.circular(11),
+      child: InkWell(
+        onTap: available && !_aiThinking &&
+            !(widget.vsAi && _state.activePlayer == NexusPlayer.beta)
+            ? () => _chooseForce(force)
+            : null,
+        borderRadius: BorderRadius.circular(11),
+        child: Container(
+          height: 48,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(11),
+            border: Border.all(color: selected ? color : Palette.line),
+          ),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(icon, size: 16, color: available ? color : Palette.muted.withValues(alpha: .35)),
+            const SizedBox(height: 2),
+            Text(used ? '${force.title} · USED' : force.title,
+              style: TextStyle(fontSize: 7, fontWeight: FontWeight.w900,
+                color: available ? Colors.white : Palette.muted.withValues(alpha: .4))),
+          ]),
+        ),
       ),
     );
   }
