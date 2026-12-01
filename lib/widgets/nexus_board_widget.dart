@@ -42,7 +42,7 @@ class NexusBoardWidget extends StatelessWidget {
           return GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTapUp: (details) {
-              final cell = painter.hitTest(details.localPosition, size);
+              final cell = painter.cellAt(details.localPosition, size);
               if (cell != null) onCellTap(cell);
             },
             child: CustomPaint(
@@ -177,9 +177,9 @@ class _NexusBoardPainter extends CustomPainter {
           ..strokeWidth = isConnected ? 1.8 : 1.0;
         canvas.drawCircle(center, radius * .30, nodeBorder);
 
-        if (node.shielded || node.overcharged) {
+        if (node.shielded) {
           final shield = Paint()
-            ..color = node.overcharged ? Palette.gold : Colors.white
+            ..color = Colors.white
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2.4;
           canvas.drawCircle(center, radius * .39, shield);
@@ -220,7 +220,7 @@ class _NexusBoardPainter extends CustomPainter {
     );
   }
 
-  HexCoord? hitTest(Offset point, Size size) {
+  HexCoord? cellAt(Offset point, Size size) {
     final radius = _cellSize(size);
     final x = (point.dx - size.width / 2) / (math.sqrt(3) * radius);
     final r = (point.dy - size.height / 2) / (1.5 * radius);
