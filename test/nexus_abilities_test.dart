@@ -99,6 +99,10 @@ void main() {
       active: NexusPlayer.alpha, forces: {NexusForce.chaos},
       nodes: [n('a-root', NexusPlayer.alpha, 3,-1),
         n('b-root', NexusPlayer.beta, -3,1),
+        n('b2', NexusPlayer.beta, -2,1),
+        n('b3', NexusPlayer.beta, -1,1),
+        n('b4', NexusPlayer.beta, 0,1),
+        n('b5', NexusPlayer.beta, 1,0),
         n('b-relay', NexusPlayer.beta, 2,0)],
     );
     final next = NexusAbilityEngine.apply(state,
@@ -123,10 +127,12 @@ void main() {
   test('an ability cannot be used twice before the next round', () {
     final state = fixture(
       active: NexusPlayer.alpha, forces: {NexusForce.nova},
-      nodes: [n('a1', NexusPlayer.alpha, 3,-1)],
+      nodes: [n('a1', NexusPlayer.alpha, 3,-1),
+        n('a2', NexusPlayer.alpha, 2,-1)],
     );
-    final once = NexusAbilityEngine.apply(state,
-      NexusAbilityEngine.legalActions(state).single);
+    final firstTarget = NexusAbilityEngine.legalActions(state).firstWhere(
+      (action) => action.target == const HexCoord(3,-1));
+    final once = NexusAbilityEngine.apply(state, firstTarget);
     expect(NexusAbilityEngine.legalActions(once), isEmpty);
     final reset = NexusAbilityEngine.beginNextRound(once);
     expect(NexusAbilityEngine.legalActions(reset), isNotEmpty);
