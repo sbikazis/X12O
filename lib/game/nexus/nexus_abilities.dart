@@ -1,0 +1,242 @@
+import 'nexus_engine.dart';
+import 'nexus_objectives.dart';
+import 'nexus_state.dart';
+import 'nexus_types.dart';
+
+enum NexusForce { void, tide, nova, life, chaos, chronos }
+
+extension NexusForceInfo on NexusForce {
+  String get title => switch (this) {
+    NexusForce.void => 'VOID',
+    NexusForce.tide => 'TIDE',
+    NexusForce.nova => 'NOVA',
+    NexusForce.life => 'LIFE',
+    NexusForce.chaos => 'CHAOS',
+    NexusForce.chronos => 'CHRONOS',
+  };
+  String get abilityName => switch (this) {
+    NexusForce.void => 'DISPLACEMENT',
+    NexusForce.tide => 'RECONNECTION',
+    NexusForce.nova => 'OVERCHARGE',
+    NexusForce.life => 'RESTORATION',
+    NexusForce.chaos => 'DISRUPTION',
+    NexusForce.chronos => 'ECHO',
+  };
+  int get energyCost => switch (this) {
+    NexusForce.nova => 2,
+    NexusForce.void || NexusForce.tide || NexusForce.life ||
+    NexusForce.chaos || NexusForce.chronos => 3,
+  };
+}
+
+class NexusAbilityAction {
+  const NexusAbilityAction({
+    required this.force,
+    this.source,
+    required this.target,
+  });
+  final NexusForce force;
+  final HexCoord? source;
+  final HexCoord target;
+}
+
+abstract final class NexusAbilityEngine {
+  static List<NexusAbilityAction> legalActions(NexusState state) {
+    if (state.finished || state.actionPointsFor(state.activePlayer) < 1) {
+      return const [];
+    }
+    final player = state.activePlayer;
+    final energy = state.energyFor(player);
+    final ownConnected = NexusEngine.connectedNodeIds(state, player);
+    final enemyConnected = NexusEngine.connectedNodeIds(state, player.opponent);
+    final actions = <NexusAbilityAction>[];
+
+    bool empty(HexCoord cell) => NexusBoard.contains(cell) &&
+        !NexusBoard.isAnchor(cell) && !state.nodes.containsKey(cell);
+    bool available(NexusForce force) =>
+        state.forcesFor(player).contains(force) &&
+        !state.usedForces(player).contains(force) &&
+        energy >= force.energyCost;
+
+    for (final force in NexusForce.values) {
+      if (!available(force)) continue;
+      switch (force) {
+        case NexusForce.void:
+          for (final enemy in state.nodes.values.where((n) => n.owner == player.opponent)) {
+            final threatened = state.nodes.values.any((n) =>
+                n.owner == player && ownConnected.contains(n.id) &&
+                NexusBoard.areAdjacent(n.position, enemy.position));
+            if (!threatened) continue;
+            for (final destination in enemy.position.neighbors) {
+              if (empty(destination)) {
+                actions.add(NexusAbilityAction(
+                  force: force, source: enemy.position, target: destination));
+              }
+            }
+          }
+          break;
+        case NexusForce.tide:
+          for (final disconnected in state.nodes.values.where((n) =>
+              n.owner == player && !ownConnected.contains(n.id))) {
+            for (final connected in state.nodes.values.where((n) =>
+                n.owner == player && ownConnected.contains(n.id))) {
+              actions.add(NexusAbilityAction(
+                force: force, source: disconnected.position, target: connected.position));
+            }
+            actions.add(NexusAbilityAction(
+              force: force, source: disconnected.position,
+              target: NexusBoard.anchors[player]!));
+          }
+          break;
+        case NexusForce.nova:
+          for (final node in state.nodes.values.where((n) =>
+              n.owner == player && ownConnected.contains(n.id) && !n.shielded)) {
+            actions.add(NexusAbilityAction(force: force, target: node.position));
+          }
+          break;
+        case NexusForce.life:
+          final record = state.lastDestruction;
+          if (record != null && record.owner == player &&
+              record.destroyedBy == player.opponent &&
+              record.turnNumber == state.turnNumber - 1) {
+            if (empty(record.position)) {
+              actions.add(NexusAbilityAction(force: force, target: record.position));
+            } else {
+              for (final cell in record.position.neighbors.where(empty)) {
+                actions.add(NexusAbilityAction(force: force, target: cell));
+              }
+            }
+          }
+          break;
+        case NexusForce.chaos:
+          for (final relay in NexusBoard.relays) {
+            final node = state.nodes[relay];
+            if (node != null && node.owner == player.opponent &&
+                enemyConnected.contains(node.id) &&
+                !state.suppressedRelays.contains(relay)) {
+              actions.add(NexusAbilityAction(force: force, target: relay));
+            }
+          }
+          break;
+        case NexusForce.chronos:
+          final record = state.lastMove;
+          if (record != null && record.owner == player &&
+              record.turnNumber <= state.turnNumber - 2 &&
+              state.nodes[record.to]?.id == record.nodeId && empty(record.from)) {
+            actions.add(NexusAbilityAction(
+              force: force, source: record.to, target: record.from));
+          }
+          break;
+      }
+    }
+    return List.unmodifiable(actions);
+  }
+
+  static NexusState apply(NexusState state, NexusAbilityAction action) {
+    final player = state.activePlayer;
+    if (state.finished) throw const NexusRuleViolation('The match has finished.');
+    if (state.actionPointsFor(player) < 1) {
+      throw const NexusRuleViolation('No Action Points remain.');
+    }
+    if (!state.forcesFor(player).contains(action.force) ||
+        state.usedForces(player).contains(action.force)) {
+      throw const NexusRuleViolation('This force is not available or was already used this round.');
+    }
+    if (state.energyFor(player) < action.force.energyCost) {
+      throw const NexusRuleViolation('Not enough Energy.');
+    }
+    final legal = legalActions(state).any((candidate) =>
+        candidate.force == action.force &&
+        candidate.source == action.source &&
+        candidate.target == action.target);
+    if (!legal) throw const NexusRuleViolation('Illegal force target or timing.');
+
+    final nodes = Map<HexCoord, NexusNode>.of(state.nodes);
+    final energy = Map<NexusPlayer, int>.of(state.energy)
+      ..[player] = state.energyFor(player) - action.force.energyCost;
+    final ap = Map<NexusPlayer, int>.of(state.actionPoints)
+      ..[player] = state.actionPointsFor(player) - 1;
+    final used = {
+      for (final p in NexusPlayer.values) p: Set<NexusForce>.of(state.usedForces(p)),
+    }..[player]!.add(action.force);
+    var links = List<NexusTideLink>.of(state.tideLinks);
+    var suppressed = Set<HexCoord>.of(state.suppressedRelays);
+    var wards = Set<HexCoord>.of(state.crownWardsUsed);
+    var lastMove = state.lastMove;
+    var lastDestruction = state.lastDestruction;
+
+    switch (action.force) {
+      case NexusForce.void:
+        final victim = nodes.remove(action.source);
+        if (victim == null) throw const NexusRuleViolation('VOID target no longer exists.');
+        if (victim.shielded) {
+          nodes[action.source!] = victim.copyWith(shielded: false, overcharged: false);
+          if (victim.overcharged) {
+            energy[player] = (energy[player]! - 1).clamp(0, NexusEngine.maxEnergy).toInt();
+          }
+        } else {
+          nodes[action.target] = victim.copyWith(position: action.target);
+        }
+        break;
+      case NexusForce.tide:
+        final disconnected = state.nodes[action.source]!;
+        final endpoint = state.nodes[action.target];
+        links.removeWhere((link) => link.nodeId == disconnected.id);
+        links.add(NexusTideLink(
+          owner: player,
+          nodeId: disconnected.id,
+          connectedNodeId: endpoint?.id,
+          connectsToAnchor: action.target == NexusBoard.anchors[player],
+        ));
+        break;
+      case NexusForce.nova:
+        final node = nodes[action.target]!;
+        nodes[action.target] = node.copyWith(shielded: true, overcharged: true);
+        break;
+      case NexusForce.life:
+        final record = state.lastDestruction!;
+        nodes[action.target] = NexusNode(
+          id: record.nodeId, owner: player, position: action.target);
+        lastDestruction = null;
+        break;
+      case NexusForce.chaos:
+        final formation = NexusObjectives.crownRelays(state, player.opponent);
+        if (formation.contains(action.target) && !wards.contains(action.target)) {
+          wards.add(action.target);
+        } else {
+          suppressed.add(action.target);
+        }
+        break;
+      case NexusForce.chronos:
+        final moved = nodes.remove(action.source)!;
+        nodes[action.target] = moved.copyWith(position: action.target);
+        lastMove = null;
+        break;
+    }
+
+    final next = state.copyWith(
+      nodes: nodes,
+      energy: energy,
+      actionPoints: ap,
+      usedAbilities: used,
+      tideLinks: links,
+      suppressedRelays: suppressed,
+      crownWardsUsed: wards,
+      lastMove: lastMove,
+      clearLastMove: lastMove == null,
+      lastDestruction: lastDestruction,
+      clearLastDestruction: lastDestruction == null,
+    );
+    return ap[player] == 0 ? NexusEngine.endTurn(next) : next;
+  }
+
+  /// Starts a new timed round: force cooldowns, suppression and temporary
+  /// constellation wards reset together at the authoritative round boundary.
+  static NexusState beginNextRound(NexusState state) => state.copyWith(
+    roundNumber: state.roundNumber + 1,
+    usedAbilities: {for (final p in NexusPlayer.values) p: <NexusForce>{}},
+    suppressedRelays: const {},
+    crownWardsUsed: const {},
+    tideLinks: const [],
+  );
+}

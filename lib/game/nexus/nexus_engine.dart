@@ -31,13 +31,23 @@ abstract final class NexusEngine {
       }
     }
 
+    for (final link in state.tideLinks.where((link) => link.owner == player && link.connectsToAnchor)) {
+      final node = owned.where((candidate) => candidate.id == link.nodeId).firstOrNull;
+      if (node != null && connected.add(node.id)) queue.add(node);
+    }
+
     for (var index = 0; index < queue.length; index++) {
       final current = queue[index];
       for (final neighbor in current.position.neighbors) {
         final node = byPosition[neighbor];
-        if (node != null && connected.add(node.id)) {
-          queue.add(node);
-        }
+        if (node != null && connected.add(node.id)) queue.add(node);
+      }
+      for (final link in state.tideLinks.where((link) => link.owner == player)) {
+        final linkedId = link.nodeId == current.id ? link.connectedNodeId : null;
+        final linked = linkedId == null
+            ? null
+            : owned.where((candidate) => candidate.id == linkedId).firstOrNull;
+        if (linked != null && connected.add(linked.id)) queue.add(linked);
       }
     }
     return Set.unmodifiable(connected);
@@ -217,6 +227,8 @@ abstract final class NexusEngine {
           nodes[target] = victim.copyWith(shielded: false);
         } else {
           nodes.remove(target);
+          // The latest destroyed piece is eligible for LIFE only during the
+          // immediately following opponent turn.
         }
         break;
 
@@ -245,11 +257,35 @@ abstract final class NexusEngine {
     final nextAp = Map<NexusPlayer, int>.of(state.actionPoints)
       ..[player] = ap - 1;
 
+    final movedNode = action.kind == NexusActionKind.move ? state.nodes[source] : null;
+    final destroyedNode = action.kind == NexusActionKind.strike &&
+            state.nodes[target] != null &&
+            !state.nodes[target]!.shielded
+        ? state.nodes[target]
+        : null;
     final next = state.copyWith(
       nodes: nodes,
       energy: nextEnergy,
       actionPoints: nextAp,
       nextNodeSequence: nextNodeSequence,
+      lastMove: movedNode == null
+          ? state.lastMove
+          : NexusMoveRecord(
+              owner: player,
+              nodeId: movedNode.id,
+              from: source!,
+              to: target!,
+              turnNumber: state.turnNumber,
+            ),
+      lastDestruction: destroyedNode == null
+          ? state.lastDestruction
+          : NexusDestructionRecord(
+              owner: destroyedNode.owner,
+              nodeId: destroyedNode.id,
+              position: destroyedNode.position,
+              destroyedBy: player,
+              turnNumber: state.turnNumber,
+            ),
     );
 
     return nextAp[player] == 0 ? _advanceTurn(next) : next;
@@ -289,6 +325,7 @@ abstract final class NexusEngine {
       completedTurns: completed,
       activePlayer: nextPlayer,
       turnNumber: state.turnNumber + 1,
+      tideLinks: state.tideLinks.where((link) => link.owner != nextPlayer).toList(),
     );
   }
 

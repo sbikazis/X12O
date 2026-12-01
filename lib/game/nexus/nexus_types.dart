@@ -97,22 +97,26 @@ class NexusNode {
     required this.owner,
     required this.position,
     this.shielded = false,
+    this.overcharged = false,
   });
 
   final String id;
   final NexusPlayer owner;
   final HexCoord position;
   final bool shielded;
+  final bool overcharged;
 
   NexusNode copyWith({
     HexCoord? position,
     bool? shielded,
+    bool? overcharged,
   }) =>
       NexusNode(
         id: id,
         owner: owner,
         position: position ?? this.position,
         shielded: shielded ?? this.shielded,
+        overcharged: overcharged ?? this.overcharged,
       );
 }
 

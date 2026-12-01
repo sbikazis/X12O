@@ -47,7 +47,8 @@ abstract final class NexusObjectives {
 
     for (final relay in NexusBoard.relays) {
       final node = state.nodes[relay];
-      if (node != null && connected[node.owner]!.contains(node.id)) {
+      if (node != null && !state.suppressedRelays.contains(relay) &&
+          connected[node.owner]!.contains(node.id)) {
         controlled[node.owner]!.add(relay);
       }
     }
@@ -84,6 +85,25 @@ abstract final class NexusObjectives {
     final controlled = relayControl(state).forPlayer(player);
     return controlled.contains(const HexCoord(0, 0)) &&
         controlled.where((cell) => cell != const HexCoord(0, 0)).length >= 4;
+  }
+
+  static Set<HexCoord> crownRelays(NexusState state, NexusPlayer player) {
+    final connectedIds = NexusEngine.connectedNodeIds(state, player);
+    final byPosition = {
+      for (final node in state.nodes.values)
+        if (node.owner == player && connectedIds.contains(node.id))
+          node.position: node,
+    };
+    const directionPairs = [[0, 2, 4], [1, 3, 5]];
+    final result = <HexCoord>{};
+    for (final relay in NexusBoard.relays) {
+      final neighbors = relay.neighbors.toList(growable: false);
+      if (directionPairs.any((directions) =>
+          directions.every((index) => byPosition.containsKey(neighbors[index])))) {
+        result.add(relay);
+      }
+    }
+    return Set.unmodifiable(result);
   }
 
   static bool _hasTriad(List<NexusNode> nodes) {

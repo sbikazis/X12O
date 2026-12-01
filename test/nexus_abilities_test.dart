@@ -1,0 +1,135 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:x12o/game/nexus/nexus_abilities.dart';
+import 'package:x12o/game/nexus/nexus_engine.dart';
+import 'package:x12o/game/nexus/nexus_state.dart';
+import 'package:x12o/game/nexus/nexus_types.dart';
+
+NexusState fixture({
+  required List<NexusNode> nodes,
+  required NexusPlayer active,
+  required Set<NexusForce> forces,
+  int turn = 3,
+  int alphaEnergy = 6,
+  int betaEnergy = 6,
+  NexusMoveRecord? lastMove,
+  NexusDestructionRecord? lastDestruction,
+}) => NexusState(
+  nodes: {for (final node in nodes) node.position: node},
+  energy: {NexusPlayer.alpha: alphaEnergy, NexusPlayer.beta: betaEnergy},
+  actionPoints: {NexusPlayer.alpha: active == NexusPlayer.alpha ? 2 : 0,
+    NexusPlayer.beta: active == NexusPlayer.beta ? 2 : 0},
+  completedTurns: const {NexusPlayer.alpha: 2, NexusPlayer.beta: 2},
+  activePlayer: active,
+  turnNumber: turn,
+  selectedForces: {active: forces},
+  lastMove: lastMove,
+  lastDestruction: lastDestruction,
+);
+
+NexusNode n(String id, NexusPlayer owner, int q, int r, {bool shield = false}) =>
+  NexusNode(id: id, owner: owner, position: HexCoord(q,r), shielded: shield);
+
+void main() {
+  test('VOID displaces an adjacent enemy node into an empty neighbor', () {
+    final state = fixture(
+      active: NexusPlayer.alpha, forces: {NexusForce.void},
+      nodes: [n('a1', NexusPlayer.alpha, 3,-1), n('b1', NexusPlayer.beta, 2,-1)],
+    );
+    final action = NexusAbilityEngine.legalActions(state).firstWhere(
+      (a) => a.force == NexusForce.void);
+    final next = NexusAbilityEngine.apply(state, action);
+    expect(next.nodes[action.target]?.id, 'b1');
+    expect(next.energyFor(NexusPlayer.alpha), 3);
+  });
+
+  test('VOID consumes a Shield instead of displacing the target', () {
+    final state = fixture(
+      active: NexusPlayer.alpha, forces: {NexusForce.void},
+      nodes: [n('a1', NexusPlayer.alpha, 3,-1),
+        n('b1', NexusPlayer.beta, 2,-1, shield: true)],
+    );
+    final action = NexusAbilityEngine.legalActions(state).firstWhere(
+      (a) => a.force == NexusForce.void);
+    final next = NexusAbilityEngine.apply(state, action);
+    expect(next.nodes[action.source]?.shielded, isFalse);
+    expect(next.nodes[action.source]?.position, action.source);
+  });
+
+  test('TIDE temporarily reconnects a disconnected friendly node', () {
+    final state = fixture(
+      active: NexusPlayer.alpha, forces: {NexusForce.tide},
+      nodes: [n('a-root', NexusPlayer.alpha, 3,-1),
+        n('a-lost', NexusPlayer.alpha, 0,0)],
+    );
+    final action = NexusAbilityEngine.legalActions(state).firstWhere(
+      (a) => a.force == NexusForce.tide && a.target == NexusBoard.anchors[NexusPlayer.alpha]);
+    final next = NexusAbilityEngine.apply(state, action);
+    expect(NexusEngine.connectedNodeIds(next, NexusPlayer.alpha), contains('a-lost'));
+    final opponentTurn = NexusEngine.endTurn(next);
+    final ownersNextTurn = NexusEngine.endTurn(opponentTurn);
+    expect(NexusEngine.connectedNodeIds(ownersNextTurn, NexusPlayer.alpha), isNot(contains('a-lost')));
+  });
+
+  test('NOVA grants an overcharge shield', () {
+    final state = fixture(
+      active: NexusPlayer.alpha, forces: {NexusForce.nova},
+      nodes: [n('a1', NexusPlayer.alpha, 3,-1)],
+    );
+    final next = NexusAbilityEngine.apply(state,
+      NexusAbilityEngine.legalActions(state).single);
+    expect(next.nodes.values.single.shielded, isTrue);
+    expect(next.nodes.values.single.overcharged, isTrue);
+  });
+
+  test('LIFE restores a node destroyed during the immediately previous turn', () {
+    final state = fixture(
+      active: NexusPlayer.alpha, forces: {NexusForce.life}, turn: 5,
+      nodes: [n('a-root', NexusPlayer.alpha, 3,-1)],
+      lastDestruction: const NexusDestructionRecord(
+        owner: NexusPlayer.alpha, nodeId: 'a-lost',
+        position: HexCoord(2,-1), destroyedBy: NexusPlayer.beta, turnNumber: 4),
+    );
+    final action = NexusAbilityEngine.legalActions(state).single;
+    final next = NexusAbilityEngine.apply(state, action);
+    expect(next.nodes[action.target]?.id, 'a-lost');
+  });
+
+  test('CHAOS suppresses an enemy controlled Relay', () {
+    final state = fixture(
+      active: NexusPlayer.alpha, forces: {NexusForce.chaos},
+      nodes: [n('a-root', NexusPlayer.alpha, 3,-1),
+        n('b-root', NexusPlayer.beta, -3,1),
+        n('b-relay', NexusPlayer.beta, 2,0)],
+    );
+    final next = NexusAbilityEngine.apply(state,
+      NexusAbilityEngine.legalActions(state).single);
+    expect(next.suppressedRelays, contains(const HexCoord(2,0)));
+  });
+
+  test('CHRONOS returns the node moved in the previous own turn', () {
+    final state = fixture(
+      active: NexusPlayer.alpha, forces: {NexusForce.chronos}, turn: 5,
+      nodes: [n('a1', NexusPlayer.alpha, 2,-1)],
+      lastMove: const NexusMoveRecord(
+        owner: NexusPlayer.alpha, nodeId: 'a1',
+        from: HexCoord(3,-1), to: HexCoord(2,-1), turnNumber: 3),
+    );
+    final action = NexusAbilityEngine.legalActions(state).single;
+    final next = NexusAbilityEngine.apply(state, action);
+    expect(next.nodes[const HexCoord(3,-1)]?.id, 'a1');
+    expect(next.nodes.containsKey(const HexCoord(2,-1)), isFalse);
+  });
+
+  test('an ability cannot be used twice before the next round', () {
+    final state = fixture(
+      active: NexusPlayer.alpha, forces: {NexusForce.nova},
+      nodes: [n('a1', NexusPlayer.alpha, 3,-1)],
+    );
+    final once = NexusAbilityEngine.apply(state,
+      NexusAbilityEngine.legalActions(state).single);
+    expect(NexusAbilityEngine.legalActions(once), isEmpty);
+    final reset = NexusAbilityEngine.beginNextRound(once);
+    expect(NexusAbilityEngine.legalActions(reset), isNotEmpty);
+    expect(reset.roundNumber, 2);
+  });
+}
