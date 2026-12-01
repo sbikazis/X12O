@@ -109,9 +109,37 @@ class _NexusBoardPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.15;
 
+    for (final link in state.tideLinks) {
+      final linkedNode = state.nodes.values
+          .where((node) => node.id == link.nodeId)
+          .firstOrNull;
+      final endpointNode = link.connectedNodeId == null
+          ? null
+          : state.nodes.values
+              .where((node) => node.id == link.connectedNodeId)
+              .firstOrNull;
+      if (linkedNode == null) continue;
+      final anchor = NexusBoard.anchors[link.owner]!;
+      final endCell = link.connectsToAnchor
+          ? anchor
+          : endpointNode?.position;
+      if (endCell == null) continue;
+      final linkPaint = Paint()
+        ..color = Palette.cyan.withValues(alpha: .72)
+        ..strokeWidth = math.max(2, radius * .055)
+        ..strokeCap = StrokeCap.round
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3);
+      canvas.drawLine(
+        _center(linkedNode.position, size, radius),
+        _center(endCell, size, radius),
+        linkPaint,
+      );
+    }
+
     for (final cell in NexusBoard.cells) {
       final center = _center(cell, size, radius);
       final relay = NexusBoard.isRelay(cell);
+      final suppressed = state.suppressedRelays.contains(cell);
       final anchor = NexusBoard.isAnchor(cell);
       final node = state.nodes[cell];
       final selected = cell == selectedCell;
@@ -133,7 +161,7 @@ class _NexusBoardPainter extends CustomPainter {
           : legal
               ? Palette.lime.withValues(alpha: .95)
               : relay
-                  ? Palette.violet.withValues(alpha: .62)
+                  ? (suppressed ? Palette.coral : Palette.violet).withValues(alpha: .75)
                   : Palette.line.withValues(alpha: .95);
       border.strokeWidth = selected || legal ? 2.5 : relay ? 1.5 : 1.0;
       canvas.drawPath(_hexagon(center, radius * .91), border);
@@ -144,12 +172,17 @@ class _NexusBoardPainter extends CustomPainter {
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7);
         canvas.drawCircle(center, radius * .28, glow);
         final relayPaint = Paint()
-          ..color = Palette.violet.withValues(alpha: .72)
+          ..color = (suppressed ? Palette.coral : Palette.violet).withValues(alpha: .85)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.4;
         canvas.drawCircle(center, radius * .23, relayPaint);
-        _drawLabel(canvas, cell == const HexCoord(0, 0) ? 'N' : 'R',
-            center.translate(0, radius * .38), Palette.violet, radius * .19);
+        _drawLabel(
+          canvas,
+          suppressed ? '!' : (cell == const HexCoord(0, 0) ? 'N' : 'R'),
+          center.translate(0, radius * .38),
+          suppressed ? Palette.coral : Palette.violet,
+          radius * .19,
+        );
       }
 
       if (anchor) {
@@ -179,7 +212,7 @@ class _NexusBoardPainter extends CustomPainter {
 
         if (node.shielded) {
           final shield = Paint()
-            ..color = Colors.white
+            ..color = node.overcharged ? Palette.gold : Colors.white
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2.4;
           canvas.drawCircle(center, radius * .39, shield);
