@@ -29,7 +29,9 @@ abstract final class NexusAbilityEngine {
         !NexusBoard.isAnchor(cell) && !state.nodes.containsKey(cell);
     bool available(NexusForce force) {
       if (!state.forcesFor(player).contains(force) ||
-          energy < force.energyCost) return false;
+          energy < force.energyCost) {
+        return false;
+      }
       if (!state.endlessMode) {
         return !state.usedForces(player).contains(force);
       }
