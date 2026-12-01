@@ -171,7 +171,7 @@ abstract final class NexusEngine {
             'A node cannot carry more than one Shield.',
           );
         }
-        nodes[target] = node.copyWith(shielded: true);
+        nodes[target!] = node.copyWith(shielded: true);
         break;
 
       case NexusActionKind.wait:
