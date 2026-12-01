@@ -195,7 +195,9 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
 
   void _tapCell(HexCoord cell) {
     if (_matchOver || _clock.phase != NexusClockPhase.playing ||
-        _aiThinking || (widget.vsAi && _state.activePlayer == NexusPlayer.beta)) return;
+        _aiThinking || (widget.vsAi && _state.activePlayer == NexusPlayer.beta)) {
+      return;
+    }
     if (_selectedForce != null) {
       final candidates = _legalAbilityActions.where((a) => a.force == _selectedForce);
       final needsSource = _selectedForce == NexusForce.voidForce ||
@@ -290,7 +292,9 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
   void _scheduleAiTurn() {
     if (!widget.vsAi || _state.activePlayer != NexusPlayer.beta ||
         _state.finished || _matchOver ||
-        _clock.phase != NexusClockPhase.playing || _aiThinking) return;
+        _clock.phase != NexusClockPhase.playing || _aiThinking) {
+      return;
+    }
     setState(() => _aiThinking = true);
     Future<void>.delayed(const Duration(milliseconds: 420), () {
       if (!mounted || _state.activePlayer != NexusPlayer.beta ||
@@ -606,7 +610,7 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
             const Spacer(),
             Text('AP ${_state.actionPointsFor(player)}', style: const TextStyle(color: Palette.muted, fontSize: 10)),
             const SizedBox(width: 7),
-            Text('${_formatClock(_clock.bankFor(player))}',
+            Text(_formatClock(_clock.bankFor(player)),
               style: TextStyle(color: active ? Palette.lime : Palette.muted,
                 fontSize: 9, fontWeight: FontWeight.w900)),
           ]),
