@@ -40,6 +40,14 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
   bool _draw = false;
   double _alphaMatchPoints = 0;
   double _betaMatchPoints = 0;
+  NexusRoundPerformance _alphaAggregate = const NexusRoundPerformance(
+    outerRelayControlSeconds: 0, connectedNodeSeconds: 0,
+    centralRelayControlSeconds: 0, tacticalImpactUnits: 0, formationPoints: 0,
+  );
+  NexusRoundPerformance _betaAggregate = const NexusRoundPerformance(
+    outerRelayControlSeconds: 0, connectedNodeSeconds: 0,
+    centralRelayControlSeconds: 0, tacticalImpactUnits: 0, formationPoints: 0,
+  );
 
   bool get _matchOver =>
       _victory != null || _draw || _clock.phase == NexusClockPhase.finished;
@@ -56,6 +64,34 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
   void dispose() {
     _clockTimer.cancel();
     super.dispose();
+  }
+
+  NexusRoundPerformance _addPerformance(
+    NexusRoundPerformance a,
+    NexusRoundPerformance b,
+  ) => NexusRoundPerformance(
+    outerRelayControlSeconds: a.outerRelayControlSeconds + b.outerRelayControlSeconds,
+    connectedNodeSeconds: a.connectedNodeSeconds + b.connectedNodeSeconds,
+    totalOwnedNodeSeconds: a.totalOwnedNodeSeconds + b.totalOwnedNodeSeconds,
+    centralRelayControlSeconds: a.centralRelayControlSeconds + b.centralRelayControlSeconds,
+    tacticalImpactUnits: a.tacticalImpactUnits + b.tacticalImpactUnits,
+    formationPoints: a.formationPoints + b.formationPoints,
+  );
+
+  double _networkRatio(NexusRoundPerformance p) =>
+      p.totalOwnedNodeSeconds > 0
+          ? p.connectedNodeSeconds / p.totalOwnedNodeSeconds
+          : 0;
+
+  String get _roundClockLabel {
+    if (_clock.phase == NexusClockPhase.breakTime) {
+      return 'ROUND BREAK · ${_clock.breakSecondsRemaining}s';
+    }
+    if (_clock.phase == NexusClockPhase.roundEnded) return 'JUDGES DECIDING';
+    if (widget.format == NexusMatchFormat.endlessConvergence) {
+      return 'ENDLESS CONVERGENCE';
+    }
+    return 'ROUND ${_clock.roundNumber} · ${_formatClock(_clock.roundSecondsRemaining)}';
   }
 
   void _finishWithVictory(NexusVictory victory) {
@@ -130,21 +166,38 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
   }
 
   void _judgeRound() {
+    final alphaRound = _roundAccumulator.performanceFor(NexusPlayer.alpha);
+    final betaRound = _roundAccumulator.performanceFor(NexusPlayer.beta);
     final score = NexusJudgeScorecard.score(
-      alpha: _roundAccumulator.performanceFor(NexusPlayer.alpha),
-      beta: _roundAccumulator.performanceFor(NexusPlayer.beta),
+      alpha: alphaRound,
+      beta: betaRound,
     );
     setState(() {
       _lastScorecard = score;
       _alphaMatchPoints += score.alphaTotal;
       _betaMatchPoints += score.betaTotal;
+      _alphaAggregate = _addPerformance(_alphaAggregate, alphaRound);
+      _betaAggregate = _addPerformance(_betaAggregate, betaRound);
       final finalRound = widget.format != NexusMatchFormat.endlessConvergence &&
           _clock.roundNumber >= widget.format.roundCount;
       NexusPlayer? matchWinner;
       if (finalRound) {
-        if (_alphaMatchPoints > _betaMatchPoints) {
+        const epsilon = 0.000001;
+        var difference = _alphaMatchPoints - _betaMatchPoints;
+        if (difference.abs() <= epsilon) {
+          difference = _alphaAggregate.outerRelayControlSeconds -
+              _betaAggregate.outerRelayControlSeconds;
+        }
+        if (difference.abs() <= epsilon) {
+          difference = _alphaAggregate.centralRelayControlSeconds -
+              _betaAggregate.centralRelayControlSeconds;
+        }
+        if (difference.abs() <= epsilon) {
+          difference = _networkRatio(_alphaAggregate) - _networkRatio(_betaAggregate);
+        }
+        if (difference > epsilon) {
           matchWinner = NexusPlayer.alpha;
-        } else if (_betaMatchPoints > _alphaMatchPoints) {
+        } else if (difference < -epsilon) {
           matchWinner = NexusPlayer.beta;
         }
       }
@@ -251,6 +304,17 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
       final previous = _state.activePlayer;
       setState(() {
         _state = NexusEngine.apply(_state, action);
+        if (action.kind == NexusActionKind.strike && action.target != null) {
+          final victim = _state.nodes[action.target];
+          _roundAccumulator.recordTacticalImpact(
+            previous, victim?.shielded == true ? 0.75 : 1.5);
+        } else if (action.kind == NexusActionKind.deploy &&
+            action.target != null && NexusBoard.isRelay(action.target!)) {
+          _roundAccumulator.recordTacticalImpact(previous, 1);
+        } else if (action.kind == NexusActionKind.move &&
+            action.target != null && NexusBoard.isRelay(action.target!)) {
+          _roundAccumulator.recordTacticalImpact(previous, 0.75);
+        }
         _source = null;
         _syncAfterStateChange(previous);
       });
@@ -265,6 +329,15 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
       final previous = _state.activePlayer;
       setState(() {
         _state = NexusAbilityEngine.apply(_state, action);
+        final tacticalValue = switch (action.force) {
+          NexusForce.voidForce => 2.0,
+          NexusForce.tide => 1.0,
+          NexusForce.nova => 0.5,
+          NexusForce.life => 2.0,
+          NexusForce.chaos => 2.0,
+          NexusForce.chronos => 1.0,
+        };
+        _roundAccumulator.recordTacticalImpact(previous, tacticalValue);
         _source = null;
         _selectedForce = null;
         _syncAfterStateChange(previous);
@@ -372,9 +445,7 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 2)),
             Text(_clock.phase == NexusClockPhase.breakTime
                 ? 'ROUND BREAK · ${_clock.breakSecondsRemaining}s'
-                : _clock.phase == NexusClockPhase.roundEnded
-                    ? 'JUDGES DECIDING'
-                    : 'ROUND ${_clock.roundNumber} · ${_formatClock(_clock.roundSecondsRemaining)}',
+                : _roundClockLabel,
               style: const TextStyle(color: Palette.gold, fontSize: 8, fontWeight: FontWeight.w800)),
           ],
         ),
@@ -391,6 +462,14 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
               _draw = false;
               _alphaMatchPoints = 0;
               _betaMatchPoints = 0;
+              _alphaAggregate = const NexusRoundPerformance(
+                outerRelayControlSeconds: 0, connectedNodeSeconds: 0,
+                centralRelayControlSeconds: 0, tacticalImpactUnits: 0, formationPoints: 0,
+              );
+              _betaAggregate = const NexusRoundPerformance(
+                outerRelayControlSeconds: 0, connectedNodeSeconds: 0,
+                centralRelayControlSeconds: 0, tacticalImpactUnits: 0, formationPoints: 0,
+              );
               _source = null;
               _action = NexusActionKind.deploy;
               _selectedForce = null;
