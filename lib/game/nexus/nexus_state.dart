@@ -55,8 +55,10 @@ class NexusState {
     this.finished = false,
     this.winner,
     this.roundNumber = 1,
+    this.endlessMode = false,
     Map<NexusPlayer, Set<NexusForce>>? selectedForces,
     Map<NexusPlayer, Set<NexusForce>>? usedAbilities,
+    Map<NexusPlayer, Map<NexusForce, int>>? abilityLastUsedTurn,
     List<NexusTideLink> tideLinks = const [],
     Set<HexCoord> suppressedRelays = const {},
     Set<HexCoord> crownWardsUsed = const {},
@@ -78,11 +80,20 @@ class NexusState {
               usedAbilities?[player] ?? const <NexusForce>{},
             ),
         }),
+        abilityLastUsedTurn = Map.unmodifiable({
+          for (final player in NexusPlayer.values)
+            player: Map<NexusForce, int>.unmodifiable(
+              abilityLastUsedTurn?[player] ?? const <NexusForce, int>{},
+            ),
+        }),
         tideLinks = List.unmodifiable(tideLinks),
         suppressedRelays = Set.unmodifiable(suppressedRelays),
         crownWardsUsed = Set.unmodifiable(crownWardsUsed);
 
-  factory NexusState.initial({Map<NexusPlayer, Set<NexusForce>>? selectedForces}) {
+  factory NexusState.initial({
+    Map<NexusPlayer, Set<NexusForce>>? selectedForces,
+    bool endlessMode = false,
+  }) {
     final nodes = <HexCoord, NexusNode>{};
     for (final player in NexusPlayer.values) {
       final positions = NexusBoard.startingNodes[player]!;
@@ -106,6 +117,7 @@ class NexusState {
         NexusPlayer.alpha: {NexusForce.voidForce, NexusForce.tide},
         NexusPlayer.beta: {NexusForce.nova, NexusForce.life},
       },
+      endlessMode: endlessMode,
     );
   }
 
@@ -119,8 +131,10 @@ class NexusState {
   final bool finished;
   final NexusPlayer? winner;
   final int roundNumber;
+  final bool endlessMode;
   final Map<NexusPlayer, Set<NexusForce>> selectedForces;
   final Map<NexusPlayer, Set<NexusForce>> usedAbilities;
+  final Map<NexusPlayer, Map<NexusForce, int>> abilityLastUsedTurn;
   final List<NexusTideLink> tideLinks;
   final Set<HexCoord> suppressedRelays;
   final Set<HexCoord> crownWardsUsed;
@@ -146,8 +160,10 @@ class NexusState {
     bool? finished,
     NexusPlayer? winner,
     int? roundNumber,
+    bool? endlessMode,
     Map<NexusPlayer, Set<NexusForce>>? selectedForces,
     Map<NexusPlayer, Set<NexusForce>>? usedAbilities,
+    Map<NexusPlayer, Map<NexusForce, int>>? abilityLastUsedTurn,
     List<NexusTideLink>? tideLinks,
     Set<HexCoord>? suppressedRelays,
     Set<HexCoord>? crownWardsUsed,
@@ -166,8 +182,10 @@ class NexusState {
         finished: finished ?? this.finished,
         winner: winner ?? this.winner,
         roundNumber: roundNumber ?? this.roundNumber,
+        endlessMode: endlessMode ?? this.endlessMode,
         selectedForces: selectedForces ?? this.selectedForces,
         usedAbilities: usedAbilities ?? this.usedAbilities,
+        abilityLastUsedTurn: abilityLastUsedTurn ?? this.abilityLastUsedTurn,
         tideLinks: tideLinks ?? this.tideLinks,
         suppressedRelays: suppressedRelays ?? this.suppressedRelays,
         crownWardsUsed: crownWardsUsed ?? this.crownWardsUsed,

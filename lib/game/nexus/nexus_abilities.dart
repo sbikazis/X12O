@@ -27,10 +27,16 @@ abstract final class NexusAbilityEngine {
 
     bool empty(HexCoord cell) => NexusBoard.contains(cell) &&
         !NexusBoard.isAnchor(cell) && !state.nodes.containsKey(cell);
-    bool available(NexusForce force) =>
-        state.forcesFor(player).contains(force) &&
-        !state.usedForces(player).contains(force) &&
-        energy >= force.energyCost;
+    bool available(NexusForce force) {
+      if (!state.forcesFor(player).contains(force) ||
+          energy < force.energyCost) return false;
+      if (!state.endlessMode) {
+        return !state.usedForces(player).contains(force);
+      }
+      final lastUsed = state.abilityLastUsedTurn[player]?[force];
+      return lastUsed == null ||
+          state.completedTurnsFor(player) - lastUsed >= 10;
+    }
 
     for (final force in NexusForce.values) {
       if (!available(force)) continue;
@@ -112,9 +118,13 @@ abstract final class NexusAbilityEngine {
     if (state.actionPointsFor(player) < 1) {
       throw const NexusRuleViolation('No Action Points remain.');
     }
-    if (!state.forcesFor(player).contains(action.force) ||
-        state.usedForces(player).contains(action.force)) {
-      throw const NexusRuleViolation('This force is not available or was already used this round.');
+    final lastUsedTurn = state.abilityLastUsedTurn[player]?[action.force];
+    final cooldownActive = state.endlessMode
+        ? lastUsedTurn != null &&
+            state.completedTurnsFor(player) - lastUsedTurn < 10
+        : state.usedForces(player).contains(action.force);
+    if (!state.forcesFor(player).contains(action.force) || cooldownActive) {
+      throw const NexusRuleViolation('This force is not available or is still cooling down.');
     }
     if (state.energyFor(player) < action.force.energyCost) {
       throw const NexusRuleViolation('Not enough Energy.');
@@ -133,6 +143,11 @@ abstract final class NexusAbilityEngine {
     final used = {
       for (final p in NexusPlayer.values) p: Set<NexusForce>.of(state.usedForces(p)),
     }..[player]!.add(action.force);
+    final lastUsed = {
+      for (final p in NexusPlayer.values)
+        p: Map<NexusForce, int>.of(state.abilityLastUsedTurn[p] ?? const {}),
+    };
+    lastUsed[player]![action.force] = state.completedTurnsFor(player);
     var links = List<NexusTideLink>.of(state.tideLinks);
     var suppressed = Set<HexCoord>.of(state.suppressedRelays);
     var wards = Set<HexCoord>.of(state.crownWardsUsed);
@@ -193,6 +208,7 @@ abstract final class NexusAbilityEngine {
       energy: energy,
       actionPoints: ap,
       usedAbilities: used,
+      abilityLastUsedTurn: lastUsed,
       tideLinks: links,
       suppressedRelays: suppressed,
       crownWardsUsed: wards,

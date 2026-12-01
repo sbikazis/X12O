@@ -55,7 +55,10 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
   @override
   void initState() {
     super.initState();
-    _state = NexusEngine.initialState(selectedForces: widget.selectedForces);
+    _state = NexusEngine.initialState(
+      selectedForces: widget.selectedForces,
+      endlessMode: widget.format == NexusMatchFormat.endlessConvergence,
+    );
     _clock = NexusClockState.start(widget.format);
     _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) => _onClockTick());
   }
@@ -489,7 +492,10 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
             onPressed: () => setState(() {
               _aiGeneration++;
               _aiThinking = false;
-              _state = NexusEngine.initialState(selectedForces: widget.selectedForces);
+              _state = NexusEngine.initialState(
+                selectedForces: widget.selectedForces,
+                endlessMode: widget.format == NexusMatchFormat.endlessConvergence,
+              );
               _clock = NexusClockState.start(widget.format);
               _roundAccumulator = NexusRoundAccumulator();
               _adjudicator = NexusMatchAdjudicator();

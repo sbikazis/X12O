@@ -124,6 +124,22 @@ void main() {
     expect(next.nodes.containsKey(const HexCoord(2,-1)), isFalse);
   });
 
+  test('Endless force cooldown becomes ready after ten completed owner turns', () {
+    final state = fixture(
+      active: NexusPlayer.alpha, forces: {NexusForce.nova},
+      nodes: [n('a1', NexusPlayer.alpha, 3,-1)],
+    ).copyWith(endlessMode: true);
+    final first = NexusAbilityEngine.apply(
+      state,
+      NexusAbilityEngine.legalActions(state).single,
+    );
+    expect(NexusAbilityEngine.legalActions(first), isEmpty);
+    final ready = first.copyWith(
+      completedTurns: const {NexusPlayer.alpha: 12, NexusPlayer.beta: 2},
+    );
+    expect(NexusAbilityEngine.legalActions(ready), isNotEmpty);
+  });
+
   test('an ability cannot be used twice before the next round', () {
     final state = fixture(
       active: NexusPlayer.alpha, forces: {NexusForce.nova},
