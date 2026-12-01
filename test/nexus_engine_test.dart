@@ -159,6 +159,16 @@ void main() {
       );
       expect(firstStrike.nodes[const HexCoord(2, -1)]?.shielded, isFalse);
       expect(firstStrike.nodes, hasLength(3));
+
+      final secondStrike = NexusEngine.apply(
+        firstStrike,
+        NexusAction.strike(
+          const HexCoord(3, -1),
+          const HexCoord(2, -1),
+        ),
+      );
+      expect(secondStrike.nodes.containsKey(const HexCoord(2, -1)), isFalse);
+      expect(secondStrike.nodes, hasLength(2));
     });
 
     test('WAIT spends AP and turn transition regenerates Energy', () {
