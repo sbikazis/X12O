@@ -3,32 +3,6 @@ import 'nexus_objectives.dart';
 import 'nexus_state.dart';
 import 'nexus_types.dart';
 
-enum NexusForce { voidForce, tide, nova, life, chaos, chronos }
-
-extension NexusForceInfo on NexusForce {
-  String get title => switch (this) {
-    NexusForce.voidForce => 'VOID',
-    NexusForce.tide => 'TIDE',
-    NexusForce.nova => 'NOVA',
-    NexusForce.life => 'LIFE',
-    NexusForce.chaos => 'CHAOS',
-    NexusForce.chronos => 'CHRONOS',
-  };
-  String get abilityName => switch (this) {
-    NexusForce.voidForce => 'DISPLACEMENT',
-    NexusForce.tide => 'RECONNECTION',
-    NexusForce.nova => 'OVERCHARGE',
-    NexusForce.life => 'RESTORATION',
-    NexusForce.chaos => 'DISRUPTION',
-    NexusForce.chronos => 'ECHO',
-  };
-  int get energyCost => switch (this) {
-    NexusForce.nova => 2,
-    NexusForce.voidForce || NexusForce.tide || NexusForce.life ||
-    NexusForce.chaos || NexusForce.chronos => 3,
-  };
-}
-
 class NexusAbilityAction {
   const NexusAbilityAction({
     required this.force,

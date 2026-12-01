@@ -1,5 +1,32 @@
 enum NexusPlayer { alpha, beta }
 
+enum NexusForce { voidForce, tide, nova, life, chaos, chronos }
+
+extension NexusForceInfo on NexusForce {
+  String get title => switch (this) {
+    NexusForce.voidForce => 'VOID',
+    NexusForce.tide => 'TIDE',
+    NexusForce.nova => 'NOVA',
+    NexusForce.life => 'LIFE',
+    NexusForce.chaos => 'CHAOS',
+    NexusForce.chronos => 'CHRONOS',
+  };
+  String get abilityName => switch (this) {
+    NexusForce.voidForce => 'DISPLACEMENT',
+    NexusForce.tide => 'RECONNECTION',
+    NexusForce.nova => 'OVERCHARGE',
+    NexusForce.life => 'RESTORATION',
+    NexusForce.chaos => 'DISRUPTION',
+    NexusForce.chronos => 'ECHO',
+  };
+  int get energyCost => switch (this) {
+    NexusForce.nova => 2,
+    NexusForce.voidForce || NexusForce.tide || NexusForce.life ||
+    NexusForce.chaos || NexusForce.chronos => 3,
+  };
+}
+
+
 extension NexusPlayerInfo on NexusPlayer {
   NexusPlayer get opponent =>
       this == NexusPlayer.alpha ? NexusPlayer.beta : NexusPlayer.alpha;

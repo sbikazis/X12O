@@ -1,5 +1,4 @@
 import 'nexus_types.dart';
-import 'nexus_abilities.dart';
 
 class NexusMoveRecord {
   const NexusMoveRecord({
