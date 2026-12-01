@@ -291,7 +291,7 @@ class NexusRoundAccumulator {
   void sample(NexusState state, {double seconds = 1}) {
     if (seconds <= 0) return;
     final control = NexusObjectives.relayControl(state);
-    final center = const HexCoord(0, 0);
+    const center = HexCoord(0, 0);
     for (final player in NexusPlayer.values) {
       final held = control.forPlayer(player);
       _outerRelaySeconds[player] =
@@ -309,6 +309,7 @@ class NexusRoundAccumulator {
       _connectedNodeSeconds[player] =
           _connectedNodeSeconds[player]! + connected.length * seconds;
     }
+    const center = HexCoord(0, 0);
     final formations = NexusObjectives.formations(state);
     for (final player in NexusPlayer.values) {
       _formations[player]!.addAll(formations.forPlayer(player));
