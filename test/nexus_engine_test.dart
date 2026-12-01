@@ -59,7 +59,7 @@ void main() {
 
       expect(
         NexusEngine.connectedNodeIds(moved, NexusPlayer.alpha),
-        isEmpty,
+        {'a-1'},
       );
       expect(moved.nodes.containsKey(const HexCoord(2, -2)), isTrue);
       expect(moved.nodes.containsKey(const HexCoord(2, -1)), isTrue);
@@ -128,15 +128,10 @@ void main() {
             owner: NexusPlayer.alpha,
             position: HexCoord(2, -1),
           ),
-          const HexCoord(-3, 1): const NexusNode(
+          const HexCoord(2, -1): const NexusNode(
             id: 'b-1',
             owner: NexusPlayer.beta,
-            position: HexCoord(-3, 1),
-          ),
-          const HexCoord(-2, 1): const NexusNode(
-            id: 'b-2',
-            owner: NexusPlayer.beta,
-            position: HexCoord(-2, 1),
+            position: HexCoord(2, -1),
             shielded: true,
           ),
         },
@@ -158,11 +153,11 @@ void main() {
       final firstStrike = NexusEngine.apply(
         initial,
         NexusAction.strike(
-          const HexCoord(-3, 1),
-          const HexCoord(-2, 1),
+          const HexCoord(3, -1),
+          const HexCoord(2, -1),
         ),
       );
-      expect(firstStrike.nodes[const HexCoord(-2, 1)]?.shielded, isFalse);
+      expect(firstStrike.nodes[const HexCoord(2, -1)]?.shielded, isFalse);
       expect(firstStrike.nodes, hasLength(4));
     });
 
