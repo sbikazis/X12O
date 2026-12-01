@@ -73,6 +73,32 @@ void main() {
     });
   });
 
+  group('Round accumulator', () {
+    test('integrates relay control and network integrity by elapsed time', () {
+      final state = stateWithNodes([
+        node('a-root', NexusPlayer.alpha, 3, -1),
+        node('a-relay', NexusPlayer.alpha, 2, 0),
+      ]);
+      final accumulator = NexusRoundAccumulator()..sample(state, seconds: 5);
+      final performance = accumulator.performanceFor(NexusPlayer.alpha);
+      expect(performance.outerRelayControlSeconds, 5);
+      expect(performance.connectedNodeSeconds, 10);
+      expect(performance.totalOwnedNodeSeconds, 10);
+      expect(performance.rawFor(NexusJudgeCategory.networkIntegrity), 1);
+    });
+
+    test('caps tactical impact and records each formation type once', () {
+      final accumulator = NexusRoundAccumulator()
+        ..recordTacticalImpact(NexusPlayer.alpha, 9)
+        ..recordTacticalImpact(NexusPlayer.alpha, 9)
+        ..recordFormation(NexusPlayer.alpha, NexusFormation.triad)
+        ..recordFormation(NexusPlayer.alpha, NexusFormation.triad);
+      final performance = accumulator.performanceFor(NexusPlayer.alpha);
+      expect(performance.tacticalImpactUnits, 10);
+      expect(performance.formationPoints, 1);
+    });
+  });
+
   group('Judge scorecard', () {
     const zero = NexusRoundPerformance(
       outerRelayControlSeconds: 0,

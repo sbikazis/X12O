@@ -171,6 +171,37 @@ void main() {
       expect(secondStrike.nodes, hasLength(2));
     });
 
+    test('NOVA overcharge consumes its shield and drains one attacker Energy', () {
+      final state = NexusState(
+        nodes: {
+          const HexCoord(3, -1): const NexusNode(
+            id: 'a-1', owner: NexusPlayer.alpha,
+            position: HexCoord(3, -1),
+          ),
+          const HexCoord(2, -1): const NexusNode(
+            id: 'b-1', owner: NexusPlayer.beta,
+            position: HexCoord(2, -1),
+            shielded: true,
+            overcharged: true,
+          ),
+        },
+        energy: const {NexusPlayer.alpha: 6, NexusPlayer.beta: 3},
+        actionPoints: const {NexusPlayer.alpha: 2, NexusPlayer.beta: 0},
+        completedTurns: const {NexusPlayer.alpha: 0, NexusPlayer.beta: 0},
+        activePlayer: NexusPlayer.alpha,
+      );
+      final next = NexusEngine.apply(
+        state,
+        NexusAction.strike(
+          const HexCoord(3, -1),
+          const HexCoord(2, -1),
+        ),
+      );
+      expect(next.energyFor(NexusPlayer.alpha), 3);
+      expect(next.nodes[const HexCoord(2, -1)]?.shielded, isFalse);
+      expect(next.nodes[const HexCoord(2, -1)]?.overcharged, isFalse);
+    });
+
     test('WAIT spends AP and turn transition regenerates Energy', () {
       var state = NexusEngine.initialState();
 
