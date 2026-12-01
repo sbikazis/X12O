@@ -15,9 +15,11 @@ class FriendsScreen extends StatefulWidget {
   State<FriendsScreen> createState() => _FriendsScreenState();
 }
 
-class _FriendsScreenState extends State<FriendsScreen> {
+class _FriendsScreenState extends State<FriendsScreen> with WidgetsBindingObserver {
   final _search = TextEditingController();
   Timer? _searchTimer;
+  Timer? _pollTimer;
+  bool _refreshing = false;
   List<Map<String, dynamic>> _friends = [];
   List<Map<String, dynamic>> _results = [];
   List<Map<String, dynamic>> _challenges = [];
@@ -28,24 +30,56 @@ class _FriendsScreenState extends State<FriendsScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _refresh();
+    _startPolling();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _startPolling();
+      _refresh();
+    } else {
+      _pollTimer?.cancel();
+      _pollTimer = null;
+    }
+  }
+
+  void _startPolling() {
+    _pollTimer?.cancel();
+    _pollTimer = Timer.periodic(const Duration(seconds: 12), (_) {
+      if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) {
+        _refresh();
+      }
+    });
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _searchTimer?.cancel();
+    _pollTimer?.cancel();
     _search.dispose();
     super.dispose();
   }
 
   Future<void> _refresh() async {
-    final values = await Future.wait([X12OProfileStore.friends(), X12OProfileStore.challenges()]);
-    if (!mounted) return;
-    setState(() {
-      _friends = values[0];
-      _challenges = values[1];
-      _loading = false;
-    });
+    if (_refreshing) return;
+    _refreshing = true;
+    try {
+      final values = await Future.wait([X12OProfileStore.friends(), X12OProfileStore.challenges()]);
+      if (!mounted) return;
+      setState(() {
+        _friends = values[0];
+        _challenges = values[1];
+        _loading = false;
+      });
+    } catch (_) {
+      if (mounted && _loading) setState(() => _loading = false);
+    } finally {
+      _refreshing = false;
+    }
   }
 
   void _onSearch(String value) {
