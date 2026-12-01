@@ -224,7 +224,10 @@ abstract final class NexusEngine {
           );
         }
         if (victim.shielded) {
-          nodes[target] = victim.copyWith(shielded: false);
+          nodes[target] = victim.copyWith(shielded: false, overcharged: false);
+          if (victim.overcharged) {
+            // NOVA's overcharge drains one Energy from the attacker.
+          }
         } else {
           nodes.remove(target);
           // The latest destroyed piece is eligible for LIFE only during the
@@ -252,8 +255,13 @@ abstract final class NexusEngine {
         break;
     }
 
+    final overchargePenalty = action.kind == NexusActionKind.strike &&
+            state.nodes[target]?.overcharged == true &&
+            state.nodes[target]?.shielded == true
+        ? 1
+        : 0;
     final nextEnergy = Map<NexusPlayer, int>.of(state.energy)
-      ..[player] = currentEnergy - cost;
+      ..[player] = (currentEnergy - cost - overchargePenalty).clamp(0, maxEnergy).toInt();
     final nextAp = Map<NexusPlayer, int>.of(state.actionPoints)
       ..[player] = ap - 1;
 
