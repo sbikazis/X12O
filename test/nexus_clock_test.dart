@@ -48,6 +48,9 @@ void main() {
   test('empty personal bank causes immediate forfeit', () {
     var clock = NexusClockState.start(NexusMatchFormat.endlessConvergence);
     for (var second = 0; second < 300; second++) {
+      if (clock.actionSecondsRemaining == 1) {
+        clock = NexusMatchClock.acceptedAction(clock);
+      }
       clock = NexusMatchClock.tick(clock).state;
     }
     expect(clock.phase, NexusClockPhase.finished);
