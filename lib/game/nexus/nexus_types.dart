@@ -53,15 +53,15 @@ abstract final class NexusBoard {
           HexCoord(q, r),
   ]);
 
-  static const Set<HexCoord> relays = {
-    HexCoord(0, 0),
-    HexCoord(2, 0),
-    HexCoord(0, 2),
-    HexCoord(-2, 2),
-    HexCoord(-2, 0),
-    HexCoord(0, -2),
-    HexCoord(2, -2),
-  };
+  static final Set<HexCoord> relays = Set.unmodifiable({
+    const HexCoord(0, 0),
+    const HexCoord(2, 0),
+    const HexCoord(0, 2),
+    const HexCoord(-2, 2),
+    const HexCoord(-2, 0),
+    const HexCoord(0, -2),
+    const HexCoord(2, -2),
+  });
 
   static const Map<NexusPlayer, HexCoord> anchors = {
     NexusPlayer.alpha: HexCoord(3, 0),
