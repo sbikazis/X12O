@@ -6,9 +6,9 @@ void main() {
   test('match formats use their specified rounds, banks and breaks', () {
     expect(NexusMatchFormat.quickRift.roundCount, 1);
     expect(NexusMatchFormat.quickRift.roundDurationSeconds, 300);
-    expect(NexusMatchFormat.quickRift.playerBankSeconds, 150);
+    expect(NexusMatchFormat.quickRift.playerBankSeconds, 180);
     expect(NexusMatchFormat.standardNexus.roundDurationSeconds, 180);
-    expect(NexusMatchFormat.standardNexus.playerBankSeconds, 90);
+    expect(NexusMatchFormat.standardNexus.playerBankSeconds, 110);
     expect(NexusMatchFormat.standardNexus.breakSeconds, 30);
     expect(NexusMatchFormat.championsRift.breakSeconds, 45);
     expect(NexusMatchFormat.endlessConvergence.roundCount, 0);
