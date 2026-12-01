@@ -52,7 +52,7 @@ void main() {
       final moved = NexusEngine.apply(
         state,
         NexusAction.move(
-          const HexCoord(3, -1),
+          const HexCoord(2, -1),
           const HexCoord(2, -2),
         ),
       );
@@ -124,15 +124,15 @@ void main() {
             position: HexCoord(3, -1),
           ),
           const HexCoord(2, -1): const NexusNode(
-            id: 'a-2',
-            owner: NexusPlayer.alpha,
-            position: HexCoord(2, -1),
-          ),
-          const HexCoord(2, -1): const NexusNode(
             id: 'b-1',
             owner: NexusPlayer.beta,
             position: HexCoord(2, -1),
             shielded: true,
+          ),
+          const HexCoord(-2, 1): const NexusNode(
+            id: 'b-2',
+            owner: NexusPlayer.beta,
+            position: HexCoord(-2, 1),
           ),
         },
         energy: const {
@@ -158,7 +158,7 @@ void main() {
         ),
       );
       expect(firstStrike.nodes[const HexCoord(2, -1)]?.shielded, isFalse);
-      expect(firstStrike.nodes, hasLength(4));
+      expect(firstStrike.nodes, hasLength(3));
     });
 
     test('WAIT spends AP and turn transition regenerates Energy', () {
