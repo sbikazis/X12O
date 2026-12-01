@@ -97,6 +97,8 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
   void _finishWithVictory(NexusVictory victory) {
     if (_victory != null || _draw) return;
     _victory = victory;
+    _aiGeneration++;
+    _aiThinking = false;
     _clock = _clock.copyWith(
       phase: NexusClockPhase.finished,
       winner: victory.winner,
@@ -217,6 +219,7 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
   NexusActionKind _action = NexusActionKind.deploy;
   HexCoord? _source;
   bool _aiThinking = false;
+  int _aiGeneration = 0;
   NexusForce? _selectedForce;
 
   List<NexusAction> get _legalActions => NexusEngine.legalActions(_state);
@@ -382,9 +385,11 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
         _clock.phase != NexusClockPhase.playing || _aiThinking) {
       return;
     }
+    final generation = ++_aiGeneration;
     setState(() => _aiThinking = true);
     Future<void>.delayed(const Duration(milliseconds: 420), () {
-      if (!mounted || _state.activePlayer != NexusPlayer.beta ||
+      if (!mounted || generation != _aiGeneration ||
+          _state.activePlayer != NexusPlayer.beta ||
           _state.finished || _matchOver ||
           _clock.phase != NexusClockPhase.playing) {
         if (mounted) setState(() => _aiThinking = false);
@@ -467,6 +472,8 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
           IconButton(
             tooltip: 'Restart local match',
             onPressed: () => setState(() {
+              _aiGeneration++;
+              _aiThinking = false;
               _state = NexusEngine.initialState(selectedForces: widget.selectedForces);
               _clock = NexusClockState.start(widget.format);
               _roundAccumulator = NexusRoundAccumulator();
