@@ -39,7 +39,13 @@ abstract final class NexusReplayEngine {
             _map(payload['state']),
             roundNumber: (payload['round'] as num?)?.toInt() ?? state.roundNumber + 1,
           );
-        } else if (type == 'surrender' || type == 'forfeit' || type == 'match_finished') {
+        } else if (type == 'surrender') {
+          final surrenderingPlayer = _playerOrNull(event['actor']);
+          state = state.copyWith(
+            finished: true,
+            winner: surrenderingPlayer?.opponent,
+          );
+        } else if (type == 'forfeit' || type == 'match_finished') {
           final winner = _playerOrNull(payload['winner']);
           state = state.copyWith(finished: true, winner: winner);
         }
