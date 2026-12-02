@@ -6,6 +6,7 @@ import 'arena_screen.dart';
 import 'nexus_force_selection_screen.dart';
 import 'game_screen.dart';
 import 'online_lobby_screen.dart';
+import 'nexus_online_lobby_screen.dart';
 
 enum _Opponent { local, ai, online }
 
@@ -99,19 +100,22 @@ class _MatchSetupScreenState extends State<MatchSetupScreen> {
       Text(x12oText(context, 'Same scoring DNA. Two different ways to master the board.'),
         style: const TextStyle(color: Palette.muted, fontSize: 12, height: 1.5)),
       const SizedBox(height: 18),
-      if (_opponent != _Opponent.online)
-        _modeCard(
+      _modeCard(
           title: 'X12O — THE NEXUS',
           subtitle: 'The new hex strategy game',
           description: 'Build connected networks, capture seven Relays, and break the rival’s lines on a 37-cell cosmic battlefield.',
           icon: Icons.hub_rounded,
           color: Palette.violet,
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => NexusForceSelectionScreen(vsAi: _opponent == _Opponent.ai)),
+            MaterialPageRoute<void>(builder: (_) => _opponent == _Opponent.online
+                ? const NexusOnlineLobbyScreen()
+                : NexusForceSelectionScreen(vsAi: _opponent == _Opponent.ai)),
           ),
-          footnote: 'NEW STRATEGY EXPERIENCE',
+          footnote: _opponent == _Opponent.online
+              ? 'SERVER-AUTHORITATIVE ONLINE MODE'
+              : 'NEW STRATEGY EXPERIENCE',
         ),
-      if (_opponent != _Opponent.online) const SizedBox(height: 12),
+      const SizedBox(height: 12),
       _modeCard(
         title: 'CLASSIC',
         subtitle: 'Pure board mastery',
