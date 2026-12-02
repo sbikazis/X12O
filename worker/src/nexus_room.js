@@ -6,7 +6,7 @@ import {
 import {
   NEXUS_FORMATS, createNexusClock, beginRoundClock, beginSuddenConvergence,
   accrueNexusClock, judgeNexusRound, compareNexusTotals, judgeSuddenConvergence,
-  disconnectedActiveLoser,
+  suddenConvergenceFirstPlayer, disconnectedActiveLoser,
 } from "./nexus_clock.js";
 
 const ROOM_TTL = 24 * 60 * 60 * 1000;
@@ -324,7 +324,7 @@ export class NexusRoom extends DurableObject {
       const winner = compareNexusTotals(room.clock.totals, room.clock.scorecards);
       if (winner === "draw" && room.clock.rounds > 1) {
         const lastRoundOpener = room.clock.round % 2 === 0 ? "B" : "A";
-        const firstPlayer = lastRoundOpener === "A" ? "B" : "A";
+        const firstPlayer = suddenConvergenceFirstPlayer(lastRoundOpener);
         room.state = beginNexusRound(room.state, firstPlayer);
         beginSuddenConvergence(room.clock, now);
         this.recordEvent(room, "sudden_convergence_started", null, {
