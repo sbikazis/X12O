@@ -16,6 +16,10 @@
       {
         "name": "MATCHMAKING",
         "class_name": "MatchmakingQueue"
+      },
+      {
+        "name": "NEXUS_ROOMS",
+        "class_name": "NexusRoom"
       }
     ]
   },
@@ -31,6 +35,10 @@
       "new_sqlite_classes": [
         "MatchmakingQueue"
       ]
+    },
+    {
+      "tag": "v3",
+      "new_sqlite_classes": ["NexusRoom"]
     }
   ],
   "d1_databases": [
