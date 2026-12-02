@@ -15,17 +15,35 @@ List<Set<NexusForce>> _allForcePairs() {
   ];
 }
 
-double _boardValue(NexusState state, NexusPlayer player) {
-  final relays = NexusObjectives.relayControl(state).forPlayer(player).length;
-  final connected = NexusEngine.connectedNodeIds(state, player).length;
-  final formations = NexusObjectives.formations(state).forPlayer(player).length;
-  return relays * 10 + connected * 2 + formations * 3 +
-      state.energyFor(player) * .5;
+void _recordTacticalImpact(
+  NexusRoundAccumulator round,
+  NexusState before,
+  NexusState after,
+  NexusPlayer actor, {
+  NexusAction? action,
+  NexusAbilityAction? ability,
+}) {
+  if (action?.kind == NexusActionKind.strike && action?.target != null) {
+    final victim = before.nodes[action!.target];
+    round.recordTacticalImpact(actor, victim?.shielded == true ? .5 : 2);
+  }
+  final enemyBefore = NexusEngine.connectedNodeIds(before, actor.opponent);
+  final enemyAfter = NexusEngine.connectedNodeIds(after, actor.opponent);
+  final stillPresent = after.nodes.values.map((node) => node.id).toSet();
+  final newlyDisconnected = enemyBefore
+      .difference(enemyAfter)
+      .where(stillPresent.contains)
+      .length;
+  round.recordTacticalImpact(actor, newlyDisconnected.toDouble());
+  if (ability?.force == NexusForce.voidForce &&
+      before.nodes[ability?.source]?.shielded == true) {
+    round.recordTacticalImpact(actor, .5);
+  }
 }
 
-// Deterministic offline sweep: 15 force pairs × 15 opponents × both first seats.
+// Deterministic offline sweep: 15 force pairs × 15 opponents × both first seats; one simulation time unit per accepted decision.
 void main() {
-  test('all force pairs survive deterministic match simulations from both starts', () {
+  test('all force pairs survive deterministic judge-scorecard simulations from both starts', () {
     final pairs = _allForcePairs();
     expect(pairs, hasLength(15));
 
@@ -53,8 +71,11 @@ void main() {
             );
           }
 
+          final round = NexusRoundAccumulator();
           var decisions = 0;
           while (decisions < 32) {
+            round.sample(state, seconds: 1);
+            final before = state;
             final player = state.activePlayer;
             final persona = player == NexusPlayer.alpha
                 ? NexusAiPersona.values[(a + b) % NexusAiPersona.values.length]
@@ -66,6 +87,7 @@ void main() {
             );
             if (ability != null) {
               state = NexusAbilityEngine.apply(state, ability);
+              _recordTacticalImpact(round, before, state, player, ability: ability);
             } else {
               final action = NexusAi.chooseAction(
                 state,
@@ -73,6 +95,7 @@ void main() {
                 persona: persona,
               );
               state = NexusEngine.apply(state, action);
+              _recordTacticalImpact(round, before, state, player, action: action);
             }
             decisions++;
 
@@ -83,11 +106,14 @@ void main() {
                 value >= 0 && value <= NexusEngine.actionsPerTurn), isTrue);
           }
 
-          final alphaScore = _boardValue(state, NexusPlayer.alpha);
-          final betaScore = _boardValue(state, NexusPlayer.beta);
-          alphaScoreTotal += alphaScore;
-          betaScoreTotal += betaScore;
-          if (alphaScore == betaScore) {
+          round.sample(state, seconds: 1);
+          final scorecard = NexusJudgeScorecard.score(
+            alpha: round.performanceFor(NexusPlayer.alpha),
+            beta: round.performanceFor(NexusPlayer.beta),
+          );
+          alphaScoreTotal += scorecard.alphaTotal;
+          betaScoreTotal += scorecard.betaTotal;
+          if (scorecard.winner == null) {
             draws++;
           } else {
             decisive++;
