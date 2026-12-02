@@ -21,12 +21,14 @@ class NexusMatchScreen extends StatefulWidget {
     this.selectedForces,
     this.format = NexusMatchFormat.standardNexus,
     this.aiDifficulty = NexusAiDifficulty.strategist,
+    this.aiPersona = NexusAiPersona.balanced,
   });
 
   final bool vsAi;
   final Map<NexusPlayer, Set<NexusForce>>? selectedForces;
   final NexusMatchFormat format;
   final NexusAiDifficulty aiDifficulty;
+  final NexusAiPersona aiPersona;
 
   @override
   State<NexusMatchScreen> createState() => _NexusMatchScreenState();
@@ -449,7 +451,7 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
       }
       try {
         final previous = _state.activePlayer;
-        final ability = NexusAi.chooseAbilityAction(_state, difficulty: widget.aiDifficulty);
+        final ability = NexusAi.chooseAbilityAction(_state, difficulty: widget.aiDifficulty, persona: widget.aiPersona);
         if (ability != null) {
           setState(() {
             final beforeAction = _state;
@@ -461,7 +463,7 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
             _syncAfterStateChange(previous);
           });
         } else {
-          final action = NexusAi.chooseAction(_state, difficulty: widget.aiDifficulty);
+          final action = NexusAi.chooseAction(_state, difficulty: widget.aiDifficulty, persona: widget.aiPersona);
           setState(() {
             final beforeAction = _state;
             _state = NexusEngine.apply(beforeAction, action);
