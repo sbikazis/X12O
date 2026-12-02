@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:country_picker/country_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/translations.dart';
 import 'screens/entry_gate.dart';
@@ -37,6 +38,7 @@ class X12OApp extends StatelessWidget {
       locale: selectedLocale,
       supportedLocales: x12oLocales,
       localizationsDelegates: const [
+        CountryLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
