@@ -16,6 +16,9 @@ test("defines all official online formats and clock banks", () => {
   assert.equal(NEXUS_FORMATS.champions_rift.breakMs, 45000);
   assert.equal(NEXUS_FORMATS.endless_convergence.rounds, 0);
   assert.equal(NEXUS_FORMATS.endless_convergence.bankMs, 300000);
+  for (const format of Object.values(NEXUS_FORMATS)) {
+    assert.equal(format.reconnectGraceMs, 45000);
+  }
 });
 
 test("charges only the active player's bank and integrates relay/network control time", () => {
