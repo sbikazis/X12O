@@ -52,7 +52,10 @@ export class NexusRoom extends DurableObject {
     const room = this.load();
     if (!room || Date.now() >= room.expiresAt) throw new Error("ROOM_NOT_FOUND");
     if (room.status !== "waiting" || room.players.B) throw new Error("ROOM_FULL");
-    if (!Array.isArray(forces) || forces.length !== 2) throw new Error("INVALID_FORCE_SELECTION");
+    if (!Array.isArray(forces) || forces.length !== 2 ||
+        new Set(forces).size !== 2 || forces.some((force) => !NEXUS_FORCES.includes(force))) {
+      throw new Error("INVALID_FORCE_SELECTION");
+    }
     if (player.id === room.players.A.id) throw new Error("CANNOT_JOIN_OWN_ROOM");
     room.players.B = { id: player.id, name: cleanName(player.name) };
     room.tokens.B = token;
