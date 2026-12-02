@@ -59,14 +59,11 @@ class NexusMatchAdjudicator {
 
     final canDeploy = NexusEngine.legalActions(state)
         .any((action) => action.kind == NexusActionKind.deploy);
-    final legalAbilities = NexusAbilityEngine.legalActions(state);
-    final canReconnectWithTide = legalAbilities
+    final canReconnectWithTide = NexusAbilityEngine.legalActions(state)
         .any((action) => action.force == NexusForce.tide);
-    final anchorNeighbors = NexusBoard.anchors[player]!.neighbors.toSet();
-    final canRestoreWithLife = legalAbilities.any((action) =>
-        action.force == NexusForce.life &&
-        anchorNeighbors.contains(action.target));
-    if (!canDeploy && !canReconnectWithTide && !canRestoreWithLife) {
+    // An eligible LIFE restoration beside the Anchor is already covered by
+    // canDeploy: LIFE costs more Energy than DEPLOY and uses the same AP.
+    if (!canDeploy && !canReconnectWithTide) {
       _result = NexusVictory(
         winner: player.opponent,
         reason: NexusVictoryReason.coreCollapse,
