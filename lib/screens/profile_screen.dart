@@ -110,9 +110,10 @@ class _ProfileScreenState extends State<ProfileScreen>{
      ...cloud.matches.take(4).map((entry){
       final result=(entry['result']??'draw').toString();final color=result=='win'?Palette.cyan:result=='loss'?Palette.coral:Palette.gold;
       final date=DateTime.fromMillisecondsSinceEpoch((entry['started_at'] as num?)?.toInt()??0).toLocal();
+      final mode=(entry['mode']??'online').toString().toUpperCase();
       return Padding(padding:EdgeInsets.symmetric(vertical:5),child:Row(children:[
        Icon(result=='win'?Icons.emoji_events_rounded:result=='loss'?Icons.flag_rounded:Icons.balance_rounded,color:color,size:14),SizedBox(width:8),
-       Expanded(child:Text((entry['opponent_name']??'Rival').toString()+' · '+date.toString().substring(0,10),style:TextStyle(fontSize:9,color:Palette.muted))),
+       Expanded(child:Text(mode+' · '+(entry['opponent_name']??'Rival').toString()+' · '+date.toString().substring(0,10),style:TextStyle(fontSize:9,color:Palette.muted))),
        Text((entry['score_x']??0).toString()+' : '+(entry['score_o']??0).toString(),style:TextStyle(color:color,fontSize:10,fontWeight:FontWeight.w900)),
       ]));
      }),
