@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import {
-  createNexusState, applyNexusAction, applyNexusAbility, publicNexusState,
+  createNexusState, applyNexusAction, applyNexusAbility, publicNexusState, NEXUS_FORCES,
 } from "./nexus_rules.js";
 
 const ROOM_TTL = 24 * 60 * 60 * 1000;
@@ -34,7 +34,10 @@ export class NexusRoom extends DurableObject {
 
   async createRoom({ code, token, player, forces, now = Date.now() }) {
     if (this.load()) throw new Error("ROOM_CODE_TAKEN");
-    if (!Array.isArray(forces) || forces.length !== 2) throw new Error("INVALID_FORCE_SELECTION");
+    if (!Array.isArray(forces) || forces.length !== 2 ||
+        new Set(forces).size !== 2 || forces.some((force) => !NEXUS_FORCES.includes(force))) {
+      throw new Error("INVALID_FORCE_SELECTION");
+    }
     const room = {
       protocol: 1, code, status: "waiting", createdAt: now, expiresAt: now + ROOM_TTL,
       players: { A: { id: player.id, name: cleanName(player.name) }, B: null },
