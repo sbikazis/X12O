@@ -19,6 +19,7 @@ class NexusForceSelectionScreen extends StatefulWidget {
 class _NexusForceSelectionScreenState extends State<NexusForceSelectionScreen> {
   NexusMatchFormat _format = NexusMatchFormat.standardNexus;
   NexusAiDifficulty _aiDifficulty = NexusAiDifficulty.strategist;
+  NexusAiPersona _aiPersona = NexusAiPersona.balanced;
   final Set<NexusForce> _alpha = {};
   final Set<NexusForce> _beta = {};
   NexusPlayer _selecting = NexusPlayer.alpha;
@@ -64,6 +65,7 @@ class _NexusForceSelectionScreenState extends State<NexusForceSelectionScreen> {
         selectedForces: selected,
         format: _format,
         aiDifficulty: _aiDifficulty,
+        aiPersona: _aiPersona,
       ),
     ));
   }
@@ -140,6 +142,25 @@ class _NexusForceSelectionScreenState extends State<NexusForceSelectionScreen> {
                       ).toList(),
                       onChanged: (value) {
                         if (value != null) setState(() => _aiDifficulty = value);
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    DropdownButtonFormField<NexusAiPersona>(
+                      value: _aiPersona,
+                      dropdownColor: Palette.panel,
+                      decoration: const InputDecoration(
+                        labelText: 'AI STRATEGY',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                      items: NexusAiPersona.values.map((persona) =>
+                        DropdownMenuItem(
+                          value: persona,
+                          child: Text(persona.label),
+                        ),
+                      ).toList(),
+                      onChanged: (value) {
+                        if (value != null) setState(() => _aiPersona = value);
                       },
                     ),
                   ],
