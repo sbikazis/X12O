@@ -97,7 +97,7 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
     final dir = await getApplicationDocumentsDirectory();
     final file = File('${dir.path}/x12o_avatar.png');
     await file.writeAsBytes(cropped, flush: true);
-    if (mounted) setState(() => ${path.includes("onboarding")?"avatar":"_avatarPath"} = file.path);
+    if (mounted) setState(() => _avatarPath = file.path);
   }
 
   Future<void> _save() async {
