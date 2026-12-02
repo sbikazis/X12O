@@ -238,6 +238,20 @@ abstract final class NexusAi {
           (persona == NexusAiPersona.disruptor ? 1.65 : 1.0);
     }
 
+    if (persona == NexusAiPersona.conqueror && ownConnected.isNotEmpty) {
+      final ownPositions = state.nodes.values
+          .where((node) => ownConnected.contains(node.id))
+          .map((node) => node.position)
+          .toList(growable: false);
+      for (final relay in NexusBoard.relays.difference(ownRelays)) {
+        final nearestDistance = ownPositions
+            .map((position) => position.distanceTo(relay))
+            .reduce((a, b) => a < b ? a : b);
+        final approachValue = (4 - nearestDistance).clamp(0, 3);
+        score += approachValue * (enemyRelays.contains(relay) ? 1.2 : 1.8);
+      }
+    }
+
     final formations = NexusObjectives.formations(state).forPlayer(player);
     score += formations.length * (initiate ? 1.0 : 2.2) *
         (persona == NexusAiPersona.architect ? 1.65 : 1.0);
