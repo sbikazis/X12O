@@ -37,6 +37,22 @@ export class NexusRoom extends DurableObject {
     );
   }
 
+  recordEvent(room, type, actor, payload, at = Date.now()) {
+    room.events ??= [];
+    room.nextEventSequence ??= room.events.length + 1;
+    const sequence = room.nextEventSequence++;
+    room.events.push({
+      schemaVersion: 1,
+      eventId: `${room.matchId}:${sequence}`,
+      sequence,
+      type,
+      actor: actor ?? null,
+      revision: room.state?.revision ?? 0,
+      timestamp: at,
+      payload: structuredClone(payload ?? {}),
+    });
+  }
+
   async createRoom({ code, token, player, forces, format = "standard_nexus", now = Date.now() }) {
     if (this.load()) throw new Error("ROOM_CODE_TAKEN");
     if (!Array.isArray(forces) || forces.length !== 2 ||
@@ -50,7 +66,7 @@ export class NexusRoom extends DurableObject {
       clock: null,
       players: { A: { id: player.id, name: cleanName(player.name) }, B: null },
       tokens: { A: token, B: null }, forces: { A: forces, B: null }, state: null,
-      disconnectedAt: { A: null, B: null },
+      disconnectedAt: { A: null, B: null }, events: [], nextEventSequence: 1,
     };
     this.save(room);
     await this.ctx.storage.setAlarm(room.expiresAt);
@@ -77,6 +93,10 @@ export class NexusRoom extends DurableObject {
     room.status = "playing";
     room.startedAt = Date.now();
     room.clock = createNexusClock(room.format, room.startedAt);
+    this.recordEvent(room, "match_started", null, {
+      format: room.format, players: room.players, forces: room.forces,
+      initialState: publicNexusState(room.state),
+    }, room.startedAt);
     beginRoundClock(room.clock, room.startedAt);
     this.save(room);
     await this.scheduleAlarm(room);
@@ -123,6 +143,7 @@ export class NexusRoom extends DurableObject {
     // A reconnect restores the same authenticated seat and cancels its grace timer.
     if (room.disconnectedAt?.[seat] != null) {
       room.disconnectedAt[seat] = null;
+      this.recordEvent(room, "player_reconnected", seat, {}, Date.now());
       this.save(room);
       await this.scheduleAlarm(room);
     }
@@ -145,6 +166,9 @@ export class NexusRoom extends DurableObject {
     room.disconnectedAt ??= { A: null, B: null };
     room.disconnectedAt[seat] = Date.now();
     room.updatedAt = Date.now();
+    this.recordEvent(room, "player_disconnected", seat, {
+      reconnectDeadlineAt: room.disconnectedAt[seat] + NEXUS_FORMATS[room.format].reconnectGraceMs,
+    }, room.disconnectedAt[seat]);
     this.save(room);
     await this.scheduleAlarm(room);
     this.broadcast({
@@ -206,6 +230,10 @@ export class NexusRoom extends DurableObject {
         throw new Error("INVALID_COMMAND");
       }
       room.state = next;
+      const eventType = command.type === "action" ? "action" : command.type === "ability" ? "ability" : "surrender";
+      this.recordEvent(room, eventType, seat, {
+        command: command.type === "action" ? command.action : command.type === "ability" ? command.ability : {},
+      }, now);
       if (next.status === "finished") {
         room.status = "finished";
         room.clock.status = "finished";
@@ -246,6 +274,7 @@ export class NexusRoom extends DurableObject {
     room.state.revision++;
     room.status = "finished";
     room.clock.status = "finished";
+    this.recordEvent(room, "forfeit", loser, { reason, winner: room.state.winner }, Date.now());
   }
 
   applyActionTimeout(room, now) {
@@ -256,6 +285,7 @@ export class NexusRoom extends DurableObject {
       return;
     }
     room.state = applyNexusAction(room.state, loser, { type: "wait" });
+    this.recordEvent(room, "action_timeout", loser, { autoAction: { type: "wait" }, violation: room.clock.violations[loser] }, now);
     if (room.state.status === "finished") {
       room.status = "finished";
       room.clock.status = "finished";
@@ -272,6 +302,7 @@ export class NexusRoom extends DurableObject {
     };
     const card = judgeNexusRound(room.clock);
     room.clock.scorecards.push(card);
+    this.recordEvent(room, "round_judged", null, { round: room.clock.round, scorecard: card }, now);
     room.clock.totals.A += card.scores.A;
     room.clock.totals.B += card.scores.B;
     if (room.clock.round >= room.clock.rounds) {
@@ -371,6 +402,7 @@ export class NexusRoom extends DurableObject {
     if (room.status === "playing" && room.clock?.status === "break") {
       room.state = beginNexusRound(room.state, room.clock.round % 2 === 0 ? "B" : "A");
       beginRoundClock(room.clock, now);
+      this.recordEvent(room, "round_started", null, { round: room.clock.round, state: publicNexusState(room.state) }, now);
       room.status = "playing";
       this.save(room);
       await this.scheduleAlarm(room);
