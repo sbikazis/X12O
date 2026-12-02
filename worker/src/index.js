@@ -374,13 +374,14 @@ export class MatchmakingQueue extends DurableObject {
         forces,
       });
       const inviteUrl = "https://x12o-match.pubget.workers.dev/v2/nexus/rooms/" + roomCode;
+      const matchState = { ...state.state, format: state.format };
       const hostSession = {
         protocol: 1, roomCode, matchId: state.matchId, seat: "A",
-        token: tokenA, inviteUrl, state: state.state,
+        token: tokenA, inviteUrl, format: state.format, state: matchState,
       };
       const guestSession = {
         protocol: 1, roomCode, matchId: state.matchId, seat: "B",
-        token: tokenB, inviteUrl, state: state.state,
+        token: tokenB, inviteUrl, format: state.format, state: matchState,
       };
       this.ctx.storage.sql.exec(
         "UPDATE queue_tickets SET status = 'matched', payload = ? WHERE ticket = ?",
