@@ -19,6 +19,8 @@ class _NexusOnlineLobbyScreenState extends State<NexusOnlineLobbyScreen> {
   String _format = 'standard_nexus';
   NexusOnlineSession? _waitingSession;
   bool _busy = false;
+  bool _searching = false;
+  String? _queueTicket;
   String? _error;
 
   @override
@@ -65,6 +67,73 @@ class _NexusOnlineLobbyScreenState extends State<NexusOnlineLobbyScreen> {
           _error = error.toString().replaceFirst('Bad state: ', '');
           _waitingSession = null;
         });
+      }
+    }
+  }
+
+  Future<void> _findPublicRival() async {
+    if (_busy || _forces.length != 2) return;
+    setState(() {
+      _busy = true;
+      _searching = true;
+      _queueTicket = null;
+      _waitingSession = null;
+      _error = null;
+    });
+    String? ticket;
+    try {
+      final queued = await NexusOnlineClient.enqueuePublicMatch(
+        _forces.map((force) => force.title).toList(),
+        format: _format,
+      );
+      ticket = queued.ticket;
+      if (queued.status == 'matched' && queued.session != null) {
+        await _openMatch(queued.session!);
+        return;
+      }
+      if (ticket.isEmpty) throw StateError('The matchmaking queue returned no ticket.');
+      if (mounted) setState(() => _queueTicket = ticket);
+      final deadline = DateTime.now().add(const Duration(minutes: 2));
+      while (mounted && _searching && DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(seconds: 2));
+        if (!mounted || !_searching) return;
+        final result = await NexusOnlineClient.pollPublicMatch(ticket);
+        if (result.status == 'matched' && result.session != null) {
+          setState(() => _searching = false);
+          await _openMatch(result.session!);
+          return;
+        }
+        if (result.status == 'not_found') {
+          throw StateError('Your matchmaking ticket expired. Start a new search.');
+        }
+      }
+      if (mounted && _searching) {
+        await NexusOnlineClient.cancelPublicMatch(ticket);
+        setState(() => _error = 'No rival found yet. Try again in a moment.');
+      }
+    } catch (error) {
+      if (mounted && _searching) {
+        setState(() => _error = error.toString().replaceFirst('Bad state: ', ''));
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _searching = false;
+          _queueTicket = null;
+        });
+      }
+    }
+  }
+
+  Future<void> _cancelPublicSearch() async {
+    final ticket = _queueTicket;
+    setState(() => _searching = false);
+    if (ticket != null) {
+      try {
+        await NexusOnlineClient.cancelPublicMatch(ticket);
+      } catch (_) {
+        // The ticket expires automatically if cancellation races a match.
       }
     }
   }
@@ -152,7 +221,7 @@ class _NexusOnlineLobbyScreenState extends State<NexusOnlineLobbyScreen> {
           DropdownButtonFormField<String>(
             value: _format,
             dropdownColor: Palette.panel,
-            decoration: const InputDecoration(labelText: 'HOST MATCH FORMAT', border: OutlineInputBorder()),
+            decoration: const InputDecoration(labelText: 'MATCH FORMAT', border: OutlineInputBorder()),
             items: const [
               DropdownMenuItem(value: 'quick_rift', child: Text('QUICK RIFT · 1 × 5 MIN')),
               DropdownMenuItem(value: 'standard_nexus', child: Text('STANDARD · 3 × 3 MIN')),
@@ -171,6 +240,33 @@ class _NexusOnlineLobbyScreenState extends State<NexusOnlineLobbyScreen> {
             icon: const Icon(Icons.add_link_rounded),
             label: const Text('CREATE PRIVATE NEXUS ROOM', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 10)),
           )),
+          const SizedBox(height: 10),
+          SizedBox(height: 50, child: OutlinedButton.icon(
+            onPressed: _busy || _forces.length != 2 ? null : _findPublicRival,
+            icon: const Icon(Icons.radar_rounded),
+            label: const Text('FIND PUBLIC RIVAL', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 10)),
+          )),
+          if (_searching) ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(15),
+              decoration: BoxDecoration(
+                color: Palette.panel,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Palette.violet.withValues(alpha: .5)),
+              ),
+              child: Row(children: [
+                const SizedBox(width: 20, height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: Palette.cyan)),
+                const SizedBox(width: 12),
+                const Expanded(child: Text(
+                  'SEARCHING FOR A RIVAL…',
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: .8),
+                )),
+                TextButton(onPressed: _cancelPublicSearch, child: const Text('CANCEL')),
+              ]),
+            ),
+          ],
           if (_waitingSession != null) ...[
             const SizedBox(height: 14),
             Container(
