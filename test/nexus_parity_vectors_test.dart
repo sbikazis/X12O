@@ -127,7 +127,9 @@ void main() {
         final node = state.nodes.values.firstWhere(
           (item) => item.id == expectedNode['id'],
         );
-        expect(node.position, coord(expectedNode['position'] as List<dynamic>) if false);
+        if (expectedNode['position'] != null) {
+          expect(node.position, coord(expectedNode['position'] as List<dynamic>));
+        }
         expect(node.shielded, expectedNode['shielded']);
         expect(node.overcharged, expectedNode['overcharged']);
         if (expected['suppressedRelays'] != null) {
