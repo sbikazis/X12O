@@ -46,6 +46,46 @@ test("charges only the active player's bank and integrates relay/network control
   assert.equal(clock.raw.ownedNodeMs.B, 20000);
 });
 
+test("round buzzer clamps elapsed time exactly and never charges beyond the boundary", () => {
+  const state = createNexusState({players, forces});
+  const clock = createNexusClock("quick_rift", 1_000);
+  beginRoundClock(clock, 1_000);
+  clock.roundRemainingMs = 1_000;
+  clock.banksMs.A = 2_000;
+  assert.equal(accrueNexusClock(clock, state, 1_999), 999);
+  assert.equal(clock.roundRemainingMs, 1);
+  assert.equal(clock.banksMs.A, 1_001);
+  assert.equal(accrueNexusClock(clock, state, 2_000), 1);
+  assert.equal(clock.roundRemainingMs, 0);
+  assert.equal(clock.banksMs.A, 1_000);
+  assert.equal(accrueNexusClock(clock, state, 9_000), 0);
+  assert.equal(clock.roundRemainingMs, 0);
+  assert.equal(clock.banksMs.A, 1_000);
+});
+
+test("personal bank reaches zero at the exact millisecond boundary", () => {
+  const state = createNexusState({players, forces});
+  const clock = createNexusClock("endless_convergence", 5_000);
+  beginRoundClock(clock, 5_000);
+  clock.banksMs.A = 1_000;
+  assert.equal(accrueNexusClock(clock, state, 5_999), 999);
+  assert.equal(clock.banksMs.A, 1);
+  assert.equal(accrueNexusClock(clock, state, 6_000), 1);
+  assert.equal(clock.banksMs.A, 0);
+  assert.equal(clock.banksMs.B, 300_000);
+});
+
+test("wall-clock rollback cannot move the match clock backwards or double-charge time", () => {
+  const state = createNexusState({players, forces});
+  const clock = createNexusClock("endless_convergence", 10_000);
+  beginRoundClock(clock, 10_000);
+  assert.equal(accrueNexusClock(clock, state, 12_000), 2_000);
+  assert.equal(accrueNexusClock(clock, state, 11_000), 0);
+  assert.equal(clock.lastTickAt, 12_000);
+  assert.equal(accrueNexusClock(clock, state, 13_000), 1_000);
+  assert.equal(clock.banksMs.A, 297_000);
+});
+
 test("judges allocate a 100-point round scorecard and break ties deterministically", () => {
   const clock = createNexusClock("quick_rift", 0);
   beginRoundClock(clock, 0);
