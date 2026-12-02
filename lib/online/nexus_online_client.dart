@@ -137,18 +137,6 @@ class NexusReplayData {
   }
 }
 
-class NexusPublicQueueResult {
-  const NexusPublicQueueResult({
-    required this.status,
-    required this.ticket,
-    this.session,
-  });
-
-  final String status;
-  final String ticket;
-  final NexusOnlineSession? session;
-}
-
 abstract final class NexusOnlineClient {
   static const apiBase = String.fromEnvironment(
     'X12O_MATCH_API',
@@ -236,78 +224,6 @@ abstract final class NexusOnlineClient {
     ).timeout(const Duration(seconds: 12));
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw StateError('Could not cancel the NEXUS matchmaking search.');
-    }
-  }
-
-  static Future<NexusPublicQueueResult> enqueuePublicMatch(
-    List<String> forces, {
-    String format = 'standard_nexus',
-  }) async {
-    if (forces.length != 2 || forces.toSet().length != 2) {
-      throw ArgumentError('Choose exactly two different NEXUS forces.');
-    }
-    final response = await http.post(
-      Uri.parse(apiBase + '/v2/nexus/matchmaking/join'),
-      headers: await _headers(),
-      body: jsonEncode({'forces': forces, 'format': format}),
-    ).timeout(const Duration(seconds: 15));
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) {
-      throw const FormatException('The NEXUS matchmaking service returned an invalid response.');
-    }
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw StateError(_friendlyError(decoded['error'] as String?));
-    }
-    final rawSession = decoded['session'];
-    return NexusPublicQueueResult(
-      status: decoded['status'] as String? ?? 'not_found',
-      ticket: decoded['ticket'] as String? ?? '',
-      session: rawSession is Map
-          ? NexusOnlineSession.fromJson(Map<String, dynamic>.from(rawSession))
-          : null,
-    );
-  }
-
-  static Future<NexusPublicQueueResult> pollPublicMatch(String ticket) async {
-    final safeTicket = ticket.trim();
-    if (!RegExp(r'^[A-Za-z0-9_-]{30,64}$').hasMatch(safeTicket)) {
-      throw ArgumentError.value(ticket, 'ticket', 'Invalid NEXUS matchmaking ticket.');
-    }
-    final response = await http.get(
-      Uri.parse(apiBase + '/v2/nexus/matchmaking/' + safeTicket),
-      headers: await _headers(),
-    ).timeout(const Duration(seconds: 12));
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) {
-      throw const FormatException('The NEXUS matchmaking service returned an invalid response.');
-    }
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw StateError(_friendlyError(decoded['error'] as String?));
-    }
-    final rawSession = decoded['session'];
-    return NexusPublicQueueResult(
-      status: decoded['status'] as String? ?? 'not_found',
-      ticket: decoded['ticket'] as String? ?? safeTicket,
-      session: rawSession is Map
-          ? NexusOnlineSession.fromJson(Map<String, dynamic>.from(rawSession))
-          : null,
-    );
-  }
-
-  static Future<void> cancelPublicMatch(String ticket) async {
-    final safeTicket = ticket.trim();
-    if (!RegExp(r'^[A-Za-z0-9_-]{30,64}$').hasMatch(safeTicket)) {
-      throw ArgumentError.value(ticket, 'ticket', 'Invalid NEXUS matchmaking ticket.');
-    }
-    final response = await http.delete(
-      Uri.parse(apiBase + '/v2/nexus/matchmaking/' + safeTicket),
-      headers: await _headers(),
-    ).timeout(const Duration(seconds: 12));
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      final decoded = jsonDecode(response.body);
-      throw StateError(_friendlyError(
-        decoded is Map<String, dynamic> ? decoded['error'] as String? : null,
-      ));
     }
   }
 
