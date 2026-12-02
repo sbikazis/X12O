@@ -257,3 +257,40 @@ for (const scenario of sharedVectors.scenarios) {
     }
   });
 }
+
+
+for (const scenario of sharedVectors.abilityScenarios ?? []) {
+  test(`shared Dart/Worker ability vector: ${scenario.id}`, () => {
+    let state = createNexusState({
+      players,
+      forces: scenario.forces,
+    });
+    for (const setup of scenario.setup?.positions ?? []) {
+      const node = state.nodes.find((item) => item.id === setup.id);
+      assert.ok(node, `setup node ${setup.id} exists`);
+      node.position = setup.position;
+    }
+    for (const command of scenario.abilities) {
+      assert.equal(state.active, command.seat);
+      state = applyNexusAbility(state, command.seat, {
+        force: command.force,
+        ...(command.source ? { source: command.source } : {}),
+        target: command.target,
+      });
+    }
+    const expected = scenario.expected;
+    for (const seat of ["A", "B"]) {
+      assert.equal(state.energy[seat], expected.energy[seat], `energy ${seat}`);
+      assert.equal(state.ap[seat], expected.ap[seat], `AP ${seat}`);
+      assert.equal(connectedNodeIds(state, seat).size, expected.connected[seat],
+        `connected nodes ${seat}`);
+      assert.deepEqual([...state.usedForces[seat]].sort(),
+        [...expected.usedForces[seat]].sort(), `used forces ${seat}`);
+    }
+    const expectedNode = expected.node;
+    const node = state.nodes.find((item) => item.id === expectedNode.id);
+    assert.ok(node);
+    assert.equal(node.shielded, expectedNode.shielded);
+    assert.equal(node.overcharged, expectedNode.overcharged);
+  });
+}
