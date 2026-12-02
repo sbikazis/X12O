@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:country_picker/country_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../app.dart';
@@ -45,6 +46,36 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
       _avatarPath = profile.avatarPath;
       _loading = false;
     });
+  }
+
+  void _pickCountry() {
+    showCountryPicker(
+      context: context,
+      showPhoneCode: false,
+      searchAutofocus: true,
+      favorite: const ['MA'],
+      countryListTheme: CountryListThemeData(
+        backgroundColor: Palette.panel,
+        textStyle: const TextStyle(color: Colors.white, fontSize: 14),
+        flagSize: 25,
+        bottomSheetHeight: MediaQuery.sizeOf(context).height * .72,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        inputDecoration: InputDecoration(
+          hintText: x12oText(context, 'SEARCH COUNTRY'),
+          prefixIcon: const Icon(Icons.search_rounded, color: Palette.cyan),
+          filled: true,
+          fillColor: Palette.ink,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Palette.line),
+          ),
+        ),
+      ),
+      onSelect: (selected) {
+        _country.text = '${selected.flagEmoji} ${selected.getTranslatedName(context) ?? selected.name}';
+        setState(() {});
+      },
+    );
   }
 
   Future<void> _choosePhoto() async {
@@ -143,7 +174,22 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
               ),
               SizedBox(height: 15),
               _Label(x12oText(context, 'COUNTRY')),
-              TextField(controller: _country, maxLength: 40),
+              InkWell(
+                onTap: _pickCountry,
+                borderRadius: BorderRadius.circular(14),
+                child: InputDecorator(
+                  decoration: InputDecoration(
+                    suffixIcon: Icon(Icons.expand_more_rounded, color: Palette.cyan),
+                  ),
+                  child: Text(
+                    _country.text.isEmpty ? x12oText(context, 'SELECT COUNTRY') : _country.text,
+                    style: TextStyle(
+                      color: _country.text.isEmpty ? Palette.muted : Colors.white,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ),
               SizedBox(height: 15),
               _Label(x12oText(context, 'CITY / REGION')),
               TextField(controller: _region, maxLength: 50),
