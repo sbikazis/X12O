@@ -186,12 +186,23 @@ export class NexusRoom extends DurableObject {
       if (room.state.status === "finished") await this.persistResult(room);
       await this.scheduleAlarm(room);
     } catch (error) {
+      const code = error instanceof Error ? error.message : "INVALID_COMMAND";
+      const current = this.load();
       try {
         socket.send(JSON.stringify({
           type: "error",
-          code: error instanceof Error ? error.message : "INVALID_COMMAND",
-          revision: this.load()?.state?.revision ?? null,
+          code,
+          revision: current?.state?.revision ?? null,
         }));
+        if (code === "STALE_COMMAND" && current?.state) {
+          socket.send(JSON.stringify({
+            type: "state",
+            state: publicNexusState(current.state),
+            clock: current.clock,
+            seat,
+            protocol: 1,
+          }));
+        }
       } catch { /* socket closed */ }
     }
   }
