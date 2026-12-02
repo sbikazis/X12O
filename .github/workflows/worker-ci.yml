@@ -542,6 +542,25 @@ jobs:
           assert.ok(persistedNexusMatch);
           assert.equal(persistedNexusMatch.mode, 'nexus');
           assert.equal(persistedNexusMatch.result, 'loss');
+
+          const replayResponse = await fetch(base + '/v2/nexus/matches/' + nexusCreated.matchId + '/replay', {
+            headers: {Authorization: 'Bearer ' + playerCreated.token},
+          });
+          assert.equal(replayResponse.status, 200);
+          const nexusReplay = await replayResponse.json();
+          assert.equal(nexusReplay.replayVersion, 1);
+          assert.equal(nexusReplay.match.id, nexusCreated.matchId);
+          assert.equal(nexusReplay.match.eventCount, nexusReplay.events.length);
+          assert.equal(nexusReplay.events[0].type, 'match_started');
+          assert.deepEqual(nexusReplay.events.map((event) => event.sequence),
+            nexusReplay.events.map((_, index) => index + 1));
+          const replayTypes = nexusReplay.events.map((event) => event.type);
+          assert.ok(replayTypes.includes('action'));
+          assert.ok(replayTypes.includes('ability'));
+          assert.ok(replayTypes.includes('surrender'));
+          assert.equal(replayTypes.at(-1), 'match_finished');
+          assert.equal(nexusReplay.events[0].payload.initialState.revision, 0);
+
           nexusHostSocket.close();
           nexusGuestSocket.close();
 
