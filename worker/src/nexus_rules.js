@@ -164,6 +164,20 @@ function abilityAvailable(state, seat, force) {
   return last === undefined || state.completedTurns[seat] - last >= 10;
 }
 
+function hasCrown(state, seat, relay) {
+  const connected = connectedNodeIds(state, seat);
+  const ring = neighbors(relay);
+  for (const parity of [0, 1]) {
+    const positions = ring.filter((_, index) => index % 2 === parity);
+    if (positions.length !== 3) continue;
+    if (positions.every((position) => {
+      const node = nodeAt(state, position);
+      return node?.owner === seat && connected.has(node.id);
+    })) return true;
+  }
+  return false;
+}
+
 export function applyNexusAbility(current, seat, command) {
   const state = clone(current), force = command?.force, source = command?.source, target = command?.target;
   if (!NEXUS_FORCES.includes(force) || !abilityAvailable(state, seat, force)) fail("FORCE_UNAVAILABLE");
@@ -181,8 +195,11 @@ export function applyNexusAbility(current, seat, command) {
     if (!victim || !state.nodes.some((node) => node.owner === seat && connected.has(node.id) && adjacent(node.position, source))) fail("INVALID_VOID_SOURCE");
     if (!Array.isArray(target) || !adjacent(source, target) || !empty(state, target)) fail("INVALID_VOID_TARGET");
     markUsed();
-    if (victim.shielded) { victim.shielded = false; victim.overcharged = false; }
-    else victim.position = target;
+    if (victim.shielded) {
+      const retaliates = victim.overcharged;
+      victim.shielded = false; victim.overcharged = false;
+      if (retaliates) state.energy[seat] = Math.max(0, state.energy[seat] - 1);
+    } else victim.position = target;
   } else if (force === "TIDE") {
     const node = own(source);
     if (!node || connected.has(node.id)) fail("INVALID_TIDE_SOURCE");
@@ -207,7 +224,14 @@ export function applyNexusAbility(current, seat, command) {
     const relay = RELAYS.find((cell) => Array.isArray(target) && sameCell(cell, target));
     const victim = relay && enemy(target);
     if (!victim || !enemyConnected.has(victim.id) || state.suppressedRelays.some((cell) => sameCell(cell, target))) fail("INVALID_CHAOS_TARGET");
-    markUsed(); state.suppressedRelays.push(target);
+    markUsed();
+    const wardKey = keyOf(target);
+    const wardAlreadyUsed = state.crownWardsUsed.some((cell) => keyOf(cell) === wardKey);
+    if (hasCrown(state, opponent(seat), target) && !wardAlreadyUsed) {
+      state.crownWardsUsed.push(target);
+    } else {
+      state.suppressedRelays.push(target);
+    }
   } else if (force === "CHRONOS") {
     const record = state.lastMove;
     const node = Array.isArray(source) ? own(source) : null;
