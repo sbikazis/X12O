@@ -402,6 +402,9 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
     final myName = _playerNames[_mySeat.shortCode] ?? _mySeat.shortCode;
     final rivalName = _playerNames[_rival.shortCode] ?? _rival.shortCode;
     final activeSeat = _state.activePlayer.shortCode;
+    final scorecards = (_clock['scorecards'] as List? ?? const [])
+        .whereType<Map>().toList();
+    final totals = Map<String, dynamic>.from(_clock['totals'] as Map? ?? const {});
     final roundRemaining = _remaining('roundRemainingMs');
     final bankRemaining = math.max(0, ((activeBank[activeSeat] as num?)?.toInt() ?? 0) -
       (_clock['status'] == 'playing' ? DateTime.now().difference(_clockReceivedAt).inMilliseconds : 0));
@@ -517,9 +520,38 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
                   const Padding(padding: EdgeInsets.only(top: 4), child: Text('SELECT A HIGHLIGHTED SOURCE OR TARGET ON THE BOARD', style: TextStyle(color: Palette.gold, fontSize: 8, fontWeight: FontWeight.w900))),
               ],
               if (_state.finished)
-                Padding(
-                  padding: const EdgeInsets.only(top: 7),
-                  child: Text('RESULT: ${_state.winner?.shortCode ?? 'DRAW'}  ·  ${_state.finished ? (_clock['scorecards'] as List? ?? []).length : 0} ROUNDS', style: const TextStyle(color: Palette.gold, fontSize: 10, fontWeight: FontWeight.w900)),
+                Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Palette.panel,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Palette.gold.withValues(alpha: .3)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('RESULT: ${_playerNames[_state.winner?.shortCode] ?? 'DRAW'}  ·  ${scorecards.length} ROUNDS',
+                        style: const TextStyle(color: Palette.gold, fontSize: 9, fontWeight: FontWeight.w900)),
+                      if (scorecards.isNotEmpty) ...[
+                        const SizedBox(height: 5),
+                        Text('JUDGES TOTAL  ${(totals['A'] as num? ?? 0).toStringAsFixed(1)} : ${(totals['B'] as num? ?? 0).toStringAsFixed(1)}',
+                          style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900)),
+                        const SizedBox(height: 5),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: scorecards.map((raw) {
+                            final card = Map<String, dynamic>.from(raw);
+                            final scores = Map<String, dynamic>.from(card['scores'] as Map? ?? const {});
+                            return Text('R${card['round']}: ${(scores['A'] as num? ?? 0).toStringAsFixed(1)}–${(scores['B'] as num? ?? 0).toStringAsFixed(1)}',
+                              style: const TextStyle(color: Palette.muted, fontSize: 8, fontWeight: FontWeight.w800));
+                          }).toList(),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
             ]),
           ),
