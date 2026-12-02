@@ -12,7 +12,7 @@ X12O is transitioning from its original 12×12 XO/Classic and Arena game into **
 - TRIAD, BRIDGE and CROWN formations; Relay control, dominance, core-collapse and surrender adjudication.
 - QUICK RIFT, STANDARD NEXUS, CHAMPION'S RIFT and ENDLESS CONVERGENCE match formats with clocks and judge scorecards.
 - Local/AI NEXUS match flow, force selection and an interactive rules tutorial.
-- Private NEXUS rooms using a separate versioned Cloudflare Worker/Durable Object protocol, server-owned rules and clocks, WebSocket updates, reconnect grace, and persistent NEXUS match history with authenticated event-based hex-board replay.
+- Private NEXUS rooms and public casual matchmaking using a separate versioned Cloudflare Worker/Durable Object protocol, server-owned rules and clocks, WebSocket updates, reconnect grace, and persistent match history with authenticated event-based hex-board replay.
 
 **Important limitations:** NEXUS online currently supports private invite-code rooms, not public NEXUS matchmaking. The local NEXUS AI now offers four selectable levels (INITIATE, STRATEGIST, COMMANDER and NEXUS), with deeper bounded opponent-response search at higher levels; strategic personas and full balance benchmarks remain unfinished. Email/Google authentication, full guest linking, NEXUS seasons/ranked queue, full NEXUS localization and balance simulation remain unfinished. Replay is currently available for completed online matches; a real completed-match playback still needs the two-device validation gate. Two-device live validation is still a release gate.
 
