@@ -37,7 +37,8 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
   NexusPlayer get _mySeat =>
       widget.session.seat == 'A' ? NexusPlayer.alpha : NexusPlayer.beta;
   NexusPlayer get _rival => _mySeat.opponent;
-  bool get _myTurn => !_state.finished && _state.activePlayer == _mySeat;
+  bool get _myTurn => !_state.finished && _state.activePlayer == _mySeat &&
+      (_clock.isEmpty || _clock['status'] == 'playing');
 
   @override
   void initState() {
@@ -392,12 +393,16 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
     final roundRemaining = _remaining('roundRemainingMs');
     final bankRemaining = math.max(0, ((activeBank[activeSeat] as num?)?.toInt() ?? 0) -
       (_clock['status'] == 'playing' ? DateTime.now().difference(_clockReceivedAt).inMilliseconds : 0));
-    final roundLabel = _clock['rounds'] == 0
-        ? 'ENDLESS CONVERGENCE'
-        : 'ROUND ${_clock['round'] ?? 1} · ${_timeLabel(roundRemaining)}';
+    final roundLabel = _clock['status'] == 'break'
+        ? 'ROUND BREAK · ${_timeLabel(_remaining('breakRemainingMs'))}'
+        : _clock['rounds'] == 0
+            ? 'ENDLESS CONVERGENCE'
+            : 'ROUND ${_clock['round'] ?? 1} · ${_timeLabel(roundRemaining)}';
     final status = _state.finished
         ? _draw ? 'MATCH DRAW' : _state.winner == _mySeat ? 'YOU WIN' : 'RIVAL WINS'
-        : _myTurn ? 'YOUR TURN' : 'RIVAL TURN';
+        : _clock['status'] == 'break'
+            ? 'ROUND BREAK'
+            : _myTurn ? 'YOUR TURN' : 'RIVAL TURN';
 
     return Scaffold(
       backgroundColor: Palette.ink,
