@@ -4,8 +4,9 @@ import {
   publicNexusState, NEXUS_FORCES,
 } from "./nexus_rules.js";
 import {
-  NEXUS_FORMATS, createNexusClock, beginRoundClock, accrueNexusClock,
-  judgeNexusRound, compareNexusTotals, disconnectedActiveLoser,
+  NEXUS_FORMATS, createNexusClock, beginRoundClock, beginSuddenConvergence,
+  accrueNexusClock, judgeNexusRound, compareNexusTotals, judgeSuddenConvergence,
+  disconnectedActiveLoser,
 } from "./nexus_clock.js";
 
 const ROOM_TTL = 24 * 60 * 60 * 1000;
@@ -191,6 +192,14 @@ export class NexusRoom extends DurableObject {
       if (command.protocol !== 1) throw new Error("UNSUPPORTED_PROTOCOL");
       const now = Date.now();
       accrueNexusClock(room.clock, room.state, now);
+      if (room.clock.suddenConvergence && room.clock.suddenConvergence.remainingMs <= 0) {
+        this.finishSuddenConvergence(room, now);
+        this.save(room);
+        this.broadcastState(room);
+        await this.persistResult(room);
+        await this.scheduleAlarm(room);
+        return;
+      }
       if (room.clock.rounds > 0 && room.clock.roundRemainingMs <= 0) {
         this.finishRound(room, now);
         this.save(room);
@@ -313,15 +322,17 @@ export class NexusRoom extends DurableObject {
     room.clock.totals.B += card.scores.B;
     if (room.clock.round >= room.clock.rounds) {
       const winner = compareNexusTotals(room.clock.totals, room.clock.scorecards);
-      room.state.status = "finished";
-      room.state.winner = winner;
-      room.state.finishReason = winner === "draw" ? "judges_draw" : "judges_decision";
-      room.state.revision++;
-      room.status = "finished";
-      room.clock.status = "finished";
-      this.recordEvent(room, "match_finished", null, {
-        winner, finishReason: room.state.finishReason,
-      }, now);
+      if (winner === "draw" && room.clock.rounds > 1) {
+        const lastRoundOpener = room.clock.round % 2 === 0 ? "B" : "A";
+        const firstPlayer = lastRoundOpener === "A" ? "B" : "A";
+        room.state = beginNexusRound(room.state, firstPlayer);
+        beginSuddenConvergence(room.clock, now);
+        this.recordEvent(room, "sudden_convergence_started", null, {
+          durationMs: room.clock.suddenConvergence.durationMs, firstPlayer, sameBoard: true,
+        }, now);
+        return;
+      }
+      this.finishMatch(room, winner, winner === "draw" ? "judges_draw" : "judges_decision", now);
       return;
     }
     room.clock.round++;
@@ -329,6 +340,24 @@ export class NexusRoom extends DurableObject {
     room.clock.breakRemainingMs = NEXUS_FORMATS[room.format].breakMs;
     room.clock.lastTickAt = now;
     room.clock.actionDeadlineAt = 0;
+  }
+
+  finishMatch(room, winner, reason, now = Date.now()) {
+    room.state.status = "finished";
+    room.state.winner = winner;
+    room.state.finishReason = reason;
+    room.state.revision++;
+    room.status = "finished";
+    room.clock.status = "finished";
+    this.recordEvent(room, "match_finished", null, { winner, finishReason: reason }, now);
+  }
+
+  finishSuddenConvergence(room, now) {
+    const result = judgeSuddenConvergence(room.clock);
+    room.clock.suddenConvergence.result = result;
+    this.recordEvent(room, "sudden_convergence_judged", null, result, now);
+    this.finishMatch(room, result.winner,
+      result.winner === "draw" ? "sudden_convergence_draw" : "sudden_convergence", now);
   }
 
   async persistResult(room) {
@@ -381,8 +410,12 @@ export class NexusRoom extends DurableObject {
     if (room.status === "playing" && room.clock?.status === "playing") {
       const clock = room.clock;
       at = Math.min(at, clock.actionDeadlineAt);
-      at = Math.min(at, Date.now() + clock.banksMs[room.state.active]);
-      if (clock.rounds > 0) at = Math.min(at, Date.now() + clock.roundRemainingMs);
+      if (clock.suddenConvergence && !clock.suddenConvergence.result) {
+        at = Math.min(at, Date.now() + clock.suddenConvergence.remainingMs);
+      } else {
+        at = Math.min(at, Date.now() + clock.banksMs[room.state.active]);
+        if (clock.rounds > 0) at = Math.min(at, Date.now() + clock.roundRemainingMs);
+      }
       const disconnectedAt = room.disconnectedAt?.[room.state.active];
       if (disconnectedAt != null) at = Math.min(at, disconnectedAt + NEXUS_FORMATS[room.format].reconnectGraceMs);
     } else if (room.status === "playing" && room.clock?.status === "break") {
@@ -432,7 +465,9 @@ export class NexusRoom extends DurableObject {
     if (room.status === "playing" && room.clock?.status === "playing") {
       accrueNexusClock(room.clock, room.state, now);
       const active = room.state.active;
-      if (room.clock.rounds > 0 && room.clock.roundRemainingMs <= 0) {
+      if (room.clock.suddenConvergence && room.clock.suddenConvergence.remainingMs <= 0) {
+        this.finishSuddenConvergence(room, now);
+      } else if (room.clock.rounds > 0 && !room.clock.suddenConvergence && room.clock.roundRemainingMs <= 0) {
         this.finishRound(room, now);
       } else if (disconnectedActiveLoser(
         room.disconnectedAt?.[active],
@@ -441,7 +476,7 @@ export class NexusRoom extends DurableObject {
         NEXUS_FORMATS[room.format].reconnectGraceMs,
       ) != null) {
         this.finishByForfeit(room, active, "disconnect_forfeit");
-      } else if (room.clock.banksMs[active] <= 0) {
+      } else if (!room.clock.suddenConvergence && room.clock.banksMs[active] <= 0) {
         this.finishByForfeit(room, active, "time_forfeit");
       } else if (now >= room.clock.actionDeadlineAt) {
         this.applyActionTimeout(room, now);
