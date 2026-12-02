@@ -453,6 +453,8 @@ jobs:
           assert.equal(nexusSnapshotResponse.status, 200);
           const nexusSnapshot = await nexusSnapshotResponse.json();
           assert.equal(nexusSnapshot.state.state.protocol, 1);
+          assert.ok(nexusCreated.matchId);
+          assert.equal(nexusSnapshot.state.matchId, nexusCreated.matchId);
           const nexusSocketUrl = base.replace('http:', 'ws:') + '/v2/nexus/rooms/' + nexusCreated.roomCode + '/connect';
           const openNexusSocket = (token) => new Promise((resolve, reject) => {
             const socket = new WebSocket(nexusSocketUrl, {headers: {Authorization: 'Bearer ' + token}});
