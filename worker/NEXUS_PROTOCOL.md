@@ -37,6 +37,7 @@ Supported base actions: `deploy`, `move`, `strike`, `fortify`, `wait`. Force com
 - Each accepted command increments the revision exactly once.
 - Both connected clients receive the same server-generated state and clock snapshot.
 - Stale revisions are rejected and the affected socket immediately receives the current authoritative snapshot; reconnecting clients also receive the latest state.
+- Socket closure records a seat-specific disconnect timestamp. The match format supplies a 45-second reconnect grace; reconnecting with the same seat credential clears the pending deadline. If the grace expires while that seat owns the turn, the server records a `disconnect_forfeit` result. The authoritative match clock continues running.
 - Public snapshots omit room credentials and private player identifiers.
 - NEXUS uses a separate Durable Object class and declarative export; legacy Durable Object namespaces and D1 tables are preserved.
 
@@ -57,7 +58,7 @@ Implemented in the repository:
 - Private-room create/join, two-force selection per player, server-owned actions and clocks, reconnect snapshots, surrender, and round adjudication.
 - Flutter private-room lobby and online match screen, with server snapshots as the only source of truth for board state.
 - Additive D1 migration for NEXUS match history, idempotent result persistence, and inclusion of NEXUS results in the existing authenticated player-history endpoint.
-- Worker smoke coverage for authenticated room creation/joining, WebSocket state synchronization, stale-command rejection, surrender and history persistence.
+- Worker smoke coverage for authenticated room creation/joining, WebSocket state synchronization, disconnect/reconnect recovery, stale-command rejection, surrender and history persistence.
 
 Production infrastructure status (2026-12-02):
 - The updated Worker is deployed at 100% traffic. Its health endpoint returns `status: ok`.
