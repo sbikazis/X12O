@@ -159,7 +159,7 @@ void main() {
     expect(matches, 450);
     expect(decisive + draws, matches);
     expect(firstSeatWins + secondSeatWins + draws, matches);
-    expect(pairStats.values.every((stats) => stats['games'] == 30), isTrue);
+    expect(pairStats.values.every((stats) => stats['games'] == 60), isTrue);
     expect(alphaScoreTotal + betaScoreTotal, greaterThan(0));
 
     final report = {
