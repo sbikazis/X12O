@@ -23,6 +23,14 @@ export const insideBoard = ([q, r]) =>
 export const neighbors = ([q, r]) => DIRECTIONS.map(([dq, dr]) => [q + dq, r + dr]).filter(insideBoard);
 const opponent = (seat) => seat === "A" ? "B" : "A";
 const fail = (code) => { throw new Error(code); };
+
+export function applyNexusForfeit(state, loser, reason) {
+  if (loser !== "A" && loser !== "B") fail("INVALID_FORFEIT_SEAT");
+  state.status = "finished";
+  state.winner = opponent(loser);
+  state.finishReason = reason;
+  return state;
+}
 const sameCell = (a, b) => a[0] === b[0] && a[1] === b[1];
 
 export function createNexusState({ players, forces, endless = false, now = Date.now() }) {
