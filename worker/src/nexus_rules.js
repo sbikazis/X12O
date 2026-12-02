@@ -1,0 +1,226 @@
+export const NEXUS_PROTOCOL_VERSION = 1;
+export const NEXUS_RADIUS = 3;
+export const NEXUS_ENERGY_CAP = 6;
+export const NEXUS_ACTIONS_PER_TURN = 2;
+export const NEXUS_FORCES = ["VOID", "TIDE", "NOVA", "LIFE", "CHAOS", "CHRONOS"];
+export const DIRECTIONS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+export const RELAYS = [[0, 0], [2, 0], [0, 2], [-2, 2], [-2, 0], [0, -2], [2, -2]];
+export const ANCHORS = { A: [3, 0], B: [-3, 0] };
+export const STARTING_NODES = {
+  A: [[3, -1], [2, -1]],
+  B: [[-3, 1], [-2, 1]],
+};
+
+export const keyOf = ([q, r]) => `${q},${r}`;
+export const parseKey = (key) => key.split(",").map(Number);
+export const distance = (a, b) => {
+  const dq = a[0] - b[0], dr = a[1] - b[1];
+  return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
+};
+export const insideBoard = ([q, r]) =>
+  Number.isInteger(q) && Number.isInteger(r) &&
+  Math.abs(q) <= 3 && Math.abs(r) <= 3 && Math.abs(q + r) <= 3;
+export const neighbors = ([q, r]) => DIRECTIONS.map(([dq, dr]) => [q + dq, r + dr]).filter(insideBoard);
+const opponent = (seat) => seat === "A" ? "B" : "A";
+const fail = (code) => { throw new Error(code); };
+const sameCell = (a, b) => a[0] === b[0] && a[1] === b[1];
+
+export function createNexusState({ players, forces, endless = false, now = Date.now() }) {
+  if (!players?.A?.id || !players?.B?.id) fail("TWO_PLAYERS_REQUIRED");
+  for (const seat of ["A", "B"]) {
+    const selected = forces?.[seat];
+    if (!Array.isArray(selected) || selected.length !== 2 ||
+        new Set(selected).size !== 2 || selected.some((f) => !NEXUS_FORCES.includes(f))) {
+      fail("INVALID_FORCE_SELECTION");
+    }
+  }
+  const nodes = [];
+  for (const seat of ["A", "B"]) {
+    STARTING_NODES[seat].forEach((position, index) => nodes.push({
+      id: `${seat.toLowerCase()}-${index + 1}`, owner: seat, position,
+      shielded: false, overcharged: false,
+    }));
+  }
+  return {
+    protocol: NEXUS_PROTOCOL_VERSION,
+    status: "playing",
+    players: { A: { id: players.A.id, name: players.A.name }, B: { id: players.B.id, name: players.B.name } },
+    nodes, energy: { A: 3, B: 3 }, ap: { A: 2, B: 0 },
+    completedTurns: { A: 0, B: 0 }, active: "A", turnNumber: 1,
+    nextNodeSequence: 3, forces: { A: [...forces.A], B: [...forces.B] },
+    usedForces: { A: [], B: [] }, lastForceTurn: { A: {}, B: {} },
+    tideLinks: [], suppressedRelays: [], crownWardsUsed: [],
+    lastMove: null, lastDestruction: null,
+    endless: endless === true, revision: 0, createdAt: now, updatedAt: now,
+  };
+}
+
+export function connectedNodeIds(state, seat) {
+  const owned = state.nodes.filter((node) => node.owner === seat);
+  const byPosition = new Map(owned.map((node) => [keyOf(node.position), node]));
+  const connected = new Set(), queue = [];
+  for (const cell of neighbors(ANCHORS[seat])) {
+    const node = byPosition.get(keyOf(cell));
+    if (node && !connected.has(node.id)) { connected.add(node.id); queue.push(node); }
+  }
+  for (const link of state.tideLinks) {
+    if (link.owner !== seat || !link.connectsToAnchor) continue;
+    const node = owned.find((item) => item.id === link.nodeId);
+    if (node && !connected.has(node.id)) { connected.add(node.id); queue.push(node); }
+  }
+  for (let i = 0; i < queue.length; i++) {
+    const current = queue[i];
+    for (const cell of neighbors(current.position)) {
+      const node = byPosition.get(keyOf(cell));
+      if (node && !connected.has(node.id)) { connected.add(node.id); queue.push(node); }
+    }
+    for (const link of state.tideLinks.filter((item) => item.owner === seat && item.nodeId === current.id)) {
+      const node = owned.find((item) => item.id === link.connectedNodeId);
+      if (node && !connected.has(node.id)) { connected.add(node.id); queue.push(node); }
+    }
+  }
+  return connected;
+}
+
+const nodeAt = (state, position) => state.nodes.find((node) => sameCell(node.position, position));
+const empty = (state, position) => insideBoard(position) &&
+  !Object.values(ANCHORS).some((anchor) => sameCell(anchor, position)) && !nodeAt(state, position);
+const adjacent = (a, b) => distance(a, b) === 1;
+const clone = (state) => structuredClone(state);
+
+function advanceTurn(state) {
+  const current = state.active, next = opponent(current);
+  state.completedTurns[current]++;
+  state.active = next;
+  state.turnNumber++;
+  state.ap[next] = NEXUS_ACTIONS_PER_TURN;
+  if (state.completedTurns[next] > 0) state.energy[next] = Math.min(NEXUS_ENERGY_CAP, state.energy[next] + 2);
+  state.tideLinks = state.tideLinks.filter((link) => !(link.owner === next && link.createdAtTurn < state.turnNumber));
+  return state;
+}
+
+function spend(state, seat, apCost, energyCost) {
+  if (state.active !== seat) fail("NOT_YOUR_TURN");
+  if (state.status !== "playing") fail("MATCH_NOT_ACTIVE");
+  if (state.ap[seat] < apCost) fail("NO_ACTION_POINTS");
+  if (state.energy[seat] < energyCost) fail("NOT_ENOUGH_ENERGY");
+  state.ap[seat] -= apCost;
+  state.energy[seat] -= energyCost;
+}
+
+export function applyNexusAction(current, seat, action) {
+  const state = clone(current);
+  if (!action || typeof action.type !== "string") fail("INVALID_ACTION");
+  const target = action.target, source = action.source;
+  const connected = connectedNodeIds(state, seat);
+  if (action.type === "deploy") {
+    if (!Array.isArray(target) || !insideBoard(target) || !empty(state, target)) fail("INVALID_DEPLOY_TARGET");
+    const canReach = neighbors(target).some((cell) => sameCell(cell, ANCHORS[seat]) ||
+      (nodeAt(state, cell)?.owner === seat && connected.has(nodeAt(state, cell).id)));
+    if (!canReach) fail("DEPLOY_OUT_OF_NETWORK");
+    spend(state, seat, 1, 1);
+    state.nodes.push({ id: `${seat.toLowerCase()}-${state.nextNodeSequence++}`, owner: seat, position: target, shielded: false, overcharged: false });
+  } else if (action.type === "move") {
+    const node = Array.isArray(source) ? nodeAt(state, source) : null;
+    if (!node || node.owner !== seat || !connected.has(node.id)) fail("MOVE_REQUIRES_CONNECTED_NODE");
+    if (!Array.isArray(target) || !adjacent(source, target) || !empty(state, target)) fail("INVALID_MOVE_TARGET");
+    spend(state, seat, 1, 1);
+    state.lastMove = { owner: seat, nodeId: node.id, from: source, to: target, turnNumber: state.turnNumber };
+    node.position = target;
+  } else if (action.type === "strike") {
+    const attacker = Array.isArray(source) ? nodeAt(state, source) : null;
+    const victim = Array.isArray(target) ? nodeAt(state, target) : null;
+    if (!attacker || attacker.owner !== seat || !connected.has(attacker.id)) fail("STRIKE_REQUIRES_CONNECTED_NODE");
+    if (!victim || victim.owner === seat || !adjacent(source, target)) fail("INVALID_STRIKE_TARGET");
+    spend(state, seat, 1, 2);
+    if (victim.shielded) {
+      victim.shielded = false; victim.overcharged = false;
+      if (victim.overcharged) state.energy[seat] = Math.max(0, state.energy[seat] - 1);
+    } else {
+      state.nodes = state.nodes.filter((node) => node.id !== victim.id);
+      state.lastDestruction = { owner: victim.owner, nodeId: victim.id, position: victim.position, destroyedBy: seat, turnNumber: state.turnNumber };
+    }
+  } else if (action.type === "fortify") {
+    const node = Array.isArray(target) ? nodeAt(state, target) : null;
+    if (!node || node.owner !== seat || node.shielded) fail("INVALID_FORTIFY_TARGET");
+    spend(state, seat, 1, 1); node.shielded = true;
+  } else if (action.type === "wait") {
+    spend(state, seat, 1, 0);
+  } else {
+    fail("UNKNOWN_ACTION");
+  }
+  state.revision++;
+  state.updatedAt = Date.now();
+  if (state.ap[seat] === 0) advanceTurn(state);
+  return state;
+}
+
+function abilityAvailable(state, seat, force) {
+  if (!state.forces[seat].includes(force)) return false;
+  if (state.energy[seat] < (force === "NOVA" ? 2 : 3)) return false;
+  if (!state.endless) return !state.usedForces[seat].includes(force);
+  const last = state.lastForceTurn[seat][force];
+  return last === undefined || state.completedTurns[seat] - last >= 10;
+}
+
+export function applyNexusAbility(current, seat, command) {
+  const state = clone(current), force = command?.force, source = command?.source, target = command?.target;
+  if (!NEXUS_FORCES.includes(force) || !abilityAvailable(state, seat, force)) fail("FORCE_UNAVAILABLE");
+  if (state.active !== seat || state.status !== "playing" || state.ap[seat] < 1) fail("NOT_YOUR_TURN");
+  const cost = force === "NOVA" ? 2 : 3;
+  const connected = connectedNodeIds(state, seat), enemyConnected = connectedNodeIds(state, opponent(seat));
+  const own = (position) => nodeAt(state, position)?.owner === seat ? nodeAt(state, position) : null;
+  const enemy = (position) => nodeAt(state, position)?.owner === opponent(seat) ? nodeAt(state, position) : null;
+  const markUsed = () => {
+    state.energy[seat] -= cost; state.ap[seat]--;
+    state.usedForces[seat].push(force); state.lastForceTurn[seat][force] = state.completedTurns[seat];
+  };
+  if (force === "VOID") {
+    const victim = enemy(source);
+    if (!victim || !state.nodes.some((node) => node.owner === seat && connected.has(node.id) && adjacent(node.position, source))) fail("INVALID_VOID_SOURCE");
+    if (!Array.isArray(target) || !adjacent(source, target) || !empty(state, target)) fail("INVALID_VOID_TARGET");
+    markUsed();
+    if (victim.shielded) { victim.shielded = false; victim.overcharged = false; }
+    else victim.position = target;
+  } else if (force === "TIDE") {
+    const node = own(source);
+    if (!node || connected.has(node.id)) fail("INVALID_TIDE_SOURCE");
+    const endpoint = Array.isArray(target) && sameCell(target, ANCHORS[seat]) ? null : own(target);
+    if (!endpoint && !(Array.isArray(target) && sameCell(target, ANCHORS[seat]))) fail("INVALID_TIDE_TARGET");
+    if (endpoint && !connected.has(endpoint.id)) fail("TIDE_ENDPOINT_NOT_CONNECTED");
+    markUsed();
+    state.tideLinks = state.tideLinks.filter((link) => link.nodeId !== node.id);
+    state.tideLinks.push({ owner: seat, nodeId: node.id, connectedNodeId: endpoint?.id ?? null, connectsToAnchor: !endpoint, createdAtTurn: state.turnNumber });
+  } else if (force === "NOVA") {
+    const node = own(target);
+    if (!node || !connected.has(node.id) || node.shielded) fail("INVALID_NOVA_TARGET");
+    markUsed(); node.shielded = true; node.overcharged = true;
+  } else if (force === "LIFE") {
+    const record = state.lastDestruction;
+    if (!record || record.owner !== seat || record.destroyedBy !== opponent(seat) || record.turnNumber !== state.turnNumber - 1 || !Array.isArray(target)) fail("LIFE_NOT_AVAILABLE");
+    if (!empty(state, target) || !(sameCell(target, record.position) || adjacent(target, record.position))) fail("INVALID_LIFE_TARGET");
+    markUsed();
+    state.nodes.push({ id: record.nodeId, owner: seat, position: target, shielded: false, overcharged: false });
+    state.lastDestruction = null;
+  } else if (force === "CHAOS") {
+    const relay = RELAYS.find((cell) => Array.isArray(target) && sameCell(cell, target));
+    const victim = relay && enemy(target);
+    if (!victim || !enemyConnected.has(victim.id) || state.suppressedRelays.some((cell) => sameCell(cell, target))) fail("INVALID_CHAOS_TARGET");
+    markUsed(); state.suppressedRelays.push(target);
+  } else if (force === "CHRONOS") {
+    const record = state.lastMove;
+    const node = Array.isArray(source) ? own(source) : null;
+    if (!record || record.owner !== seat || record.turnNumber !== state.turnNumber - 2 ||
+        !node || node.id !== record.nodeId || !Array.isArray(target) ||
+        !sameCell(target, record.from) || !empty(state, target)) fail("CHRONOS_NOT_AVAILABLE");
+    markUsed(); node.position = target; state.lastMove = null;
+  }
+  state.revision++; state.updatedAt = Date.now();
+  if (state.ap[seat] === 0) advanceTurn(state);
+  return state;
+}
+
+export function publicNexusState(state) {
+  const { tokens, ...safe } = state;
+  return structuredClone(safe);
+}
