@@ -2,6 +2,34 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:x12o/online/nexus_online_client.dart';
 
 void main() {
+  group('NexusReplayData', () {
+    test('parses versioned event streams in their authoritative order', () {
+      final replay = NexusReplayData.fromJson({
+        'replayVersion': 1,
+        'match': {'id': '00000000-0000-4000-8000-000000000001'},
+        'events': [
+          {'sequence': 1, 'type': 'match_started', 'payload': {'initialState': {'revision': 0}}},
+          {'sequence': 2, 'type': 'action', 'payload': {'command': {'type': 'deploy'}}},
+        ],
+      });
+      expect(replay.match['id'], '00000000-0000-4000-8000-000000000001');
+      expect(replay.events, hasLength(2));
+      expect(replay.events.first['type'], 'match_started');
+      expect(replay.events.last['sequence'], 2);
+    });
+
+    test('rejects unsupported replay versions and incomplete payloads', () {
+      expect(
+        () => NexusReplayData.fromJson({'replayVersion': 2, 'match': {}, 'events': []}),
+        throwsFormatException,
+      );
+      expect(
+        () => NexusReplayData.fromJson({'replayVersion': 1, 'match': {}}),
+        throwsFormatException,
+      );
+    });
+  });
+
   group('NexusOnlineSession', () {
     test('parses a versioned NEXUS session without exposing legacy board fields', () {
       final session = NexusOnlineSession.fromJson({
