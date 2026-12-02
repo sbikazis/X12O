@@ -134,8 +134,9 @@ export function applyNexusAction(current, seat, action) {
     if (!victim || victim.owner === seat || !adjacent(source, target)) fail("INVALID_STRIKE_TARGET");
     spend(state, seat, 1, 2);
     if (victim.shielded) {
+      const retaliates = victim.overcharged;
       victim.shielded = false; victim.overcharged = false;
-      if (victim.overcharged) state.energy[seat] = Math.max(0, state.energy[seat] - 1);
+      if (retaliates) state.energy[seat] = Math.max(0, state.energy[seat] - 1);
     } else {
       state.nodes = state.nodes.filter((node) => node.id !== victim.id);
       state.lastDestruction = { owner: victim.owner, nodeId: victim.id, position: victim.position, destroyedBy: seat, turnNumber: state.turnNumber };
