@@ -52,6 +52,7 @@ export function createNexusState({ players, forces, endless = false, now = Date.
     tideLinks: [], suppressedRelays: [], crownWardsUsed: [],
     lastMove: null, lastDestruction: null,
     endless: endless === true, revision: 0, createdAt: now, updatedAt: now,
+    dominanceClaim: null, winner: null, finishReason: null,
   };
 }
 
@@ -108,6 +109,68 @@ function spend(state, seat, apCost, energyCost) {
   state.energy[seat] -= energyCost;
 }
 
+function controlledRelays(state, seat) {
+  const connected = connectedNodeIds(state, seat);
+  return RELAYS.filter((relay) => {
+    if (state.suppressedRelays.some((cell) => sameCell(cell, relay))) return false;
+    const node = nodeAt(state, relay);
+    return node?.owner === seat && connected.has(node.id);
+  });
+}
+
+function canReconnectAtTurnStart(state, seat) {
+  const connected = connectedNodeIds(state, seat);
+  if (connected.size > 0) return true;
+  const anchorCells = neighbors(ANCHORS[seat]);
+  if (state.energy[seat] >= 1 && state.ap[seat] > 0 && anchorCells.some((cell) => empty(state, cell))) return true;
+  if (abilityAvailable(state, seat, "TIDE") &&
+      state.nodes.some((node) => node.owner === seat && !connected.has(node.id))) return true;
+  const record = state.lastDestruction;
+  if (abilityAvailable(state, seat, "LIFE") && record &&
+      record.owner === seat && record.destroyedBy === opponent(seat) &&
+      record.turnNumber === state.turnNumber - 1) {
+    const candidates = empty(state, record.position)
+      ? [record.position]
+      : neighbors(record.position).filter((cell) => empty(state, cell));
+    if (candidates.some((cell) => anchorCells.some((anchorCell) => sameCell(anchorCell, cell)))) return true;
+  }
+  return false;
+}
+
+function adjudicate(state, turnAdvanced = false) {
+  if (state.status !== "playing") return state;
+  let claim = state.dominanceClaim;
+  if (claim) {
+    const stillDominant = controlledRelays(state, claim.player).length >= 5;
+    if (!stillDominant) {
+      state.dominanceClaim = null;
+      claim = null;
+    } else if (state.completedTurns[opponent(claim.player)] > claim.opponentCompletedTurns) {
+      state.status = "finished";
+      state.winner = claim.player;
+      state.finishReason = "nexus_dominance";
+      return state;
+    }
+  }
+  if (!claim) {
+    for (const seat of ["A", "B"]) {
+      if (controlledRelays(state, seat).length >= 5) {
+        state.dominanceClaim = {
+          player: seat,
+          opponentCompletedTurns: state.completedTurns[opponent(seat)],
+        };
+        break;
+      }
+    }
+  }
+  if (turnAdvanced && !canReconnectAtTurnStart(state, state.active)) {
+    state.status = "finished";
+    state.winner = opponent(state.active);
+    state.finishReason = "core_collapse";
+  }
+  return state;
+}
+
 export function applyNexusAction(current, seat, action) {
   const state = clone(current);
   if (!action || typeof action.type !== "string") fail("INVALID_ACTION");
@@ -152,8 +215,9 @@ export function applyNexusAction(current, seat, action) {
   }
   state.revision++;
   state.updatedAt = Date.now();
-  if (state.ap[seat] === 0) advanceTurn(state);
-  return state;
+  const turnAdvanced = state.ap[seat] === 0;
+  if (turnAdvanced) advanceTurn(state);
+  return adjudicate(state, turnAdvanced);
 }
 
 function abilityAvailable(state, seat, force) {
@@ -241,8 +305,9 @@ export function applyNexusAbility(current, seat, command) {
     markUsed(); node.position = target; state.lastMove = null;
   }
   state.revision++; state.updatedAt = Date.now();
-  if (state.ap[seat] === 0) advanceTurn(state);
-  return state;
+  const turnAdvanced = state.ap[seat] === 0;
+  if (turnAdvanced) advanceTurn(state);
+  return adjudicate(state, turnAdvanced);
 }
 
 export function publicNexusState(state) {
