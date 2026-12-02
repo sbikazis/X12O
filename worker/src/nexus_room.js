@@ -131,16 +131,16 @@ export class NexusRoom extends DurableObject {
       if (command.protocol !== 1) throw new Error("UNSUPPORTED_PROTOCOL");
       const now = Date.now();
       accrueNexusClock(room.clock, room.state, now);
-      if (room.clock.banksMs[room.state.active] <= 0) {
-        this.finishByForfeit(room, room.state.active, "time_forfeit");
-        this.save(room);
-        this.broadcastState(room);
-        return;
-      }
       if (room.clock.rounds > 0 && room.clock.roundRemainingMs <= 0) {
         this.finishRound(room, now);
         this.save(room);
         await this.scheduleAlarm(room);
+        this.broadcastState(room);
+        return;
+      }
+      if (room.clock.banksMs[room.state.active] <= 0) {
+        this.finishByForfeit(room, room.state.active, "time_forfeit");
+        this.save(room);
         this.broadcastState(room);
         return;
       }
@@ -290,10 +290,10 @@ export class NexusRoom extends DurableObject {
     if (room.status === "playing" && room.clock?.status === "playing") {
       accrueNexusClock(room.clock, room.state, now);
       const active = room.state.active;
-      if (room.clock.banksMs[active] <= 0) {
-        this.finishByForfeit(room, active, "time_forfeit");
-      } else if (room.clock.rounds > 0 && room.clock.roundRemainingMs <= 0) {
+      if (room.clock.rounds > 0 && room.clock.roundRemainingMs <= 0) {
         this.finishRound(room, now);
+      } else if (room.clock.banksMs[active] <= 0) {
+        this.finishByForfeit(room, active, "time_forfeit");
       } else if (now >= room.clock.actionDeadlineAt) {
         this.applyActionTimeout(room, now);
       }
