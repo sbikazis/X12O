@@ -310,6 +310,22 @@ export function applyNexusAbility(current, seat, command) {
   return adjudicate(state, turnAdvanced);
 }
 
+export function beginNexusRound(current, firstPlayer) {
+  const state = clone(current);
+  if (!["A", "B"].includes(firstPlayer)) fail("INVALID_FIRST_PLAYER");
+  state.usedForces = { A: [], B: [] };
+  state.suppressedRelays = [];
+  state.crownWardsUsed = [];
+  state.tideLinks = [];
+  state.ap = { A: 2, B: 2 };
+  state.active = firstPlayer;
+  state.turnNumber++;
+  state.dominanceClaim = null;
+  state.revision++;
+  state.updatedAt = Date.now();
+  return state;
+}
+
 export function publicNexusState(state) {
   const { tokens, ...safe } = state;
   return structuredClone(safe);
