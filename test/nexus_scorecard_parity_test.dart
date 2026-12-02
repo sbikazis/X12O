@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:x12o/game/nexus/nexus_objectives.dart';
+import 'package:x12o/game/nexus/nexus_types.dart';
 
 void main() {
   final fixture = jsonDecode(
