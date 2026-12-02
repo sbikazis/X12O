@@ -470,12 +470,27 @@ jobs:
             socket.once('error', reject);
           });
           const nexusHostConnection = await openNexusSocket(nexusCreated.token);
-          const nexusGuestConnection = await openNexusSocket(nexusJoined.token);
+          let nexusGuestConnection = await openNexusSocket(nexusJoined.token);
           const nexusHostSocket = nexusHostConnection.socket;
-          const nexusGuestSocket = nexusGuestConnection.socket;
+          let nexusGuestSocket = nexusGuestConnection.socket;
           const nexusInitialStates = await Promise.all([nexusHostConnection.initialState, nexusGuestConnection.initialState]);
           assert.equal(nexusInitialStates[0].state.protocol, 1);
           assert.equal(nexusInitialStates[1].state.protocol, 1);
+
+          // A seat may reconnect with the same credential; reconnecting must
+          // cancel the pending 45-second disconnect-forfeit grace period.
+          const disconnectedPresence = nextMessage(nexusHostSocket);
+          nexusGuestSocket.close();
+          const presenceEvent = await disconnectedPresence;
+          assert.equal(presenceEvent.type, 'presence');
+          assert.equal(presenceEvent.seat, 'B');
+          assert.equal(presenceEvent.connected, false);
+          nexusGuestConnection = await openNexusSocket(nexusJoined.token);
+          nexusGuestSocket = nexusGuestConnection.socket;
+          const reconnectedState = await nexusGuestConnection.initialState;
+          assert.equal(reconnectedState.state.revision, 0);
+          assert.equal(reconnectedState.seat, 'B');
+
           const nexusHostUpdate = nextMessage(nexusHostSocket);
           const nexusGuestUpdate = nextMessage(nexusGuestSocket);
           nexusHostSocket.send(JSON.stringify({
