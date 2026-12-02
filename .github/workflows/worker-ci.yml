@@ -607,7 +607,11 @@ jobs:
           assert.equal(firstQueuePoll.session.seat, 'A');
           assert.equal(firstQueuePoll.session.matchId, secondQueue.session.matchId);
           assert.equal(firstQueuePoll.session.state.status, 'playing');
-          assert.equal(firstQueuePoll.session.state.format, 'standard_nexus');
+          const publicQueueRoomResponse = await fetch(base + '/v2/nexus/rooms/' + firstQueuePoll.session.roomCode);
+          assert.equal(publicQueueRoomResponse.status, 200);
+          const publicQueueRoom = await publicQueueRoomResponse.json();
+          assert.equal(publicQueueRoom.state.status, 'playing');
+          assert.equal(publicQueueRoom.state.format, 'standard_nexus');
 
           nexusHostSocket.close();
           nexusGuestSocket.close();
