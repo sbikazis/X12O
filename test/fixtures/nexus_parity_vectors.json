@@ -520,5 +520,159 @@
         }
       }
     }
+  ],
+  "actionScenarios": [
+    {
+      "id": "fortify_adds_a_single_shield",
+      "setup": {
+        "positions": [],
+        "nodeFlags": []
+      },
+      "actions": [
+        {
+          "seat": "A",
+          "type": "fortify",
+          "target": [
+            3,
+            -1
+          ]
+        }
+      ],
+      "expected": {
+        "energy": {
+          "A": 2,
+          "B": 3
+        },
+        "ap": {
+          "A": 1,
+          "B": 0
+        },
+        "connected": {
+          "A": 2,
+          "B": 2
+        },
+        "node": {
+          "id": "a-1",
+          "position": [
+            3,
+            -1
+          ],
+          "shielded": true,
+          "overcharged": false
+        }
+      }
+    },
+    {
+      "id": "strike_consumes_overcharged_shield_and_retaliates",
+      "setup": {
+        "positions": [
+          {
+            "id": "b-1",
+            "position": [
+              2,
+              0
+            ]
+          }
+        ],
+        "nodeFlags": [
+          {
+            "id": "b-1",
+            "shielded": true,
+            "overcharged": true
+          }
+        ]
+      },
+      "actions": [
+        {
+          "seat": "A",
+          "type": "strike",
+          "source": [
+            3,
+            -1
+          ],
+          "target": [
+            2,
+            0
+          ]
+        }
+      ],
+      "expected": {
+        "energy": {
+          "A": 0,
+          "B": 3
+        },
+        "ap": {
+          "A": 1,
+          "B": 0
+        },
+        "connected": {
+          "A": 2,
+          "B": 0
+        },
+        "node": {
+          "id": "b-1",
+          "position": [
+            2,
+            0
+          ],
+          "shielded": false,
+          "overcharged": false
+        }
+      }
+    },
+    {
+      "id": "strike_destroys_unshielded_enemy_and_records_life_window",
+      "setup": {
+        "positions": [
+          {
+            "id": "b-1",
+            "position": [
+              2,
+              0
+            ]
+          }
+        ],
+        "nodeFlags": []
+      },
+      "actions": [
+        {
+          "seat": "A",
+          "type": "strike",
+          "source": [
+            3,
+            -1
+          ],
+          "target": [
+            2,
+            0
+          ]
+        }
+      ],
+      "expected": {
+        "energy": {
+          "A": 1,
+          "B": 3
+        },
+        "ap": {
+          "A": 1,
+          "B": 0
+        },
+        "connected": {
+          "A": 2,
+          "B": 0
+        },
+        "destroyedNodeId": "b-1",
+        "lastDestruction": {
+          "owner": "B",
+          "nodeId": "b-1",
+          "position": [
+            2,
+            0
+          ],
+          "destroyedBy": "A",
+          "turnNumber": 1
+        }
+      }
+    }
   ]
 }
