@@ -487,6 +487,7 @@ export default {
           try { return JSON.parse(event.payload_json); } catch { return {}; }
         })(),
       }));
+      if (events.length === 0) return json({ error: "REPLAY_NOT_AVAILABLE" }, 404);
       return json({
         replayVersion: 1,
         match: {
@@ -786,9 +787,9 @@ export default {
       const limit = Number.isFinite(requestedLimit) ? Math.max(1, Math.min(50, Math.floor(requestedLimit))) : 20;
       const result = await env.X12O_DB.prepare(
         "SELECT * FROM (" +
-        "SELECT m.id, m.mode, m.status, m.score_x, m.score_o, m.winner, m.move_count, m.started_at, m.finished_at, s.seat, s.result, s.rating_before, s.rating_after, s.xp_earned, CASE WHEN s.seat = 'x' THEN o.display_name ELSE x.display_name END AS opponent_name FROM player_match_stats s JOIN matches m ON m.id = s.match_id LEFT JOIN players x ON x.id = m.player_x LEFT JOIN players o ON o.id = m.player_o WHERE s.player_id = ? " +
+        "SELECT m.id, m.mode, m.status, m.score_x, m.score_o, m.winner, m.move_count, m.started_at, m.finished_at, s.seat, s.result, s.rating_before, s.rating_after, s.xp_earned, CASE WHEN s.seat = 'x' THEN o.display_name ELSE x.display_name END AS opponent_name, 0 AS replay_event_count FROM player_match_stats s JOIN matches m ON m.id = s.match_id LEFT JOIN players x ON x.id = m.player_x LEFT JOIN players o ON o.id = m.player_o WHERE s.player_id = ? " +
         "UNION ALL " +
-        "SELECT m.id, 'nexus' AS mode, m.status, m.score_a AS score_x, m.score_b AS score_o, CASE m.winner WHEN 'A' THEN 'x' WHEN 'B' THEN 'o' ELSE 'draw' END AS winner, m.action_count AS move_count, m.started_at, m.finished_at, CASE s.seat WHEN 'A' THEN 'x' ELSE 'o' END AS seat, s.result, NULL AS rating_before, NULL AS rating_after, 0 AS xp_earned, CASE WHEN s.seat = 'A' THEN pb.display_name ELSE pa.display_name END AS opponent_name FROM nexus_player_match_stats s JOIN nexus_matches m ON m.id = s.match_id JOIN players pa ON pa.id = m.player_a JOIN players pb ON pb.id = m.player_b WHERE s.player_id = ?" +
+        "SELECT m.id, 'nexus' AS mode, m.status, m.score_a AS score_x, m.score_b AS score_o, CASE m.winner WHEN 'A' THEN 'x' WHEN 'B' THEN 'o' ELSE 'draw' END AS winner, m.action_count AS move_count, m.started_at, m.finished_at, CASE s.seat WHEN 'A' THEN 'x' ELSE 'o' END AS seat, s.result, NULL AS rating_before, NULL AS rating_after, 0 AS xp_earned, CASE WHEN s.seat = 'A' THEN pb.display_name ELSE pa.display_name END AS opponent_name, (SELECT COUNT(*) FROM nexus_match_events e WHERE e.match_id = m.id) AS replay_event_count FROM nexus_player_match_stats s JOIN nexus_matches m ON m.id = s.match_id JOIN players pa ON pa.id = m.player_a JOIN players pb ON pb.id = m.player_b WHERE s.player_id = ?" +
         ") ORDER BY started_at DESC LIMIT ?"
       ).bind(player.id, player.id, limit).all();
       return json({ matches: result.results ?? [] });
