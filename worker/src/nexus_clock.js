@@ -120,8 +120,9 @@ export function compareNexusTotals(totals, scorecards) {
   const sum = (key, seat) => scorecards.reduce((value, card) =>
     value + (key === "outerRelayMs" ? card.raw.outerRelayMs[seat] :
       key === "centerRelayMs" ? card.raw.centerRelayMs[seat] :
-      key === "networkIntegrity" ? (card.raw.ownedNodeMs[seat] ? card.raw.connectedNodeMs[seat] / card.raw.ownedNodeMs[seat] : 0) : 0), 0);
-  for (const key of ["outerRelayMs", "centerRelayMs", "networkIntegrity"]) {
+      key === "networkIntegrity" ? (card.raw.ownedNodeMs[seat] ? card.raw.connectedNodeMs[seat] / card.raw.ownedNodeMs[seat] : 0) :
+      key === "tactical" ? card.raw.tactical[seat] : 0), 0);
+  for (const key of ["outerRelayMs", "centerRelayMs", "networkIntegrity", "tactical"]) {
     const a = sum(key, "A"), b = sum(key, "B");
     if (Math.abs(a - b) > 0.000001) return a > b ? "A" : "B";
   }
