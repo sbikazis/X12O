@@ -558,6 +558,8 @@ jobs:
           assert.ok(replayTypes.includes('action'));
           assert.ok(replayTypes.includes('ability'));
           assert.ok(replayTypes.includes('surrender'));
+          assert.ok(replayTypes.includes('player_disconnected'));
+          assert.ok(replayTypes.includes('player_reconnected'));
           assert.equal(replayTypes.at(-1), 'match_finished');
           assert.equal(nexusReplay.events[0].payload.initialState.revision, 0);
           assert.equal(nexusReplay.events[0].payload.players.A.id, undefined);
