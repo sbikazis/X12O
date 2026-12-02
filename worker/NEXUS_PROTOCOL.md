@@ -36,9 +36,9 @@ Supported base actions: `deploy`, `move`, `strike`, `fortify`, `wait`. Force com
 - A command is applied to a cloned state and persisted only after validation.
 - Each accepted command increments the revision exactly once.
 - Both connected clients receive the same server-generated state and clock snapshot.
-- Stale revisions are rejected; reconnecting clients receive the current authoritative snapshot.
+- Stale revisions are rejected and the affected socket immediately receives the current authoritative snapshot; reconnecting clients also receive the latest state.
 - Public snapshots omit room credentials and private player identifiers.
-- NEXUS uses a separate Durable Object class and migration tag; legacy Durable Objects and D1 tables are not recreated.
+- NEXUS uses a separate Durable Object class and declarative export; legacy Durable Object namespaces and D1 tables are preserved.
 
 ## Timed-match rules implemented
 
