@@ -37,14 +37,18 @@ class _NexusOnlineLobbyScreenState extends State<NexusOnlineLobbyScreen> {
   }
 
   Future<void> _create() async {
-    if (_busy || _forces.length != 2) return;
+    if (_busy || _forces.length != 2) {
+      return;
+    }
     setState(() { _busy = true; _error = null; _waitingSession = null; });
     try {
       final session = await NexusOnlineClient.createRoom(
         _forces.map((force) => force.title).toList(),
         format: _format,
       );
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() { _waitingSession = session; _busy = false; });
       final ready = await NexusOnlineClient.waitForOpponent(session);
       if (mounted) {
@@ -60,18 +64,26 @@ class _NexusOnlineLobbyScreenState extends State<NexusOnlineLobbyScreen> {
   }
 
   Future<void> _join() async {
-    if (_busy || _forces.length != 2 || _code.text.trim().length != 8) return;
+    if (_busy || _forces.length != 2 || _code.text.trim().length != 8) {
+      return;
+    }
     setState(() { _busy = true; _error = null; });
     try {
       final session = await NexusOnlineClient.joinRoom(
         _code.text,
         _forces.map((force) => force.title).toList(),
       );
-      if (mounted) await _openMatch(session);
+      if (mounted) {
+        await _openMatch(session);
+      }
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString().replaceFirst('Bad state: ', ''));
+      if (mounted) {
+        setState(() => _error = error.toString().replaceFirst('Bad state: ', ''));
+      }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() => _busy = false);
+      }
     }
   }
 
@@ -83,7 +95,9 @@ class _NexusOnlineLobbyScreenState extends State<NexusOnlineLobbyScreen> {
 
   Future<void> _copyCode() async {
     final session = _waitingSession;
-    if (session == null) return;
+    if (session == null) {
+      return;
+    }
     await Clipboard.setData(ClipboardData(text: session.roomCode));
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -128,7 +142,11 @@ class _NexusOnlineLobbyScreenState extends State<NexusOnlineLobbyScreen> {
               DropdownMenuItem(value: 'champions_rift', child: Text('CHAMPION · 3 × 5 MIN')),
               DropdownMenuItem(value: 'endless_convergence', child: Text('ENDLESS · 5 MIN BANK')),
             ],
-            onChanged: _busy ? null : (value) { if (value != null) setState(() => _format = value); },
+            onChanged: _busy ? null : (value) {
+              if (value != null) {
+                setState(() => _format = value);
+              }
+            },
           ),
           const SizedBox(height: 18),
           SizedBox(height: 50, child: FilledButton.icon(
