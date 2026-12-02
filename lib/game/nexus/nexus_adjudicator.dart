@@ -59,9 +59,14 @@ class NexusMatchAdjudicator {
 
     final canDeploy = NexusEngine.legalActions(state)
         .any((action) => action.kind == NexusActionKind.deploy);
-    final canReconnectWithTide = NexusAbilityEngine.legalActions(state)
+    final legalAbilities = NexusAbilityEngine.legalActions(state);
+    final canReconnectWithTide = legalAbilities
         .any((action) => action.force == NexusForce.tide);
-    if (!canDeploy && !canReconnectWithTide) {
+    final anchorNeighbors = NexusBoard.anchors[player]!.neighbors.toSet();
+    final canRestoreWithLife = legalAbilities.any((action) =>
+        action.force == NexusForce.life &&
+        anchorNeighbors.contains(action.target));
+    if (!canDeploy && !canReconnectWithTide && !canRestoreWithLife) {
       _result = NexusVictory(
         winner: player.opponent,
         reason: NexusVictoryReason.coreCollapse,
