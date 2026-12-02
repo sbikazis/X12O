@@ -39,6 +39,14 @@ abstract final class NexusReplayEngine {
             _map(payload['state']),
             roundNumber: (payload['round'] as num?)?.toInt() ?? state.roundNumber + 1,
           );
+        } else if (type == 'sudden_convergence_started') {
+          // This event carries the authoritative same-board reset and the
+          // alternating first player. Replaying prior-round actions into this
+          // state would diverge from the server's final tie-break sequence.
+          state = parsePublicState(
+            _map(payload['state']),
+            roundNumber: state.roundNumber,
+          );
         } else if (type == 'surrender') {
           final surrenderingPlayer = _playerOrNull(event['actor']);
           state = state.copyWith(
