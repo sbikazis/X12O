@@ -7,7 +7,8 @@ NEXUS Online is a separate protocol from the legacy 12×12 protocol. The existin
 - `POST /v2/nexus/rooms` — authenticated host creates a room with two distinct force names and an optional format.
 - `POST /v2/nexus/rooms/{code}/join` — authenticated rival joins and selects two distinct forces.
 - `GET /v2/nexus/rooms/{code}` — retrieves a public room snapshot.
-- `GET /v2/nexus/health` — reports Worker, Durable Object binding and NEXUS history-table readiness.
+- `GET /v2/nexus/health` — reports Worker, Durable Object binding and NEXUS history/replay-table readiness.
+- `GET /v2/nexus/matches/{matchId}/replay` — returns the versioned event stream and match recap; only the two authenticated match participants may read it.
 - `GET /v2/nexus/rooms/{code}/connect` — authenticated WebSocket upgrade.
 
 Formats: `quick_rift` (1×5 min), `standard_nexus` (3×3 min), `champions_rift` (3×5 min), `endless_convergence` (untimed rounds with a 5-minute personal bank).
@@ -57,13 +58,17 @@ Implemented in the repository:
 - Separate versioned NEXUS room API and NexusRoom Durable Object; the legacy /v1 room protocol and its Durable Object classes are preserved.
 - Private-room create/join, two-force selection per player, server-owned actions and clocks, reconnect snapshots, surrender, and round adjudication.
 - Flutter private-room lobby and online match screen, with server snapshots as the only source of truth for board state.
-- Additive D1 migration for NEXUS match history, idempotent result persistence, and inclusion of NEXUS results in the existing authenticated player-history endpoint.
-- Worker smoke coverage for authenticated room creation/joining, WebSocket state synchronization, disconnect/reconnect recovery, stale-command rejection, surrender and history persistence.
+- Additive D1 migrations for NEXUS match history and ordered replay events; idempotent result/event persistence and inclusion of replay availability in authenticated player history.
+- Versioned event stream for match start, actions, abilities, disconnect/reconnect, timeouts, round scorecards and final result. Replay events are persisted when the match finishes.
+- Participant-only replay API and Flutter board playback with step, scrub, autoplay and an event timeline.
+- Worker smoke coverage for authenticated room creation/joining, WebSocket state synchronization, disconnect/reconnect recovery, stale-command rejection, surrender, replay persistence and participant-only replay access.
 
 Production infrastructure status (2026-12-02):
 - The updated Worker is deployed at 100% traffic. Its health endpoint returns `status: ok`.
-- The additive NEXUS D1 history tables are present in the existing production database.
+- The additive NEXUS match-history and replay-event tables are present in the existing production database.
 - The new `NexusRoom` SQLite Durable Object namespace is provisioned separately; the existing `MatchRoom` and `MatchmakingQueue` namespace IDs remain unchanged.
+
+Replay limitation: only completed matches created after the event-log deployment have replay data; legacy NEXUS history entries remain viewable as results but do not show a replay button.
 
 Still not ready for a public release:
 - Live-device validation across two independent player accounts, reconnect during a real match, clock expiry and round transition is still required.
