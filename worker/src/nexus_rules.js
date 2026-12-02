@@ -53,6 +53,7 @@ export function createNexusState({ players, forces, endless = false, now = Date.
     lastMove: null, lastDestruction: null,
     endless: endless === true, revision: 0, createdAt: now, updatedAt: now,
     dominanceClaim: null, winner: null, finishReason: null,
+    roundTactical: { A: 0, B: 0 }, roundFormations: { A: [], B: [] },
   };
 }
 
@@ -171,11 +172,46 @@ function adjudicate(state, turnAdvanced = false) {
   return state;
 }
 
+function formationTypes(state, seat) {
+  const connected = connectedNodeIds(state, seat);
+  const nodes = state.nodes.filter((node) => node.owner === seat && connected.has(node.id));
+  let triad = false;
+  for (let i = 0; i < nodes.length && !triad; i++) {
+    for (let j = i + 1; j < nodes.length && !triad; j++) {
+      for (let k = j + 1; k < nodes.length; k++) {
+        if (adjacent(nodes[i].position, nodes[j].position) &&
+            adjacent(nodes[i].position, nodes[k].position) &&
+            adjacent(nodes[j].position, nodes[k].position)) { triad = true; break; }
+      }
+    }
+  }
+  const controlled = RELAYS.filter((relay) => {
+    if (state.suppressedRelays.some((cell) => sameCell(cell, relay))) return false;
+    const node = nodeAt(state, relay);
+    return node?.owner === seat && connected.has(node.id);
+  });
+  const result = [];
+  if (triad) result.push("TRIAD");
+  if (nodes.length >= 4 && controlled.length >= 2) result.push("BRIDGE");
+  if (RELAYS.some((relay) => hasCrown(state, seat, relay))) result.push("CROWN");
+  return result;
+}
+
+function recordRoundMetrics(state, seat, enemyConnectedBefore, destroyedEnemyCount = 0) {
+  const enemyAfter = connectedNodeIds(state, opponent(seat)).size;
+  state.roundTactical[seat] += Math.max(0, enemyConnectedBefore - enemyAfter - destroyedEnemyCount);
+  for (const formation of formationTypes(state, seat)) {
+    if (!state.roundFormations[seat].includes(formation)) state.roundFormations[seat].push(formation);
+  }
+}
+
 export function applyNexusAction(current, seat, action) {
   const state = clone(current);
   if (!action || typeof action.type !== "string") fail("INVALID_ACTION");
   const target = action.target, source = action.source;
   const connected = connectedNodeIds(state, seat);
+  const enemyConnectedBefore = connectedNodeIds(state, opponent(seat)).size;
+  let destroyedEnemyCount = 0;
   if (action.type === "deploy") {
     if (!Array.isArray(target) || !insideBoard(target) || !empty(state, target)) fail("INVALID_DEPLOY_TARGET");
     const canReach = neighbors(target).some((cell) => sameCell(cell, ANCHORS[seat]) ||
@@ -196,11 +232,13 @@ export function applyNexusAction(current, seat, action) {
     if (!attacker || attacker.owner !== seat || !connected.has(attacker.id)) fail("STRIKE_REQUIRES_CONNECTED_NODE");
     if (!victim || victim.owner === seat || !adjacent(source, target)) fail("INVALID_STRIKE_TARGET");
     spend(state, seat, 1, 2);
+    state.roundTactical[seat] += victim.shielded ? 0.5 : 2;
     if (victim.shielded) {
       const retaliates = victim.overcharged;
       victim.shielded = false; victim.overcharged = false;
       if (retaliates) state.energy[seat] = Math.max(0, state.energy[seat] - 1);
     } else {
+      destroyedEnemyCount = 1;
       state.nodes = state.nodes.filter((node) => node.id !== victim.id);
       state.lastDestruction = { owner: victim.owner, nodeId: victim.id, position: victim.position, destroyedBy: seat, turnNumber: state.turnNumber };
     }
@@ -213,6 +251,7 @@ export function applyNexusAction(current, seat, action) {
   } else {
     fail("UNKNOWN_ACTION");
   }
+  recordRoundMetrics(state, seat, enemyConnectedBefore, destroyedEnemyCount);
   state.revision++;
   state.updatedAt = Date.now();
   const turnAdvanced = state.ap[seat] === 0;
@@ -248,6 +287,7 @@ export function applyNexusAbility(current, seat, command) {
   if (state.active !== seat || state.status !== "playing" || state.ap[seat] < 1) fail("NOT_YOUR_TURN");
   const cost = force === "NOVA" ? 2 : 3;
   const connected = connectedNodeIds(state, seat), enemyConnected = connectedNodeIds(state, opponent(seat));
+  const enemyConnectedBefore = enemyConnected.size;
   const own = (position) => nodeAt(state, position)?.owner === seat ? nodeAt(state, position) : null;
   const enemy = (position) => nodeAt(state, position)?.owner === opponent(seat) ? nodeAt(state, position) : null;
   const markUsed = () => {
@@ -304,6 +344,7 @@ export function applyNexusAbility(current, seat, command) {
         !sameCell(target, record.from) || !empty(state, target)) fail("CHRONOS_NOT_AVAILABLE");
     markUsed(); node.position = target; state.lastMove = null;
   }
+  recordRoundMetrics(state, seat, enemyConnectedBefore);
   state.revision++; state.updatedAt = Date.now();
   const turnAdvanced = state.ap[seat] === 0;
   if (turnAdvanced) advanceTurn(state);
@@ -321,6 +362,8 @@ export function beginNexusRound(current, firstPlayer) {
   state.active = firstPlayer;
   state.turnNumber++;
   state.dominanceClaim = null;
+  state.roundTactical = { A: 0, B: 0 };
+  state.roundFormations = { A: [], B: [] };
   state.revision++;
   state.updatedAt = Date.now();
   return state;
