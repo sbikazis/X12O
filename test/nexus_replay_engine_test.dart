@@ -108,6 +108,49 @@ void main() {
       expect(forfeited.last.state.winner, NexusPlayer.alpha);
     });
 
+    test('keeps disconnect presence events neutral and replays timed-out waits', () {
+      final frames = NexusReplayEngine.reconstruct([
+        {
+          'sequence': 1,
+          'type': 'match_started',
+          'payload': {'initialState': initialState},
+        },
+        {
+          'sequence': 2,
+          'type': 'player_disconnected',
+          'actor': 'B',
+          'payload': {'reconnectDeadlineAt': 45000},
+        },
+        {
+          'sequence': 3,
+          'type': 'player_reconnected',
+          'actor': 'B',
+          'payload': {},
+        },
+        {
+          'sequence': 4,
+          'type': 'action_timeout',
+          'actor': 'A',
+          'payload': {'autoAction': {'type': 'wait'}, 'violation': 1},
+        },
+        {
+          'sequence': 5,
+          'type': 'action_timeout',
+          'actor': 'A',
+          'payload': {'autoAction': {'type': 'wait'}, 'violation': 2},
+        },
+      ]);
+
+      expect(frames, hasLength(5));
+      expect(frames[1].state.revision, frames[0].state.revision);
+      expect(frames[2].state.revision, frames[0].state.revision);
+      expect(frames[3].state.actionPoints[NexusPlayer.alpha], 1);
+      expect(frames[3].state.activePlayer, NexusPlayer.alpha);
+      expect(frames[4].state.actionPoints[NexusPlayer.alpha], 0);
+      expect(frames[4].state.activePlayer, NexusPlayer.beta);
+      expect(frames[4].state.turnNumber, 2);
+    });
+
     test('uses server round-start snapshots to reset round state', () {
       final roundTwo = Map<String, dynamic>.from(initialState)
         ..['active'] = 'B'
