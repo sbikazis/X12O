@@ -130,6 +130,13 @@ function controlledRelays(state, seat) {
   });
 }
 
+function hasNexusDominance(state, seat) {
+  const controlled = controlledRelays(state, seat);
+  const center = controlled.some((relay) => sameCell(relay, [0, 0]));
+  const outer = controlled.filter((relay) => !sameCell(relay, [0, 0])).length;
+  return center && outer >= 4;
+}
+
 function canReconnectAtTurnStart(state, seat) {
   const connected = connectedNodeIds(state, seat);
   if (connected.size > 0) return true;
@@ -153,7 +160,7 @@ function adjudicate(state, turnAdvanced = false) {
   if (state.status !== "playing") return state;
   let claim = state.dominanceClaim;
   if (claim) {
-    const stillDominant = controlledRelays(state, claim.player).length >= 5;
+    const stillDominant = hasNexusDominance(state, claim.player);
     if (!stillDominant) {
       state.dominanceClaim = null;
       claim = null;
@@ -166,7 +173,7 @@ function adjudicate(state, turnAdvanced = false) {
   }
   if (!claim) {
     for (const seat of ["A", "B"]) {
-      if (controlledRelays(state, seat).length >= 5) {
+      if (hasNexusDominance(state, seat)) {
         state.dominanceClaim = {
           player: seat,
           opponentCompletedTurns: state.completedTurns[opponent(seat)],
