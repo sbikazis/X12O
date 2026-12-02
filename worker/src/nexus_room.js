@@ -304,6 +304,9 @@ export class NexusRoom extends DurableObject {
     if (room.state.status === "finished") {
       room.status = "finished";
       room.clock.status = "finished";
+      this.recordEvent(room, "match_finished", null, {
+        winner: room.state.winner, finishReason: room.state.finishReason ?? "action_timeout",
+      }, now);
     } else {
       room.clock.actionDeadlineAt = now + 25_000;
     }
