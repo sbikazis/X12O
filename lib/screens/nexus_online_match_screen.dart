@@ -22,7 +22,7 @@ class NexusOnlineMatchScreen extends StatefulWidget {
 
 class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
   late NexusState _state;
-  late NexusOnlineConnection _connection;
+  NexusOnlineConnection? _connection;
   StreamSubscription<Map<String, dynamic>>? _subscription;
   Map<String, dynamic> _clock = const {};
   DateTime _clockReceivedAt = DateTime.now();
@@ -53,7 +53,7 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
   void dispose() {
     _ticker?.cancel();
     _subscription?.cancel();
-    _connection.close();
+    _connection?.close();
     super.dispose();
   }
 
@@ -171,8 +171,9 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
     await _subscription?.cancel();
     if (mounted) setState(() { _connecting = true; _connectionError = null; });
     try {
+      await _connection?.close();
       _connection = widget.session.connect();
-      _subscription = _connection.messages.listen(
+      _subscription = _connection!.messages.listen(
         _onMessage,
         onError: (Object error) {
           if (mounted) setState(() {
@@ -269,7 +270,7 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
         (_source == null || item.source == _source) && item.target == cell,
       ).firstOrNull;
       if (action == null) return;
-      _connection.sendAbility(
+      _connection!.sendAbility(
         revision: _state.revision,
         ability: {
           'force': action.force.title,
@@ -300,7 +301,7 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
   }
 
   void _sendBaseAction(NexusAction action) {
-    _connection.sendAction(revision: _state.revision, action: {
+    _connection!.sendAction(revision: _state.revision, action: {
       'type': action.kind.name,
       if (action.source != null) 'source': [action.source!.q, action.source!.r],
       if (action.target != null) 'target': [action.target!.q, action.target!.r],
@@ -328,7 +329,7 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
       ),
     );
     if (confirm == true && mounted && !_state.finished) {
-      _connection.surrender(revision: _state.revision);
+      _connection!.surrender(revision: _state.revision);
     }
   }
 
@@ -346,9 +347,6 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final players = Map<String, dynamic>.from(
-      _state.finished ? (_clock['players'] as Map? ?? const {}) : const {},
-    );
     final activeBank = Map<String, dynamic>.from(_clock['banksMs'] as Map? ?? const {});
     final myName = widget.session.seat == 'A' ? 'ALPHA' : 'BETA';
     final rivalName = widget.session.seat == 'A' ? 'BETA' : 'ALPHA';
