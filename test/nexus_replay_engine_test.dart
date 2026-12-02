@@ -128,6 +128,43 @@ void main() {
       expect(frames.last.state.activePlayer, NexusPlayer.beta);
     });
 
+    test('replays the authoritative same-board Sudden Convergence reset', () {
+      final convergenceState = Map<String, dynamic>.from(initialState)
+        ..['active'] = 'B'
+        ..['ap'] = {'A': 2, 'B': 2}
+        ..['revision'] = 12;
+      final frames = NexusReplayEngine.reconstruct([
+        {
+          'sequence': 1,
+          'type': 'match_started',
+          'payload': {'initialState': initialState},
+        },
+        {
+          'sequence': 2,
+          'type': 'sudden_convergence_started',
+          'payload': {
+            'durationMs': 60000,
+            'firstPlayer': 'B',
+            'sameBoard': true,
+            'state': convergenceState,
+          },
+        },
+        {
+          'sequence': 3,
+          'type': 'match_finished',
+          'payload': {'winner': 'B', 'finishReason': 'sudden_convergence'},
+        },
+      ]);
+
+      expect(frames, hasLength(3));
+      expect(frames[1].state.nodes, hasLength(4));
+      expect(frames[1].state.activePlayer, NexusPlayer.beta);
+      expect(frames[1].state.actionPoints[NexusPlayer.alpha], 2);
+      expect(frames[1].state.actionPoints[NexusPlayer.beta], 2);
+      expect(frames.last.state.finished, isTrue);
+      expect(frames.last.state.winner, NexusPlayer.beta);
+    });
+
     test('fails closed when the replay has no initial state event', () {
       expect(
         () => NexusReplayEngine.reconstruct([
