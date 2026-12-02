@@ -84,3 +84,80 @@ test("LIFE rejects destruction records outside the immediately preceding turn", 
   state.lastDestruction = { owner: "A", nodeId: "a-old", position: [2, -1], destroyedBy: "B", turnNumber: 1 };
   assert.throws(() => applyNexusAbility(state, "A", { force: "LIFE", target: [2, -1] }), /LIFE_NOT_AVAILABLE/);
 });
+
+test("VOID displaces a threatened enemy node and respects shields", () => {
+  let state = initial();
+  state.nodes[2].position = [2, 0];
+  state = applyNexusAbility(state, "A", {force: "VOID", source: [2, 0], target: [1, 0]});
+  assert.deepEqual(state.nodes.find((node) => node.id === "b-1").position, [1, 0]);
+  let blocked = initial();
+  blocked.nodes[2].position = [2, 0];
+  blocked.nodes[2].shielded = true;
+  blocked = applyNexusAbility(blocked, "A", {force: "VOID", source: [2, 0], target: [1, 0]});
+  assert.deepEqual(blocked.nodes.find((node) => node.id === "b-1").position, [2, 0]);
+  assert.equal(blocked.nodes.find((node) => node.id === "b-1").shielded, false);
+});
+
+test("NOVA overcharges a connected node with a retaliating shield", () => {
+  let state = initial();
+  state.forces.A = ["NOVA", "TIDE"];
+  state = applyNexusAbility(state, "A", {force: "NOVA", target: [3, -1]});
+  const node = state.nodes.find((item) => item.id === "a-1");
+  assert.equal(node.shielded, true);
+  assert.equal(node.overcharged, true);
+  assert.equal(state.energy.A, 1);
+});
+
+test("LIFE restores a node destroyed during the immediately preceding opponent turn", () => {
+  let state = initial();
+  state.forces.A = ["LIFE", "TIDE"];
+  state.nodes.push(
+    {id: "b-chain-1", owner: "B", position: [-2, 0], shielded: false, overcharged: false},
+    {id: "b-chain-2", owner: "B", position: [-1, 0], shielded: false, overcharged: false},
+    {id: "b-chain-3", owner: "B", position: [0, 0], shielded: false, overcharged: false},
+    {id: "b-chain-4", owner: "B", position: [1, 0], shielded: false, overcharged: false},
+    {id: "b-chain-5", owner: "B", position: [2, 0], shielded: false, overcharged: false},
+  );
+  state.active = "B"; state.ap.B = 2; state.energy.B = 3; state.turnNumber = 2;
+  state = applyNexusAction(state, "B", {type: "strike", source: [-3, 1], target: [3, -1]});
+  assert.equal(state.ap.B, 1);
+  state = applyNexusAction(state, "B", {type: "wait"});
+  assert.equal(state.active, "A");
+  assert.equal(state.turnNumber, 3);
+  state = applyNexusAbility(state, "A", {force: "LIFE", target: [3, -1]});
+  assert.ok(state.nodes.some((node) => node.id === "a-1" && node.owner === "A"));
+  assert.equal(state.lastDestruction, null);
+});
+
+test("CHRONOS can echo the player's move from the immediately preceding own turn", () => {
+  let state = initial();
+  state.forces.A = ["CHRONOS", "TIDE"];
+  state = applyNexusAction(state, "A", {type: "move", source: [3, -1], target: [3, -2]});
+  state = applyNexusAction(state, "A", {type: "wait"});
+  state = applyNexusAction(state, "B", {type: "wait"});
+  state = applyNexusAction(state, "B", {type: "wait"});
+  assert.equal(state.active, "A");
+  state = applyNexusAbility(state, "A", {force: "CHRONOS", source: [3, -2], target: [3, -1]});
+  assert.equal(state.nodes.find((node) => node.id === "a-1").position[1], -1);
+  assert.equal(state.lastMove, null);
+});
+
+test("CROWN formation absorbs one CHAOS suppression per relay", () => {
+  let state = initial();
+  state.forces.A = ["CHAOS", "TIDE"];
+  state.nodes.push(
+    {id: "b-chain-1", owner: "B", position: [-2, 0], shielded: false, overcharged: false},
+    {id: "b-chain-2", owner: "B", position: [-1, 0], shielded: false, overcharged: false},
+    {id: "b-center", owner: "B", position: [0, 0], shielded: false, overcharged: false},
+    {id: "b-crown-1", owner: "B", position: [1, 0], shielded: false, overcharged: false},
+    {id: "b-crown-2", owner: "B", position: [0, -1], shielded: false, overcharged: false},
+    {id: "b-crown-3", owner: "B", position: [-1, 1], shielded: false, overcharged: false},
+  );
+  state = applyNexusAbility(state, "A", {force: "CHAOS", target: [0, 0]});
+  assert.deepEqual(state.crownWardsUsed, [[0, 0]]);
+  assert.deepEqual(state.suppressedRelays, []);
+  state.usedForces.A = state.usedForces.A.filter((force) => force !== "CHAOS");
+  state.energy.A = 6;
+  state = applyNexusAbility(state, "A", {force: "CHAOS", target: [0, 0]});
+  assert.deepEqual(state.suppressedRelays, [[0, 0]]);
+});
