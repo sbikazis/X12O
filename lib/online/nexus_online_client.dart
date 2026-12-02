@@ -1,0 +1,160 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:web_socket_channel/io.dart';
+
+import '../game/player_profile.dart';
+
+const _nexusApiBase = 'https://x12o-match.pubget.workers.dev';
+
+class NexusOnlineSession {
+  const NexusOnlineSession({
+    required this.protocol,
+    required this.roomCode,
+    required this.seat,
+    required this.token,
+    required this.inviteUrl,
+    required this.state,
+    required this.apiBase,
+  });
+
+  final int protocol;
+  final String roomCode;
+  final String seat;
+  final String token;
+  final String inviteUrl;
+  final Map<String, dynamic> state;
+  final String apiBase;
+
+  NexusOnlineConnection connect() {
+    final uri = Uri.parse('$apiBase/v2/nexus/rooms/$roomCode/connect')
+        .replace(scheme: 'wss');
+    final channel = IOWebSocketChannel.connect(
+      uri,
+      headers: {'Authorization': 'Bearer $token'},
+      pingInterval: const Duration(seconds: 20),
+    );
+    return NexusOnlineConnection(channel);
+  }
+
+  factory NexusOnlineSession.fromJson(Map<String, dynamic> json) {
+    final rawState = json['state'];
+    if (rawState is! Map) {
+      throw const FormatException('NEXUS session state is not available yet.');
+    }
+    final protocol = (json['protocol'] as num?)?.toInt() ?? 1;
+    if (protocol != 1) {
+      throw const FormatException('This NEXUS server protocol is not supported by this app version.');
+    }
+    return NexusOnlineSession(
+      protocol: protocol,
+      roomCode: json['roomCode'] as String,
+      seat: json['seat'] as String,
+      token: json['token'] as String,
+      inviteUrl: json['inviteUrl'] as String? ?? '',
+      state: Map<String, dynamic>.from(rawState as Map),
+      apiBase: NexusOnlineClient.apiBase,
+    );
+  }
+}
+
+class NexusOnlineConnection {
+  NexusOnlineConnection(this._channel);
+
+  final IOWebSocketChannel _channel;
+  Stream<Map<String, dynamic>> get messages => _channel.stream.map((event) {
+    final decoded = jsonDecode(event as String);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Invalid NEXUS server message.');
+    }
+    return decoded;
+  });
+
+  void sendAction({required int revision, required Map<String, dynamic> action}) {
+    _send({'protocol': 1, 'type': 'action', 'seq': revision, 'action': action});
+  }
+
+  void sendAbility({required int revision, required Map<String, dynamic> ability}) {
+    _send({'protocol': 1, 'type': 'ability', 'seq': revision, 'ability': ability});
+  }
+
+  void _send(Map<String, dynamic> command) {
+    _channel.sink.add(jsonEncode(command));
+  }
+
+  Future<void> close() => _channel.sink.close();
+}
+
+abstract final class NexusOnlineClient {
+  static const apiBase = String.fromEnvironment(
+    'X12O_MATCH_API',
+    defaultValue: _nexusApiBase,
+  );
+
+  static Future<Map<String, String>> _headers() async {
+    final token = await X12OProfileStore.ensureCloudToken();
+    if (token == null) {
+      throw StateError('Your online player profile could not be verified.');
+    }
+    return {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer $token',
+    };
+  }
+
+  static Future<NexusOnlineSession> createRoom(List<String> forces) =>
+      _roomRequest('/v2/nexus/rooms', forces, create: true);
+
+  static Future<NexusOnlineSession> joinRoom(
+    String roomCode,
+    List<String> forces,
+  ) => _roomRequest(
+    '/v2/nexus/rooms/${roomCode.trim().toUpperCase()}/join',
+    forces,
+    create: false,
+  );
+
+  static Future<NexusOnlineSession> _roomRequest(
+    String path,
+    List<String> forces, {
+    required bool create,
+  }) async {
+    if (forces.length != 2 || forces.toSet().length != 2) {
+      throw ArgumentError('Choose exactly two different NEXUS forces.');
+    }
+    final response = await http.post(
+      Uri.parse('$apiBase$path'),
+      headers: await _headers(),
+      body: jsonEncode({'forces': forces}),
+    ).timeout(const Duration(seconds: 15));
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('The NEXUS server returned an invalid response.');
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw StateError(_friendlyError(decoded['error'] as String?));
+    }
+    final session = <String, dynamic>{
+      ...decoded,
+      'state': decoded['state'] is Map && (decoded['state'] as Map).containsKey('state')
+          ? (decoded['state'] as Map)['state']
+          : decoded['state'],
+    };
+    if (create && session['state'] is Map && (session['state'] as Map)['status'] == 'waiting') {
+      // The host receives a waiting-room snapshot. The join event supplies the
+      // authoritative initial board once both players have selected forces.
+      session['state'] = <String, dynamic>{'status': 'waiting', 'protocol': 1};
+    }
+    return NexusOnlineSession.fromJson(session);
+  }
+
+  static String _friendlyError(String? code) => switch (code) {
+    'ROOM_FULL' => 'This NEXUS room already has two players.',
+    'ROOM_NOT_FOUND' => 'NEXUS room not found or expired.',
+    'INVALID_FORCE_SELECTION' => 'Choose exactly two different forces.',
+    'CANNOT_JOIN_OWN_ROOM' => 'You cannot join your own room.',
+    'UNAUTHORIZED' => 'Your online profile could not be verified.',
+    _ => 'Could not connect to the NEXUS room. Please try again.',
+  };
+}
