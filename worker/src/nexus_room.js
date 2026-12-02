@@ -329,6 +329,7 @@ export class NexusRoom extends DurableObject {
         beginSuddenConvergence(room.clock, now);
         this.recordEvent(room, "sudden_convergence_started", null, {
           durationMs: room.clock.suddenConvergence.durationMs, firstPlayer, sameBoard: true,
+          state: publicNexusState(room.state),
         }, now);
         return;
       }
