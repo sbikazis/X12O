@@ -414,7 +414,7 @@ jobs:
 
           const unauthNexus = await fetch(base + '/v2/nexus/rooms', {
             method: 'POST', headers: {'content-type': 'application/json'},
-            body: JSON.stringify({forces: ['VOID', 'TIDE']}),
+            body: JSON.stringify({forces: ['VOID', 'TIDE'], format: 'quick_rift'}),
           });
           assert.equal(unauthNexus.status, 401);
           const invalidNexusCreate = await fetch(base + '/v2/nexus/rooms', {
@@ -434,6 +434,7 @@ jobs:
           assert.equal(nexusCreated.seat, 'A');
           assert.equal(nexusCreated.state.status, 'waiting');
           assert.equal(nexusCreated.state.protocol, 1);
+          assert.equal(nexusCreated.state.status, 'waiting');
           const nexusJoinResponse = await fetch(base + '/v2/nexus/rooms/' + nexusCreated.roomCode + '/join', {
             method: 'POST',
             headers: {'content-type': 'application/json', Authorization: 'Bearer ' + guestCreated.token},
@@ -443,6 +444,10 @@ jobs:
           const nexusJoined = await nexusJoinResponse.json();
           assert.equal(nexusJoined.seat, 'B');
           assert.equal(nexusJoined.state.status, 'playing');
+          assert.equal(nexusJoined.state.format, 'quick_rift');
+          assert.equal(nexusJoined.state.clock.format, 'quick_rift');
+          assert.equal(nexusJoined.state.clock.roundRemainingMs, 300000);
+          assert.equal(nexusJoined.state.clock.banksMs.A, 180000);
           assert.equal(nexusJoined.state.state.nodes.length, 4);
           const nexusSnapshotResponse = await fetch(base + '/v2/nexus/rooms/' + nexusCreated.roomCode);
           assert.equal(nexusSnapshotResponse.status, 200);
@@ -486,7 +491,7 @@ jobs:
           assert.equal(nexusTurnUpdates[1].state.ap.B, 2);
           const surrenderHostUpdate = nextMessage(nexusHostSocket);
           const surrenderGuestUpdate = nextMessage(nexusGuestSocket);
-          nexusHostSocket.send(JSON.stringify({protocol: 1, type: 'surrender', seq: 3}));
+          nexusHostSocket.send(JSON.stringify({protocol: 1, type: 'surrender', seq: 2}));
           const surrenderUpdates = await Promise.all([surrenderHostUpdate, surrenderGuestUpdate]);
           assert.equal(surrenderUpdates[0].state.status, 'finished');
           assert.equal(surrenderUpdates[1].state.winner, 'B');
