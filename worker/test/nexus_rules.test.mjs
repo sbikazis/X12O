@@ -155,3 +155,39 @@ test("CROWN formation absorbs one CHAOS suppression per relay", () => {
   state = applyNexusAbility(state, "A", {force: "CHAOS", target: [0, 0]});
   assert.deepEqual(state.suppressedRelays, [[0, 0]]);
 });
+
+test("CORE COLLAPSE is adjudicated at the start of a turn when no recovery exists", () => {
+  let state = initial();
+  state.nodes = state.nodes.filter((node) => node.owner !== "A");
+  state.energy.A = 0;
+  state.active = "B";
+  state.ap.B = 2;
+  state = applyNexusAction(state, "B", {type: "wait"});
+  state = applyNexusAction(state, "B", {type: "wait"});
+  assert.equal(state.active, "A");
+  assert.equal(state.status, "finished");
+  assert.equal(state.winner, "B");
+  assert.equal(state.finishReason, "core_collapse");
+});
+
+test("NEXUS DOMINANCE requires holding five connected relays through the opponent's full turn", () => {
+  let state = initial();
+  const positions = [
+    [2, 0], [1, 0], [0, 0], [0, 1], [0, 2],
+    [-1, 2], [-2, 2], [-2, 1], [-2, 0],
+  ];
+  positions.forEach((position, index) => state.nodes.push({
+    id: "a-relay-" + index, owner: "A", position, shielded: false, overcharged: false,
+  }));
+  assert.equal(connectedNodeIds(state, "A").size >= 9, true);
+  state = applyNexusAction(state, "A", {type: "wait"});
+  assert.equal(state.dominanceClaim.player, "A");
+  state = applyNexusAction(state, "A", {type: "wait"});
+  assert.equal(state.active, "B");
+  state = applyNexusAction(state, "B", {type: "wait"});
+  assert.equal(state.status, "playing");
+  state = applyNexusAction(state, "B", {type: "wait"});
+  assert.equal(state.status, "finished");
+  assert.equal(state.winner, "A");
+  assert.equal(state.finishReason, "nexus_dominance");
+});
