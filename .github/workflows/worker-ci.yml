@@ -490,6 +490,9 @@ jobs:
             protocol: 1, type: 'action', seq: 0, action: {type: 'wait'},
           }));
           assert.equal((await nexusStale).code, 'STALE_COMMAND');
+          const staleResync = await nextMessage(nexusGuestSocket);
+          assert.equal(staleResync.type, 'state');
+          assert.equal(staleResync.state.revision, 1);
           const nexusHostTurn = nextMessage(nexusHostSocket);
           const nexusGuestTurn = nextMessage(nexusGuestSocket);
           nexusHostSocket.send(JSON.stringify({
