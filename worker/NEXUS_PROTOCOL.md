@@ -7,6 +7,7 @@ NEXUS Online is a separate protocol from the legacy 12×12 protocol. The existin
 - `POST /v2/nexus/rooms` — authenticated host creates a room with two distinct force names and an optional format.
 - `POST /v2/nexus/rooms/{code}/join` — authenticated rival joins and selects two distinct forces.
 - `GET /v2/nexus/rooms/{code}` — retrieves a public room snapshot.
+- `GET /v2/nexus/health` — reports Worker, Durable Object binding and NEXUS history-table readiness.
 - `GET /v2/nexus/rooms/{code}/connect` — authenticated WebSocket upgrade.
 
 Formats: `quick_rift` (1×5 min), `standard_nexus` (3×3 min), `champions_rift` (3×5 min), `endless_convergence` (untimed rounds with a 5-minute personal bank).
