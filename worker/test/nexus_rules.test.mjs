@@ -217,6 +217,53 @@ const sharedVectors = JSON.parse(readFileSync(
   "utf8",
 ));
 
+
+for (const scenario of sharedVectors.actionScenarios ?? []) {
+  test(`shared Dart/Worker action vector: ${scenario.id}`, () => {
+    let state = initial();
+    const setup = scenario.setup ?? {};
+    for (const position of setup.positions ?? []) {
+      const node = state.nodes.find((item) => item.id === position.id);
+      assert.ok(node);
+      node.position = position.position;
+    }
+    for (const flags of setup.nodeFlags ?? []) {
+      const node = state.nodes.find((item) => item.id === flags.id);
+      assert.ok(node);
+      if (flags.shielded !== undefined) node.shielded = flags.shielded;
+      if (flags.overcharged !== undefined) node.overcharged = flags.overcharged;
+    }
+    for (const command of scenario.actions) {
+      assert.equal(state.active, command.seat);
+      state = applyNexusAction(state, command.seat, {
+        type: command.type,
+        ...(command.source ? { source: command.source } : {}),
+        ...(command.target ? { target: command.target } : {}),
+      });
+    }
+    const expected = scenario.expected;
+    for (const seat of ["A", "B"]) {
+      assert.equal(state.energy[seat], expected.energy[seat], `energy ${seat}`);
+      assert.equal(state.ap[seat], expected.ap[seat], `AP ${seat}`);
+      assert.equal(connectedNodeIds(state, seat).size, expected.connected[seat],
+        `connected nodes ${seat}`);
+    }
+    if (expected.node) {
+      const node = state.nodes.find((item) => item.id === expected.node.id);
+      assert.ok(node);
+      assert.deepEqual(node.position, expected.node.position);
+      assert.equal(node.shielded, expected.node.shielded);
+      assert.equal(node.overcharged, expected.node.overcharged);
+    }
+    if (expected.destroyedNodeId) {
+      assert.equal(state.nodes.some((item) => item.id === expected.destroyedNodeId), false);
+    }
+    if (expected.lastDestruction) {
+      assert.deepEqual(state.lastDestruction, expected.lastDestruction);
+    }
+  });
+}
+
 test("shared force vectors cover every NEXUS force exactly once", () => {
   const forces = new Set(sharedVectors.abilityScenarios.map((scenario) =>
     scenario.abilities[0].force,
