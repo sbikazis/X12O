@@ -97,3 +97,35 @@ for (const scenario of sharedScorecards.cases) {
     assert.equal(card.winner, scenario.expected.winner);
   });
 }
+
+
+test("Sudden Convergence is exactly 60 seconds and does not consume personal banks", async () => {
+  const { beginSuddenConvergence, SUDDEN_CONVERGENCE_MS } = await import("../src/nexus_clock.js");
+  const clock = createNexusClock("standard_nexus", 10_000);
+  beginRoundClock(clock, 10_000);
+  const banksBefore = structuredClone(clock.banksMs);
+  beginSuddenConvergence(clock, 50_000);
+  const state = createNexusState({players, forces});
+  assert.equal(SUDDEN_CONVERGENCE_MS, 60_000);
+  assert.equal(clock.suddenConvergence.remainingMs, 60_000);
+  assert.equal(accrueNexusClock(clock, state, 109_999), 59_999);
+  assert.equal(clock.suddenConvergence.remainingMs, 1);
+  assert.equal(accrueNexusClock(clock, state, 110_000), 1);
+  assert.equal(clock.suddenConvergence.remainingMs, 0);
+  assert.deepEqual(clock.banksMs, banksBefore);
+});
+
+test("Sudden Convergence judges outer Relays first, then center, ignoring other categories", async () => {
+  const { judgeSuddenConvergence } = await import("../src/nexus_clock.js");
+  const clock = createNexusClock("standard_nexus", 0);
+  beginRoundClock(clock, 0);
+  clock.suddenConvergence = { raw: {
+    outerRelayMs: { A: 20, B: 10 }, centerRelayMs: { A: 0, B: 100 },
+    networkIntegrity: { A: 0, B: 999999 }, tactical: { A: 0, B: 999999 },
+  }};
+  assert.equal(judgeSuddenConvergence(clock).winner, "A");
+  clock.suddenConvergence.raw.outerRelayMs = { A: 10, B: 10 };
+  assert.equal(judgeSuddenConvergence(clock).winner, "B");
+  clock.suddenConvergence.raw.centerRelayMs = { A: 10, B: 10 };
+  assert.equal(judgeSuddenConvergence(clock).winner, "draw");
+});
