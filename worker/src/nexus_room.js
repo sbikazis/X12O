@@ -151,7 +151,7 @@ export class NexusRoom extends DurableObject {
       type: "presence",
       seat,
       connected: false,
-      reconnectDeadlineAt: room.disconnectedAt[seat] + 45_000,
+      reconnectDeadlineAt: room.disconnectedAt[seat] + NEXUS_FORMATS[room.format].reconnectGraceMs,
     });
   }
 
@@ -333,7 +333,7 @@ export class NexusRoom extends DurableObject {
       at = Math.min(at, Date.now() + clock.banksMs[room.state.active]);
       if (clock.rounds > 0) at = Math.min(at, Date.now() + clock.roundRemainingMs);
       const disconnectedAt = room.disconnectedAt?.[room.state.active];
-      if (disconnectedAt != null) at = Math.min(at, disconnectedAt + 45_000);
+      if (disconnectedAt != null) at = Math.min(at, disconnectedAt + NEXUS_FORMATS[room.format].reconnectGraceMs);
     } else if (room.status === "playing" && room.clock?.status === "break") {
       at = Math.min(at, Date.now() + room.clock.breakRemainingMs);
     }
@@ -382,7 +382,7 @@ export class NexusRoom extends DurableObject {
       const active = room.state.active;
       if (room.clock.rounds > 0 && room.clock.roundRemainingMs <= 0) {
         this.finishRound(room, now);
-      } else if (room.disconnectedAt?.[active] != null && now >= room.disconnectedAt[active] + 45_000) {
+      } else if (room.disconnectedAt?.[active] != null && now >= room.disconnectedAt[active] + NEXUS_FORMATS[room.format].reconnectGraceMs) {
         this.finishByForfeit(room, active, "disconnect_forfeit");
       } else if (room.clock.banksMs[active] <= 0) {
         this.finishByForfeit(room, active, "time_forfeit");
