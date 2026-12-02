@@ -17,10 +17,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   int step = 0, lesson = 0;
   String? avatar;
   static const lessons = [
-    ('THE BOARD', 'Two rivals share one 12×12 board. X and O take turns placing a mark in any empty cell.'),
-    ('MAKE A LINE', 'Connect three of your own marks in a straight horizontal, vertical or diagonal line to score one point.'),
-    ('THINK AHEAD', 'Read threats, defend key cells and create forks: positions with more than one scoring reply.'),
-    ('WIN THE MATCH', 'When no playable cells remain, the higher score wins. Every distinct three-cell window counts.'),
+    ('THE HEX FIELD', 'Two commanders enter a 37-cell hex battlefield. Each controls an immutable Anchor and begins with two connected nodes.'),
+    ('BUILD YOUR NETWORK', 'Deploy beside your connected network. Move only connected nodes. Breaking a chain disconnects its outer nodes from scoring and connected actions.'),
+    ('CLAIM THE RELAYS', 'Seven Relay sites decide control. Hold the center and four more to claim NEXUS DOMINANCE, then survive the rival’s complete reply.'),
+    ('UNLEASH YOUR FORCES', 'Choose two of six forces: VOID, TIDE, NOVA, LIFE, CHAOS and CHRONOS. Spend Action Points and Energy wisely to win through dominance or the judges’ scorecard.'),
   ];
   @override
   void initState() { super.initState(); _load(); }
@@ -73,8 +73,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget _profile() => ListView(key: const ValueKey('profile'), children: [
     Text(x12oText(context, 'CREATE YOUR IDENTITY'), style: const TextStyle(color: Palette.cyan, fontWeight: FontWeight.w900, letterSpacing: 2)),
     const SizedBox(height: 10), Text(x12oText(context, 'Every rival has a story.'), style: Theme.of(context).textTheme.headlineMedium),
-    const SizedBox(height: 8), Text(x12oText(context, 'Set up your player profile before entering the arena.'), style: const TextStyle(color: Palette.muted)),
+    const SizedBox(height: 8), Text(x12oText(context, 'Set up your player profile before entering the Nexus.'), style: const TextStyle(color: Palette.muted)),
     const SizedBox(height: 22),
+    DropdownButtonFormField<String>(
+      value: X12OApp.locale.value.languageCode,
+      decoration: InputDecoration(labelText: x12oText(context, 'LANGUAGE')),
+      items: x12oLocales.map((locale) => DropdownMenuItem(
+        value: locale.languageCode,
+        child: Text(x12oLanguageNames[locale.languageCode] ?? locale.languageCode),
+      )).toList(),
+      onChanged: (value) {
+        if (value != null) X12OApp.setLocale(value);
+      },
+    ),
+    const SizedBox(height: 14),
     Center(child: GestureDetector(onTap: _photo, child: CircleAvatar(radius: 48, backgroundColor: Palette.panel2, backgroundImage: X12OProfileStore.avatarExists(avatar) ? FileImage(File(avatar!)) : null, child: X12OProfileStore.avatarExists(avatar) ? null : const Icon(Icons.add_a_photo, size: 34, color: Palette.cyan)))),
     const SizedBox(height: 18),
     TextField(controller: name, maxLength: 18, decoration: InputDecoration(labelText: x12oText(context, 'PLAYER NAME'))),
@@ -88,12 +100,78 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     const SizedBox(height: 12), Text(x12oText(context, body), style: const TextStyle(color: Palette.muted, height: 1.7, fontSize: 14)),
     const SizedBox(height: 26),
     Container(padding: const EdgeInsets.all(24), decoration: BoxDecoration(color: Palette.panel, borderRadius: BorderRadius.circular(22), border: Border.all(color: Palette.cyan.withValues(alpha: .25))), child: Column(children: [
-      Icon([Icons.grid_4x4, Icons.linear_scale, Icons.psychology_alt, Icons.emoji_events][lesson], color: Palette.cyan, size: 45),
+      Icon([Icons.hexagon, Icons.hub_rounded, Icons.adjust_rounded, Icons.auto_awesome_rounded][lesson], color: Palette.cyan, size: 45),
       const SizedBox(height: 20),
-      if (lesson == 0) _miniBoard() else if (lesson == 1) _line() else if (lesson == 2) Text(x12oText(context, 'One threat can be blocked. Two threats can create a fork.'), textAlign: TextAlign.center, style: const TextStyle(color: Palette.gold, fontWeight: FontWeight.w800)) else const Icon(Icons.emoji_events, color: Palette.gold, size: 48),
+      if (lesson == 0) _hexField() else if (lesson == 1) _network() else if (lesson == 2) _relays() else _forces(),
     ])),
     const SizedBox(height: 20), Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(4, (i) => AnimatedContainer(duration: const Duration(milliseconds: 180), margin: const EdgeInsets.all(4), width: i == lesson ? 24 : 7, height: 7, decoration: BoxDecoration(color: i == lesson ? Palette.cyan : Palette.line, borderRadius: BorderRadius.circular(8))))),
   ]);
-  Widget _miniBoard() => Column(children: List.generate(3, (r) => Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(3, (c) { const marks = [['X', '', 'O'], ['', 'X', ''], ['O', '', '']]; return Container(width: 48, height: 48, margin: const EdgeInsets.all(3), decoration: BoxDecoration(color: Palette.ink, border: Border.all(color: Palette.line), borderRadius: BorderRadius.circular(8)), child: Center(child: Text(marks[r][c], style: const TextStyle(color: Palette.cyan, fontWeight: FontWeight.w900, fontSize: 22)))); }))));
-  Widget _line() => Row(mainAxisAlignment: MainAxisAlignment.center, children: List.generate(3, (i) => Container(width: 54, height: 54, margin: const EdgeInsets.all(4), decoration: BoxDecoration(color: Palette.cyan.withValues(alpha: .12), border: Border.all(color: Palette.cyan), borderRadius: BorderRadius.circular(10)), child: const Center(child: Text('X', style: TextStyle(color: Palette.cyan, fontSize: 25, fontWeight: FontWeight.w900))))));
+  Widget _hexField() => Wrap(
+    alignment: WrapAlignment.center,
+    spacing: 4,
+    runSpacing: 4,
+    children: List.generate(19, (index) => Icon(
+      Icons.hexagon,
+      size: 22,
+      color: index == 9 ? Palette.gold : index.isEven ? Palette.cyan : Palette.violet.withValues(alpha: .75),
+    )),
+  );
+
+  Widget _network() => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      _node(Palette.cyan),
+      Container(width: 34, height: 2, color: Palette.cyan),
+      _node(Palette.cyan),
+      Container(width: 34, height: 2, color: Palette.cyan),
+      _node(Palette.cyan),
+    ],
+  );
+
+  Widget _node(Color color) => Container(
+    width: 34,
+    height: 34,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: color.withValues(alpha: .16),
+      border: Border.all(color: color, width: 2),
+      boxShadow: [BoxShadow(color: color.withValues(alpha: .25), blurRadius: 12)],
+    ),
+    child: Icon(Icons.hub_rounded, color: color, size: 18),
+  );
+
+  Widget _relays() => Wrap(
+    alignment: WrapAlignment.center,
+    spacing: 12,
+    runSpacing: 12,
+    children: List.generate(7, (index) => Container(
+      width: 30,
+      height: 30,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Palette.gold.withValues(alpha: index == 0 ? .24 : .10),
+        border: Border.all(color: Palette.gold.withValues(alpha: index == 0 ? 1 : .55)),
+        boxShadow: index == 0 ? [BoxShadow(color: Palette.gold.withValues(alpha: .28), blurRadius: 12)] : null,
+      ),
+      child: Icon(Icons.star_rounded, size: 14, color: Palette.gold),
+    )),
+  );
+
+  Widget _forces() => Wrap(
+    alignment: WrapAlignment.center,
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      for (final force in ['VOID', 'TIDE', 'NOVA', 'LIFE', 'CHAOS', 'CHRONOS'])
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(
+            color: Palette.violet.withValues(alpha: .12),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Palette.violet.withValues(alpha: .45)),
+          ),
+          child: Text(force, style: const TextStyle(color: Palette.violet, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1)),
+        ),
+    ],
+  );
 }
