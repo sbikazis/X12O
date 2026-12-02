@@ -219,7 +219,7 @@ abstract final class NexusAbilityEngine {
       lastDestruction: lastDestruction,
       clearLastDestruction: lastDestruction == null,
     );
-    return ap[player] == 0 ? NexusEngine.endTurn(next) : next;
+    return NexusEngine.completeAction(next);
   }
 
   /// Starts a new timed round: force cooldowns, suppression and temporary
