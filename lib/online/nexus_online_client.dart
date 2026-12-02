@@ -28,11 +28,11 @@ class NexusOnlineSession {
   final String apiBase;
 
   NexusOnlineConnection connect() {
-    final uri = Uri.parse('$apiBase/v2/nexus/rooms/$roomCode/connect')
+    final uri = Uri.parse(apiBase + '/v2/nexus/rooms/' + roomCode + '/connect')
         .replace(scheme: 'wss');
     final channel = IOWebSocketChannel.connect(
       uri,
-      headers: {'Authorization': 'Bearer $token'},
+      headers: {'Authorization': 'Bearer ' + token},
       pingInterval: const Duration(seconds: 20),
     );
     return NexusOnlineConnection(channel);
@@ -127,106 +127,17 @@ abstract final class NexusOnlineClient {
     }
     return {
       'Content-Type': 'application/json',
-      'Authorization': 'Bearer $token',
+      'Authorization': 'Bearer ' + token,
     };
   }
 
   static Future<NexusReplayData> fetchReplay(String matchId) async {
     final safeId = matchId.trim();
-    if (!RegExp(r'^[0-9a-fA-F-]{36}
-  static Future<NexusOnlineSession> joinRoom(
-    String roomCode,
-    List<String> forces,
-  ) => _roomRequest(
-    '/v2/nexus/rooms/${roomCode.trim().toUpperCase()}/join',
-    forces,
-    create: false,
-  );
-
-  static Future<NexusOnlineSession> waitForOpponent(
-    NexusOnlineSession hostSession, {
-    Duration timeout = const Duration(minutes: 2),
-  }) async {
-    final startedAt = DateTime.now();
-    while (DateTime.now().difference(startedAt) < timeout) {
-      final response = await http.get(
-        Uri.parse('${hostSession.apiBase}/v2/nexus/rooms/${hostSession.roomCode}'),
-      ).timeout(const Duration(seconds: 10));
-      final decoded = jsonDecode(response.body);
-      if (response.statusCode == 404) {
-        throw StateError('The NEXUS room expired before a rival joined.');
-      }
-      if (decoded is! Map<String, dynamic> || decoded['state'] is! Map) {
-        throw const FormatException('The NEXUS server returned an invalid room snapshot.');
-      }
-      final snapshot = Map<String, dynamic>.from(decoded['state'] as Map);
-      final gameState = snapshot['state'];
-      if (snapshot['status'] == 'playing' && gameState is Map) {
-        return NexusOnlineSession(
-          protocol: hostSession.protocol,
-          roomCode: hostSession.roomCode,
-          seat: hostSession.seat,
-          token: hostSession.token,
-          inviteUrl: hostSession.inviteUrl,
-          state: Map<String, dynamic>.from(gameState),
-          apiBase: hostSession.apiBase,
-        );
-      }
-      await Future<void>.delayed(const Duration(seconds: 2));
-    }
-    throw TimeoutException('No rival joined the NEXUS room in time.');
-  }
-
-  static Future<NexusOnlineSession> _roomRequest(
-    String path,
-    List<String> forces, {
-    required bool create,
-    String? format,
-  }) async {
-    if (forces.length != 2 || forces.toSet().length != 2) {
-      throw ArgumentError('Choose exactly two different NEXUS forces.');
-    }
-    final response = await http.post(
-      Uri.parse('$apiBase$path'),
-      headers: await _headers(),
-      body: jsonEncode({
-        'forces': forces,
-        if (create && format != null) 'format': format,
-      }),
-    ).timeout(const Duration(seconds: 15));
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) {
-      throw const FormatException('The NEXUS server returned an invalid response.');
-    }
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw StateError(_friendlyError(decoded['error'] as String?));
-    }
-    final roomSnapshot = decoded['state'];
-    final gameState = roomSnapshot is Map && roomSnapshot.containsKey('state')
-        ? roomSnapshot['state']
-        : roomSnapshot;
-    final session = <String, dynamic>{...decoded, 'state': gameState};
-    if (create && roomSnapshot is Map && roomSnapshot['status'] == 'waiting') {
-      // The host polls until the rival joins and the server creates the board.
-      session['state'] = <String, dynamic>{'status': 'waiting', 'protocol': 1};
-    }
-    return NexusOnlineSession.fromJson(session);
-  }
-
-  static String _friendlyError(String? code) => switch (code) {
-    'ROOM_FULL' => 'This NEXUS room already has two players.',
-    'ROOM_NOT_FOUND' => 'NEXUS room not found or expired.',
-    'INVALID_FORCE_SELECTION' => 'Choose exactly two different forces.',
-    'CANNOT_JOIN_OWN_ROOM' => 'You cannot join your own room.',
-    'UNAUTHORIZED' => 'Your online profile could not be verified.',
-    _ => 'Could not connect to the NEXUS room. Please try again.',
-  };
-}
-).hasMatch(safeId)) {
+    if (!RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(safeId)) {
       throw ArgumentError.value(matchId, 'matchId', 'Invalid NEXUS match ID.');
     }
     final response = await http.get(
-      Uri.parse('$apiBase/v2/nexus/matches/$safeId/replay'),
+      Uri.parse(apiBase + '/v2/nexus/matches/' + safeId + '/replay'),
       headers: await _headers(),
     ).timeout(const Duration(seconds: 15));
     final decoded = jsonDecode(response.body);
@@ -234,7 +145,8 @@ abstract final class NexusOnlineClient {
       throw const FormatException('The NEXUS replay service returned an invalid response.');
     }
     if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw StateError(switch (decoded['error']) {
+      final code = decoded['error'];
+      throw StateError(switch (code) {
         'FORBIDDEN' => 'This match replay is private to its players.',
         'MATCH_NOT_FOUND' => 'The NEXUS replay could not be found.',
         'UNAUTHORIZED' => 'Your online player profile could not be verified.',
@@ -253,7 +165,7 @@ abstract final class NexusOnlineClient {
     String roomCode,
     List<String> forces,
   ) => _roomRequest(
-    '/v2/nexus/rooms/${roomCode.trim().toUpperCase()}/join',
+    '/v2/nexus/rooms/' + roomCode.trim().toUpperCase() + '/join',
     forces,
     create: false,
   );
@@ -265,7 +177,7 @@ abstract final class NexusOnlineClient {
     final startedAt = DateTime.now();
     while (DateTime.now().difference(startedAt) < timeout) {
       final response = await http.get(
-        Uri.parse('${hostSession.apiBase}/v2/nexus/rooms/${hostSession.roomCode}'),
+        Uri.parse(hostSession.apiBase + '/v2/nexus/rooms/' + hostSession.roomCode),
       ).timeout(const Duration(seconds: 10));
       final decoded = jsonDecode(response.body);
       if (response.statusCode == 404) {
@@ -302,7 +214,7 @@ abstract final class NexusOnlineClient {
       throw ArgumentError('Choose exactly two different NEXUS forces.');
     }
     final response = await http.post(
-      Uri.parse('$apiBase$path'),
+      Uri.parse(apiBase + path),
       headers: await _headers(),
       body: jsonEncode({
         'forces': forces,
@@ -322,7 +234,6 @@ abstract final class NexusOnlineClient {
         : roomSnapshot;
     final session = <String, dynamic>{...decoded, 'state': gameState};
     if (create && roomSnapshot is Map && roomSnapshot['status'] == 'waiting') {
-      // The host polls until the rival joins and the server creates the board.
       session['state'] = <String, dynamic>{'status': 'waiting', 'protocol': 1};
     }
     return NexusOnlineSession.fromJson(session);
@@ -333,7 +244,7 @@ abstract final class NexusOnlineClient {
     'ROOM_NOT_FOUND' => 'NEXUS room not found or expired.',
     'INVALID_FORCE_SELECTION' => 'Choose exactly two different forces.',
     'CANNOT_JOIN_OWN_ROOM' => 'You cannot join your own room.',
-    'UNAUTHORIZED' => 'Your online profile could not be verified.',
+    'UNAUTHORIZED' => 'Your online player profile could not be verified.',
     _ => 'Could not connect to the NEXUS room. Please try again.',
   };
 }
