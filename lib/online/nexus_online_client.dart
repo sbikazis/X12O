@@ -79,6 +79,10 @@ class NexusOnlineConnection {
     _send({'protocol': 1, 'type': 'ability', 'seq': revision, 'ability': ability});
   }
 
+  void surrender({required int revision}) {
+    _send({'protocol': 1, 'type': 'surrender', 'seq': revision});
+  }
+
   void _send(Map<String, dynamic> command) {
     _channel.sink.add(jsonEncode(command));
   }
