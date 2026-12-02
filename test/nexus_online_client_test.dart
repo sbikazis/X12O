@@ -30,6 +30,35 @@ void main() {
     });
   });
 
+  group('NexusQueueTicket', () {
+    test('parses a matched public NEXUS session including its format', () {
+      final ticket = NexusQueueTicket.fromJson({
+        'status': 'matched',
+        'ticket': 'public-queue-ticket',
+        'session': {
+          'protocol': 1,
+          'roomCode': 'ABCDEFGH',
+          'seat': 'A',
+          'token': 'session-token',
+          'inviteUrl': 'https://example.invalid/room',
+          'state': {'status': 'playing', 'format': 'standard_nexus'},
+        },
+      });
+      expect(ticket.status, 'matched');
+      expect(ticket.session?.roomCode, 'ABCDEFGH');
+      expect(ticket.session?.state['format'], 'standard_nexus');
+    });
+
+    test('parses a waiting ticket without a session', () {
+      final ticket = NexusQueueTicket.fromJson({
+        'status': 'waiting',
+        'ticket': 'waiting-ticket',
+      });
+      expect(ticket.status, 'waiting');
+      expect(ticket.session, isNull);
+    });
+  });
+
   group('NexusOnlineSession', () {
     test('parses a versioned NEXUS session without exposing legacy board fields', () {
       final session = NexusOnlineSession.fromJson({
