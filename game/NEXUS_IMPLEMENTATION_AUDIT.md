@@ -1,0 +1,66 @@
+# X12O — THE NEXUS Implementation Audit
+
+**Audit date:** 2026-12-02  
+**Source of truth:** `game/X12O_THE_NEXUS_GDD.md`  
+**Scope:** default branch `main`; repository tree, Flutter/Dart implementation, Worker/DO implementation, tests, and release workflow.  
+**Status rule:** “Implemented” means code exists; it does not imply complete product QA or two-device validation.
+
+## Executive finding
+
+The repository contains a substantial NEXUS rules engine, a local/AI match flow, a private-room authoritative online protocol, a tutorial, player profile infrastructure, and passing automated checks. It is **not yet feature-complete against the GDD**. The older Classic/Arena product is still visible in app navigation, translations and documentation; the NEXUS experience has not replaced the full application information architecture.
+
+The latest known Flutter CI run `46899852349` completed successfully: analyze, tests, release APK build, and APK artifact upload all passed. This validates the current commit's automated checks only.
+
+## Requirement matrix
+
+| GDD area | Current evidence | Audit status | Required work / release gate |
+|---|---|---|---|
+| Product identity / navigation | Legacy Classic/Arena home copy and rules remain in `translations.dart`; README still describes a 12×12 XO game | **Incomplete / conflicting** | Make THE NEXUS the coherent primary product; retain legacy code/data safely but remove misleading legacy-first entry points and copy |
+| Hex board / anchors / relays | Radius-3 geometry and NEXUS board widget exist; engine tests cover board geometry | **Implemented core** | Add exhaustive/property tests for every coordinate, neighbour, occupancy and board edge |
+| Core actions / AP / Energy / connectivity | Pure Dart engine and tests exist | **Implemented core** | Cross-check every rule against server vectors; add edge-case and property tests |
+| Six forces | Dart abilities and server rules exist | **Implemented core** | Expand interaction matrix tests: shield, overcharge, TIDE expiry, LIFE eligibility, CHAOS/CROWN, CHRONOS last-move boundary |
+| Constellations | TRIAD/BRIDGE/CROWN detection and round scoring exist | **Implemented core; needs parity proof** | Prove Dart/server equivalence and test all rotations/reflections and reward reset boundaries |
+| Victory / adjudication | Dominance, collapse, surrender and scorecard code exist | **Implemented core; needs edge-case validation** | Add exhaustive adjudication tests and cross-runtime test vectors |
+| Match formats / clocks | Four formats, round clock, personal bank, action deadline and scorecards exist in client/server | **Implemented core; not live-device validated** | Verify buzzer race, banks, break, alternating starter, action timeout and reconnect on two devices |
+| Disconnect policy | Same-seat reconnect is supported; server clock remains authoritative | **Partial** | Implement and test the GDD's configurable 45-second reconnect grace and deterministic forfeit/recovery policy |
+| AI Arena | `NexusAi` is deterministic one-ply evaluation; only legality/determinism tests exist | **Partial** | Implement four distinct strength levels (INITIATE, STRATEGIST, COMMANDER, NEXUS), deeper search/threat analysis, persona weights, and benchmark tests |
+| NEXUS Trials / tactical puzzles | Legacy training/puzzle screens exist; NEXUS tutorial exists | **Partial** | Add authored NEXUS lessons and tactical puzzle data using the NEXUS ruleset |
+| Private NEXUS rooms | Authenticated create/join, two force choices, WebSocket state, server validation and persistence exist | **Implemented core; external validation pending** | Two independent accounts/devices; reconnect, clock expiry, round transition, duplicate/stale commands |
+| Public NEXUS matchmaking / Ranked | Legacy matchmaking exists; NEXUS protocol currently supports private room codes only | **Not implemented for NEXUS** | NEXUS queue, cancellation/search states, fair pairing, rating updates, anti-abuse and ranked eligibility gates |
+| Email / Google authentication | Current player identity is a generated player token; Worker has no email verification/password reset/Google identity flow | **Not implemented** | Secure email/password, verification, reset, Google sign-in, revocable sessions, rate limits, account linking and deletion/export |
+| Guest linking | Local/cloud guest token infrastructure exists | **Partial** | Explicit guest-to-email/Google linking with conflict-safe progress preservation and tests |
+| Onboarding | Existing onboarding/profile editing exists, but it predates the full GDD flow | **Partial** | Language-first onboarding, searchable complete country list/flags, avatar upload/crop/zoom/preview, tutorial handoff |
+| Profile | Local profile, avatar path, XP/stats, cloud player snapshot and history are present | **Partial** | Peak/current rating, join date, favourite force pairs, relay/tactical stats, season badges, privacy/invite controls |
+| Social | Friends, player discovery and friend challenges exist in legacy backend/app | **Partial** | Integrate NEXUS invites, block/report, presence/privacy controls and reliable private NEXUS friend invites |
+| Match history / replay | NEXUS match history persistence exists; no complete NEXUS event-sourced replay player was found in the audited tree | **Partial / major gap** | Ordered versioned NEXUS event log, deterministic reconstruction, pause/step/scrub and move explanations |
+| Seasons / rewards / cosmetics | Legacy XP/achievements and rating exist; no complete NEXUS seasons/cosmetic inventory system found | **Not implemented for NEXUS** | Seasons, lifetime/peak rating, fair cosmetic-only rewards and audited balances |
+| Daily Anomaly | Existing daily challenge is legacy/local | **Partial / wrong ruleset** | Deterministic shared NEXUS puzzle per day, retry and best-result recording, no ranked impact |
+| Localization | Six locales are declared: English, Arabic, French, Japanese, Spanish, Portuguese. Translation file includes substantial legacy copy; NEXUS screens contain hard-coded English strings | **Partial / incomplete** | Full NEXUS string extraction, translation completeness checks, Arabic RTL visual QA, formatting, screen-reader labels and compact-screen layouts |
+| Accessibility / settings | Flutter localization delegates provide directionality; no complete GDD settings system found | **Partial** | Working sound/music, haptics, motion, text scaling, contrast, screen-reader, privacy, notifications, security and account controls |
+| Visual/audio game feel | Premium dark palette and animated board/UI components exist; sound settings/audio system not found in audited tree | **Partial** | Consistent NEXUS design system, responsive board-first layout, purposeful animation/audio/haptics and reduced-motion support |
+| Balance simulation | Existing simulation tests are for legacy Arena; NEXUS AI tests only check legality and determinism | **Not implemented** | Simulate force pairs, both starts, formats and strategy personas; publish metrics and versioned tuning decisions |
+| Android release | Flutter CI analyze/test/release APK/artifact passed in run `46899852349` | **Automated gate passed** | Real-device QA, performance/battery/accessibility, install/update and store release checks |
+| Online release gate | Worker health and automated smoke tests passed in prior verified deployment | **Not cleared** | Two-device independent-account match and reconnect/clock/round test; do not label production-ready before it passes |
+
+## Confirmed implementation constraints
+
+- Preserve existing `MATCHMAKING` and `MATCH_ROOMS` Durable Object namespaces and their IDs.
+- Preserve the existing production D1 database and player/friend/history data. Use additive forward migrations only.
+- Preserve legacy Classic/Arena engines and old replay compatibility until a migration plan is approved.
+- Do not touch Pubget's `pubget-media` R2 bucket.
+- Keep NEXUS server-authoritative. Never accept client-supplied winner, score, clock or board as authoritative.
+- Balance parameters in GDD sections 6, 9, 10 and 19 remain provisional until simulation evidence exists.
+
+## Execution order
+
+1. **Audit + product truth:** keep repository documentation and app entry points honest about the NEXUS transition.
+2. **Rules parity and quality:** shared Dart/server test vectors, edge cases, replayable event IDs, clock/disconnect correctness.
+3. **AI and balance:** four AI levels, strategic personas, reproducible simulations and tuning report.
+4. **NEXUS product UX:** full home/play/training/profile/settings/localization/accessibility experience; no dead controls.
+5. **Accounts and social:** email/Google, guest linking, privacy, NEXUS invites and player identity.
+6. **Competitive ecosystem:** NEXUS matchmaking/ranked/seasons/daily anomaly/rewards.
+7. **Release validation:** two-device online QA, Android device QA, security and store gates.
+
+## Evidence limitations
+
+This is a source-tree and implementation audit, not a complete runtime QA report. Features marked “implemented core” require their stated edge-case, parity, or device gates before being treated as release-ready. Numeric game balance has not been proven.
