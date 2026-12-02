@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../app.dart';
+import '../game/nexus/nexus_replay_engine.dart';
+import '../widgets/nexus_board_widget.dart';
 import '../online/nexus_online_client.dart';
 
 class NexusReplayScreen extends StatefulWidget {
@@ -13,6 +17,35 @@ class NexusReplayScreen extends StatefulWidget {
 
 class _NexusReplayScreenState extends State<NexusReplayScreen> {
   late Future<NexusReplayData> _replay;
+  Timer? _playTimer;
+  int _step = 0;
+  bool _playing = false;
+
+  @override
+  void dispose() {
+    _playTimer?.cancel();
+    super.dispose();
+  }
+
+  void _togglePlayback(int maxStep) {
+    if (_playing) {
+      _playTimer?.cancel();
+      setState(() => _playing = false);
+      return;
+    }
+    if (_step >= maxStep) setState(() => _step = 0);
+    setState(() => _playing = true);
+    _playTimer?.cancel();
+    _playTimer = Timer.periodic(const Duration(milliseconds: 950), (timer) {
+      if (!mounted) return;
+      if (_step >= maxStep) {
+        timer.cancel();
+        setState(() => _playing = false);
+      } else {
+        setState(() => _step++);
+      }
+    });
+  }
 
   @override
   void initState() {
@@ -193,6 +226,76 @@ class _NexusReplayScreenState extends State<NexusReplayScreen> {
                 ),
               ]),
             ),
+            const SizedBox(height: 18),
+            Builder(builder: (context) {
+              final frames = NexusReplayEngine.reconstruct(replay.events);
+              final selected = _step.clamp(0, frames.length - 1);
+              final frame = frames[selected];
+              final event = frame.event;
+              return Container(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+                decoration: BoxDecoration(
+                  color: Palette.panel,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: Palette.line),
+                ),
+                child: Column(children: [
+                  Row(children: [
+                    const Icon(Icons.hexagon_rounded, color: Palette.cyan, size: 15),
+                    const SizedBox(width: 7),
+                    const Expanded(child: Text('BOARD PLAYBACK', style: TextStyle(
+                      fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.1,
+                    ))),
+                    Text('${selected + 1} / ${frames.length}', style: const TextStyle(
+                      color: Palette.muted, fontSize: 9, fontWeight: FontWeight.w800,
+                    )),
+                  ]),
+                  const SizedBox(height: 6),
+                  NexusBoardWidget(state: frame.state, onCellTap: (_) {}),
+                  const SizedBox(height: 3),
+                  Text(_eventTitle(event), textAlign: TextAlign.center, style: const TextStyle(
+                    color: Palette.gold, fontSize: 10, fontWeight: FontWeight.w900,
+                  )),
+                  const SizedBox(height: 3),
+                  Text(_eventDetail(event), textAlign: TextAlign.center, style: const TextStyle(
+                    color: Palette.muted, fontSize: 9,
+                  )),
+                  Slider(
+                    value: selected.toDouble(),
+                    min: 0,
+                    max: (frames.length - 1).toDouble(),
+                    divisions: frames.length > 1 ? frames.length - 1 : null,
+                    onChanged: (value) {
+                      _playTimer?.cancel();
+                      setState(() {
+                        _playing = false;
+                        _step = value.round();
+                      });
+                    },
+                  ),
+                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    IconButton(
+                      onPressed: selected > 0 ? () => setState(() => _step = selected - 1) : null,
+                      icon: const Icon(Icons.skip_previous_rounded),
+                      color: Palette.cyan,
+                      tooltip: 'PREVIOUS EVENT',
+                    ),
+                    IconButton.filled(
+                      onPressed: () => _togglePlayback(frames.length - 1),
+                      icon: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
+                      style: IconButton.styleFrom(backgroundColor: Palette.cyan, foregroundColor: Palette.ink),
+                      tooltip: _playing ? 'PAUSE REPLAY' : 'PLAY REPLAY',
+                    ),
+                    IconButton(
+                      onPressed: selected < frames.length - 1 ? () => setState(() => _step = selected + 1) : null,
+                      icon: const Icon(Icons.skip_next_rounded),
+                      color: Palette.cyan,
+                      tooltip: 'NEXT EVENT',
+                    ),
+                  ]),
+                ]),
+              );
+            }),
             const SizedBox(height: 22),
             Row(children: [
               const Icon(Icons.timeline_rounded, color: Palette.cyan, size: 17),
