@@ -88,9 +88,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         children: [
                           Container(width: 7, height: 7, decoration: BoxDecoration(color: Palette.lime, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Palette.lime.withValues(alpha: .8), blurRadius: 12)])),
                           const SizedBox(width: 9),
-                          Text(x12oText(context, 'SEASON 01  /  ORIGIN'), style: const TextStyle(color: Palette.lime, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 2.4)),
+                          Text(x12oText(context, 'NEXUS PROTOCOL  /  01'), style: const TextStyle(color: Palette.lime, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 2.4)),
                           const Spacer(),
-                          Text(x12oText(context, 'TACTICAL UNIVERSE'), style: TextStyle(color: Palette.muted.withValues(alpha: .65), fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1.3)),
+                          Text(x12oText(context, 'THE NEXUS FIELD'), style: TextStyle(color: Palette.muted.withValues(alpha: .65), fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1.3)),
                         ],
                       ),
                       const SizedBox(height: 13),
@@ -149,7 +149,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           children: [
                             const Text('X12O', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 5, color: Colors.white70)),
                             const SizedBox(height: 6),
-                            Text(x12oText(context, 'THINK. PLACE. DOMINATE.'), style: TextStyle(color: Palette.muted.withValues(alpha: .55), fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 2)),
+                            Text(x12oText(context, 'CONNECT. CONTROL. CONVERGE.'), style: TextStyle(color: Palette.muted.withValues(alpha: .55), fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 2)),
                           ],
                         ),
                       ),
