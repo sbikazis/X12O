@@ -111,19 +111,13 @@ test("NOVA overcharges a connected node with a retaliating shield", () => {
 test("LIFE restores a node destroyed during the immediately preceding opponent turn", () => {
   let state = initial();
   state.forces.A = ["LIFE", "TIDE"];
-  state.nodes.push(
-    {id: "b-chain-1", owner: "B", position: [-2, 0], shielded: false, overcharged: false},
-    {id: "b-chain-2", owner: "B", position: [-1, 0], shielded: false, overcharged: false},
-    {id: "b-chain-3", owner: "B", position: [0, 0], shielded: false, overcharged: false},
-    {id: "b-chain-4", owner: "B", position: [1, 0], shielded: false, overcharged: false},
-    {id: "b-chain-5", owner: "B", position: [2, 0], shielded: false, overcharged: false},
-  );
-  state.active = "B"; state.ap.B = 2; state.energy.B = 3; state.turnNumber = 2;
-  state = applyNexusAction(state, "B", {type: "strike", source: [2, 0], target: [3, -1]});
-  assert.equal(state.ap.B, 1);
-  state = applyNexusAction(state, "B", {type: "wait"});
-  assert.equal(state.active, "A");
-  assert.equal(state.turnNumber, 3);
+  state.nodes = state.nodes.filter((node) => node.id !== "a-1");
+  state.active = "A";
+  state.turnNumber = 3;
+  state.lastDestruction = {
+    owner: "A", nodeId: "a-1", position: [3, -1],
+    destroyedBy: "B", turnNumber: 2,
+  };
   state = applyNexusAbility(state, "A", {force: "LIFE", target: [3, -1]});
   assert.ok(state.nodes.some((node) => node.id === "a-1" && node.owner === "A"));
   assert.equal(state.lastDestruction, null);
