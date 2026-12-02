@@ -152,11 +152,12 @@ export class NexusRoom extends DurableObject {
         return;
       }
       if (!Number.isInteger(command.seq) || command.seq !== room.state.revision) throw new Error("STALE_COMMAND");
-      if (room.state.active !== seat) throw new Error("NOT_YOUR_TURN");
       let next;
       if (command.type === "action") {
+        if (room.state.active !== seat) throw new Error("NOT_YOUR_TURN");
         next = applyNexusAction(room.state, seat, command.action);
       } else if (command.type === "ability") {
+        if (room.state.active !== seat) throw new Error("NOT_YOUR_TURN");
         next = applyNexusAbility(room.state, seat, command.ability);
       } else if (command.type === "surrender") {
         next = structuredClone(room.state);
