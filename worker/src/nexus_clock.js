@@ -7,6 +7,10 @@ export const NEXUS_FORMATS = Object.freeze({
   endless_convergence: { rounds: 0, roundMs: 0, breakMs: 0, bankMs: 300_000, reconnectGraceMs: 45_000 },
 });
 
+export function reconnectGraceExpired(disconnectedAt, now, graceMs) {
+  return Number.isFinite(disconnectedAt) && now >= disconnectedAt + graceMs;
+}
+
 const outerRelays = RELAYS.filter(([q, r]) => q !== 0 || r !== 0);
 const nodeAt = (state, position) => state.nodes.find((node) => keyOf(node.position) === keyOf(position));
 
