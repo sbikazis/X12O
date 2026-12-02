@@ -445,13 +445,17 @@ jobs:
           const nexusSocketUrl = base.replace('http:', 'ws:') + '/v2/nexus/rooms/' + nexusCreated.roomCode + '/connect';
           const openNexusSocket = (token) => new Promise((resolve, reject) => {
             const socket = new WebSocket(nexusSocketUrl, {headers: {Authorization: 'Bearer ' + token}});
-            socket.once('open', () => resolve(socket));
+            const initialState = nextMessage(socket);
+            socket.once('open', () => resolve({socket, initialState}));
             socket.once('error', reject);
           });
-          const nexusHostSocket = await openNexusSocket(nexusCreated.token);
-          const nexusGuestSocket = await openNexusSocket(nexusJoined.token);
-          assert.equal((await nextMessage(nexusHostSocket)).state.protocol, 1);
-          assert.equal((await nextMessage(nexusGuestSocket)).state.protocol, 1);
+          const nexusHostConnection = await openNexusSocket(nexusCreated.token);
+          const nexusGuestConnection = await openNexusSocket(nexusJoined.token);
+          const nexusHostSocket = nexusHostConnection.socket;
+          const nexusGuestSocket = nexusGuestConnection.socket;
+          const nexusInitialStates = await Promise.all([nexusHostConnection.initialState, nexusGuestConnection.initialState]);
+          assert.equal(nexusInitialStates[0].state.protocol, 1);
+          assert.equal(nexusInitialStates[1].state.protocol, 1);
           const nexusHostUpdate = nextMessage(nexusHostSocket);
           const nexusGuestUpdate = nextMessage(nexusGuestSocket);
           nexusHostSocket.send(JSON.stringify({
