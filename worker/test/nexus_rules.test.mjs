@@ -119,7 +119,7 @@ test("LIFE restores a node destroyed during the immediately preceding opponent t
     {id: "b-chain-5", owner: "B", position: [2, 0], shielded: false, overcharged: false},
   );
   state.active = "B"; state.ap.B = 2; state.energy.B = 3; state.turnNumber = 2;
-  state = applyNexusAction(state, "B", {type: "strike", source: [-3, 1], target: [3, -1]});
+  state = applyNexusAction(state, "B", {type: "strike", source: [2, 0], target: [3, -1]});
   assert.equal(state.ap.B, 1);
   state = applyNexusAction(state, "B", {type: "wait"});
   assert.equal(state.active, "A");
