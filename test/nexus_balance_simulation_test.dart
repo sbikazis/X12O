@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:x12o/game/nexus/nexus_abilities.dart';
 import 'package:x12o/game/nexus/nexus_ai.dart';
@@ -5,6 +7,11 @@ import 'package:x12o/game/nexus/nexus_engine.dart';
 import 'package:x12o/game/nexus/nexus_objectives.dart';
 import 'package:x12o/game/nexus/nexus_state.dart';
 import 'package:x12o/game/nexus/nexus_types.dart';
+
+String _pairKey(Set<NexusForce> pair) {
+  final names = pair.map((force) => force.name).toList()..sort();
+  return names.join('+');
+}
 
 List<Set<NexusForce>> _allForcePairs() {
   const forces = NexusForce.values;
@@ -52,6 +59,12 @@ void main() {
     var draws = 0;
     var alphaScoreTotal = 0.0;
     var betaScoreTotal = 0.0;
+    var firstSeatWins = 0;
+    var secondSeatWins = 0;
+    final pairStats = <String, Map<String, num>>{
+      for (final pair in pairs)
+        _pairKey(pair): {'games': 0, 'wins': 0, 'draws': 0, 'losses': 0, 'score': 0},
+    };
 
     for (var a = 0; a < pairs.length; a++) {
       for (var b = 0; b < pairs.length; b++) {
@@ -113,10 +126,30 @@ void main() {
           );
           alphaScoreTotal += scorecard.alphaTotal;
           betaScoreTotal += scorecard.betaTotal;
+          final alphaStats = pairStats[_pairKey(pairs[a])]!;
+          final betaStats = pairStats[_pairKey(pairs[b])]!;
+          alphaStats['games'] = alphaStats['games']! + 1;
+          betaStats['games'] = betaStats['games']! + 1;
+          alphaStats['score'] = alphaStats['score']! + scorecard.alphaTotal;
+          betaStats['score'] = betaStats['score']! + scorecard.betaTotal;
           if (scorecard.winner == null) {
             draws++;
+            alphaStats['draws'] = alphaStats['draws']! + 1;
+            betaStats['draws'] = betaStats['draws']! + 1;
           } else {
             decisive++;
+            if (scorecard.winner == NexusPlayer.alpha) {
+              alphaStats['wins'] = alphaStats['wins']! + 1;
+              betaStats['losses'] = betaStats['losses']! + 1;
+            } else {
+              alphaStats['losses'] = alphaStats['losses']! + 1;
+              betaStats['wins'] = betaStats['wins']! + 1;
+            }
+            if ((scorecard.winner == NexusPlayer.alpha) == alphaStarts) {
+              firstSeatWins++;
+            } else {
+              secondSeatWins++;
+            }
           }
           matches++;
         }
@@ -125,6 +158,31 @@ void main() {
 
     expect(matches, 450);
     expect(decisive + draws, matches);
+    expect(firstSeatWins + secondSeatWins + draws, matches);
+    expect(pairStats.values.every((stats) => stats['games'] == 30), isTrue);
     expect(alphaScoreTotal + betaScoreTotal, greaterThan(0));
+
+    final report = {
+      'matches': matches,
+      'decisionsPerMatch': 32,
+      'firstSeatWins': firstSeatWins,
+      'secondSeatWins': secondSeatWins,
+      'draws': draws,
+      'meanAlphaScore': alphaScoreTotal / matches,
+      'meanBetaScore': betaScoreTotal / matches,
+      'forcePairResults': {
+        for (final entry in pairStats.entries)
+          entry.key: {
+            'games': entry.value['games'],
+            'wins': entry.value['wins'],
+            'draws': entry.value['draws'],
+            'losses': entry.value['losses'],
+            'meanJudgeScore': entry.value['score']! / entry.value['games']!,
+          },
+      },
+    };
+    // Captured in GitHub Actions logs as the reproducible balance baseline.
+    // ignore: avoid_print
+    print('NEXUS_BALANCE_SWEEP ${jsonEncode(report)}');
   });
 }
