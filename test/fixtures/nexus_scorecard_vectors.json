@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "description": "Shared inputs for Dart and Worker 100-point NEXUS round-judge parity.",
+  "cases": [
+    {
+      "id": "relay-network-and-tactical-mix",
+      "raw": {
+        "outerRelayMs": {
+          "A": 9,
+          "B": 3
+        },
+        "centerRelayMs": {
+          "A": 3,
+          "B": 1
+        },
+        "connectedNodeMs": {
+          "A": 80,
+          "B": 20
+        },
+        "ownedNodeMs": {
+          "A": 100,
+          "B": 100
+        },
+        "tactical": {
+          "A": 6,
+          "B": 2
+        },
+        "formations": {
+          "A": 2,
+          "B": 1
+        }
+      },
+      "expected": {
+        "A": 75.16666666666667,
+        "B": 24.83333333333333,
+        "winner": "A"
+      }
+    },
+    {
+      "id": "empty-and-even-categories",
+      "raw": {
+        "outerRelayMs": {
+          "A": 0,
+          "B": 0
+        },
+        "centerRelayMs": {
+          "A": 0,
+          "B": 0
+        },
+        "connectedNodeMs": {
+          "A": 50,
+          "B": 50
+        },
+        "ownedNodeMs": {
+          "A": 100,
+          "B": 100
+        },
+        "tactical": {
+          "A": 0,
+          "B": 4
+        },
+        "formations": {
+          "A": 1,
+          "B": 0
+        }
+      },
+      "expected": {
+        "A": 47.5,
+        "B": 52.5,
+        "winner": "B"
+      }
+    },
+    {
+      "id": "both-networks-empty",
+      "raw": {
+        "outerRelayMs": {
+          "A": 0,
+          "B": 0
+        },
+        "centerRelayMs": {
+          "A": 0,
+          "B": 0
+        },
+        "connectedNodeMs": {
+          "A": 0,
+          "B": 0
+        },
+        "ownedNodeMs": {
+          "A": 0,
+          "B": 0
+        },
+        "tactical": {
+          "A": 0,
+          "B": 0
+        },
+        "formations": {
+          "A": 0,
+          "B": 0
+        }
+      },
+      "expected": {
+        "A": 50,
+        "B": 50,
+        "winner": "draw"
+      }
+    }
+  ]
+}
