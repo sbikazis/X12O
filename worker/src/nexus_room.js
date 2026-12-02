@@ -94,7 +94,9 @@ export class NexusRoom extends DurableObject {
     room.startedAt = Date.now();
     room.clock = createNexusClock(room.format, room.startedAt);
     this.recordEvent(room, "match_started", null, {
-      format: room.format, players: room.players, forces: room.forces,
+      format: room.format,
+      players: { A: { name: room.players.A.name }, B: { name: room.players.B.name } },
+      forces: room.forces,
       initialState: publicNexusState(room.state),
     }, room.startedAt);
     beginRoundClock(room.clock, room.startedAt);
