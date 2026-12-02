@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   NEXUS_FORMATS, createNexusClock, beginRoundClock, accrueNexusClock,
-  judgeNexusRound, compareNexusTotals, reconnectGraceExpired,
+  judgeNexusRound, compareNexusTotals, reconnectGraceExpired, disconnectedActiveLoser,
 } from "../src/nexus_clock.js";
 import { createNexusState } from "../src/nexus_rules.js";
 
@@ -27,6 +27,9 @@ test("reconnect grace expires exactly at the configured deadline", () => {
   assert.equal(reconnectGraceExpired(disconnectedAt, disconnectedAt + grace - 1, grace), false);
   assert.equal(reconnectGraceExpired(disconnectedAt, disconnectedAt + grace, grace), true);
   assert.equal(reconnectGraceExpired(null, disconnectedAt + grace * 2, grace), false);
+  assert.equal(disconnectedActiveLoser(disconnectedAt, "A", disconnectedAt + grace - 1, grace), null);
+  assert.equal(disconnectedActiveLoser(disconnectedAt, "A", disconnectedAt + grace, grace), "A");
+  assert.equal(disconnectedActiveLoser(null, "A", disconnectedAt + grace * 2, grace), null);
 });
 
 test("charges only the active player's bank and integrates relay/network control time", () => {
