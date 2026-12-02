@@ -578,6 +578,37 @@ jobs:
           });
           assert.equal(forbiddenReplay.status, 403);
 
+          const firstQueueResponse = await fetch(base + '/v2/nexus/matchmaking/join', {
+            method: 'POST',
+            headers: {'content-type': 'application/json', Authorization: 'Bearer ' + playerCreated.token},
+            body: JSON.stringify({forces: ['VOID', 'TIDE'], format: 'standard_nexus'}),
+          });
+          assert.equal(firstQueueResponse.status, 200);
+          const firstQueue = await firstQueueResponse.json();
+          assert.equal(firstQueue.status, 'waiting');
+          assert.ok(firstQueue.ticket);
+
+          const secondQueueResponse = await fetch(base + '/v2/nexus/matchmaking/join', {
+            method: 'POST',
+            headers: {'content-type': 'application/json', Authorization: 'Bearer ' + guestCreated.token},
+            body: JSON.stringify({forces: ['NOVA', 'LIFE'], format: 'standard_nexus'}),
+          });
+          assert.equal(secondQueueResponse.status, 200);
+          const secondQueue = await secondQueueResponse.json();
+          assert.equal(secondQueue.status, 'matched');
+          assert.equal(secondQueue.session.seat, 'B');
+
+          const firstQueuePollResponse = await fetch(base + '/v2/nexus/matchmaking/' + firstQueue.ticket, {
+            headers: {Authorization: 'Bearer ' + playerCreated.token},
+          });
+          assert.equal(firstQueuePollResponse.status, 200);
+          const firstQueuePoll = await firstQueuePollResponse.json();
+          assert.equal(firstQueuePoll.status, 'matched');
+          assert.equal(firstQueuePoll.session.seat, 'A');
+          assert.equal(firstQueuePoll.session.matchId, secondQueue.session.matchId);
+          assert.equal(firstQueuePoll.session.state.status, 'playing');
+          assert.equal(firstQueuePoll.session.state.format, 'standard_nexus');
+
           nexusHostSocket.close();
           nexusGuestSocket.close();
 
