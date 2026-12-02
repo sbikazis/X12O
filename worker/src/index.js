@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { applyMove, applyAbility, BOARD_CELLS } from "./rules.js";
 import { NexusRoom } from "./nexus_room.js";
+import { NEXUS_FORMATS } from "./nexus_clock.js";
 export { NexusRoom };
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -386,12 +387,14 @@ export default {
       const player = await authenticatedPlayer(request, env);
       if (!player) return json({ error: "UNAUTHORIZED" }, 401);
       if (!Array.isArray(body?.forces) || body.forces.length !== 2) return json({ error: "INVALID_FORCE_SELECTION" }, 400);
+      const format = body.format ?? "standard_nexus";
+      if (!NEXUS_FORMATS[format]) return json({ error: "INVALID_MATCH_FORMAT" }, 400);
       for (let attempt = 0; attempt < 8; attempt++) {
         const code = randomString(8, CODE_ALPHABET), token = randomToken();
         try {
           const state = await env.NEXUS_ROOMS.getByName(code).createRoom({
             code, token, player: { id: player.id, name: player.display_name },
-            forces: body.forces, now: Date.now(),
+            forces: body.forces, format, now: Date.now(),
           });
           return json({ protocol: 1, roomCode: code, seat: "A", token,
             inviteUrl: new URL("/v2/nexus/rooms/" + code, url.origin).toString(), state }, 201);
