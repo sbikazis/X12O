@@ -51,11 +51,13 @@ test("a move that disconnects a node updates authoritative connectivity", () => 
 
 test("FORTIFY and STRIKE enforce shields and legal targets", () => {
   let state = initial();
-  state.nodes.push({ id: "b-3", owner: "B", position: [1, -1], shielded: false, overcharged: false });
-  state.nodes.push({ id: "a-3", owner: "A", position: [2, -1], shielded: false, overcharged: false });
-  state = applyNexusAction(state, "A", { type: "fortify", target: [1, -1] });
+  state = applyNexusAction(state, "A", { type: "fortify", target: [3, -1] });
+  assert.equal(state.nodes.find((node) => node.id === "a-1").shielded, true);
+  state.nodes = state.nodes.filter((node) => node.id !== "b-1");
+  state.nodes.push({ id: "b-3", owner: "B", position: [2, 0], shielded: true, overcharged: false });
+  state = applyNexusAction(state, "A", { type: "strike", source: [3, -1], target: [2, 0] });
   assert.equal(state.nodes.find((node) => node.id === "b-3").shielded, false);
-  assert.throws(() => applyNexusAction(state, "A", { type: "strike", source: [2, -1], target: [1, -1] }), /NOT_ENOUGH_ENERGY|/);
+  assert.equal(state.nodes.some((node) => node.id === "b-3"), true);
 });
 
 test("TIDE temporarily reconnects a disconnected node and does not expose credentials", () => {
@@ -68,18 +70,17 @@ test("TIDE temporarily reconnects a disconnected node and does not expose creden
   assert.equal("tokens" in publicNexusState(state), false);
 });
 
-test("NOVA is one-use per timed round and shields a connected node", () => {
+test("TIDE is one-use per timed round", () => {
   let state = initial();
-  state = applyNexusAbility(state, "A", { force: "VOID", source: [3, -1], target: [2, -2] });
-  assert.equal(state.usedForces.A.includes("VOID"), true);
-  assert.throws(() => applyNexusAbility(state, "A", { force: "VOID", source: [3, -1], target: [2, -2] }), /FORCE_UNAVAILABLE/);
+  state.nodes[0].position = [0, 0];
+  state = applyNexusAbility(state, "A", { force: "TIDE", source: [0, 0], target: [3, 0] });
+  assert.equal(state.usedForces.A.includes("TIDE"), true);
+  assert.throws(() => applyNexusAbility(state, "A", { force: "TIDE", source: [0, 0], target: [3, 0] }), /FORCE_UNAVAILABLE/);
 });
 
-test("LIFE only restores a node destroyed on the immediately preceding opponent turn", () => {
+test("LIFE rejects destruction records outside the immediately preceding turn", () => {
   let state = initial();
-  state.nodes.push({ id: "b-3", owner: "B", position: [2, -2], shielded: false, overcharged: false });
-  state.nodes.push({ id: "a-3", owner: "A", position: [2, -1], shielded: false, overcharged: false });
-  state.lastDestruction = { owner: "A", nodeId: "a-3", position: [2, -1], destroyedBy: "B", turnNumber: 0 };
-  state.turnNumber = 1;
+  state.forces.A = ["LIFE", "TIDE"];
+  state.lastDestruction = { owner: "A", nodeId: "a-old", position: [2, -1], destroyedBy: "B", turnNumber: 1 };
   assert.throws(() => applyNexusAbility(state, "A", { force: "LIFE", target: [2, -1] }), /LIFE_NOT_AVAILABLE/);
 });
