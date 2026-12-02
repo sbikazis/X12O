@@ -7,16 +7,16 @@ import 'nexus_types.dart';
 enum NexusAiPersona {
   balanced,
   architect,
-  dominion,
+  conqueror,
   disruptor,
-  guardian;
+  warden;
 
   String get label => switch (this) {
     balanced => 'BALANCED',
     architect => 'ARCHITECT',
-    dominion => 'DOMINION',
+    conqueror => 'CONQUEROR',
     disruptor => 'DISRUPTOR',
-    guardian => 'GUARDIAN',
+    warden => 'WARDEN',
   };
 }
 
@@ -199,9 +199,9 @@ abstract final class NexusAi {
       final weight = baseWeight * switch (persona) {
         NexusAiPersona.balanced => 1.0,
         NexusAiPersona.architect => isCenter ? .9 : 1.08,
-        NexusAiPersona.dominion => isCenter ? 1.35 : 1.22,
+        NexusAiPersona.conqueror => isCenter ? 1.35 : 1.22,
         NexusAiPersona.disruptor => isCenter ? 1.12 : .96,
-        NexusAiPersona.guardian => isCenter ? 1.12 : 1.05,
+        NexusAiPersona.warden => isCenter ? 1.12 : 1.05,
       };
       if (ownRelays.contains(relay)) score += weight;
       if (enemyRelays.contains(relay)) score -= weight;
@@ -218,18 +218,18 @@ abstract final class NexusAi {
           ? connectedWeight * switch (persona) {
               NexusAiPersona.balanced => 1.0,
               NexusAiPersona.architect => 1.4,
-              NexusAiPersona.dominion => 1.0,
+              NexusAiPersona.conqueror => 1.0,
               NexusAiPersona.disruptor => .95,
-              NexusAiPersona.guardian => 1.3,
+              NexusAiPersona.warden => 1.3,
             }
           : (initiate ? -.6 : -2.0);
       if (node.shielded) {
         score += (initiate ? .4 : .8) * switch (persona) {
           NexusAiPersona.balanced => 1.0,
           NexusAiPersona.architect => .9,
-          NexusAiPersona.dominion => .85,
+          NexusAiPersona.conqueror => .85,
           NexusAiPersona.disruptor => .75,
-          NexusAiPersona.guardian => 1.8,
+          NexusAiPersona.warden => 1.8,
         };
       }
     }
@@ -242,7 +242,7 @@ abstract final class NexusAi {
     score += formations.length * (initiate ? 1.0 : 2.2) *
         (persona == NexusAiPersona.architect ? 1.65 : 1.0);
     score += state.energyFor(player) * (initiate ? .3 : .55) *
-        (persona == NexusAiPersona.guardian ? 1.12 : 1.0);
+        (persona == NexusAiPersona.warden ? 1.12 : 1.0);
 
     // Stronger levels explicitly price immediate tactical exposure.
     if (!initiate && state.activePlayer == opponent) {
