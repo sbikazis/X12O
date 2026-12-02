@@ -391,6 +391,19 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
     return math.max(0, value - elapsed);
   }
 
+  int _actionRemaining() {
+    if (_clock['status'] != 'playing') {
+      return 0;
+    }
+    final deadline = (_clock['actionDeadlineAt'] as num?)?.toInt();
+    final lastTick = (_clock['lastTickAt'] as num?)?.toInt();
+    if (deadline == null || lastTick == null) {
+      return 25000;
+    }
+    final elapsed = DateTime.now().difference(_clockReceivedAt).inMilliseconds;
+    return math.max(0, deadline - lastTick - elapsed);
+  }
+
   String _timeLabel(int ms) {
     final seconds = (ms / 1000).ceil();
     return '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
@@ -451,6 +464,10 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
             child: Row(children: [
               Expanded(child: Text(roundLabel, style: const TextStyle(color: Palette.gold, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1))),
+              if (_myTurn) ...[
+                Text('ACTION ${_timeLabel(_actionRemaining())}', style: const TextStyle(color: Palette.coral, fontSize: 9, fontWeight: FontWeight.w900)),
+                const SizedBox(width: 7),
+              ],
               Text('BANK ${_timeLabel(bankRemaining)}', style: const TextStyle(color: Palette.cyan, fontSize: 10, fontWeight: FontWeight.w900)),
             ]),
           ),
