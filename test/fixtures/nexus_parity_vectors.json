@@ -236,6 +236,289 @@
           "B": []
         }
       }
+    },
+    {
+      "id": "void_displaces_a_threatened_enemy_node",
+      "forces": {
+        "A": [
+          "VOID",
+          "TIDE"
+        ],
+        "B": [
+          "NOVA",
+          "LIFE"
+        ]
+      },
+      "setup": {
+        "positions": [
+          {
+            "id": "b-1",
+            "position": [
+              2,
+              0
+            ]
+          }
+        ]
+      },
+      "abilities": [
+        {
+          "seat": "A",
+          "force": "VOID",
+          "source": [
+            2,
+            0
+          ],
+          "target": [
+            1,
+            0
+          ]
+        }
+      ],
+      "expected": {
+        "energy": {
+          "A": 0,
+          "B": 3
+        },
+        "ap": {
+          "A": 1,
+          "B": 0
+        },
+        "connected": {
+          "A": 2,
+          "B": 1
+        },
+        "node": {
+          "id": "b-1",
+          "position": [
+            1,
+            0
+          ],
+          "shielded": false,
+          "overcharged": false
+        },
+        "usedForces": {
+          "A": [
+            "VOID"
+          ],
+          "B": []
+        }
+      }
+    },
+    {
+      "id": "life_restores_a_node_destroyed_on_the_previous_turn",
+      "forces": {
+        "A": [
+          "LIFE",
+          "TIDE"
+        ],
+        "B": [
+          "NOVA",
+          "VOID"
+        ]
+      },
+      "setup": {
+        "positions": [],
+        "turnNumber": 1,
+        "lastDestruction": {
+          "owner": "A",
+          "nodeId": "a-reborn",
+          "position": [
+            1,
+            0
+          ],
+          "destroyedBy": "B",
+          "turnNumber": 0
+        }
+      },
+      "abilities": [
+        {
+          "seat": "A",
+          "force": "LIFE",
+          "target": [
+            1,
+            0
+          ]
+        }
+      ],
+      "expected": {
+        "energy": {
+          "A": 0,
+          "B": 3
+        },
+        "ap": {
+          "A": 1,
+          "B": 0
+        },
+        "connected": {
+          "A": 3,
+          "B": 2
+        },
+        "node": {
+          "id": "a-reborn",
+          "position": [
+            1,
+            0
+          ],
+          "shielded": false,
+          "overcharged": false
+        },
+        "usedForces": {
+          "A": [
+            "LIFE"
+          ],
+          "B": []
+        }
+      }
+    },
+    {
+      "id": "chaos_suppresses_an_enemy_controlled_relay",
+      "forces": {
+        "A": [
+          "CHAOS",
+          "TIDE"
+        ],
+        "B": [
+          "NOVA",
+          "LIFE"
+        ]
+      },
+      "setup": {
+        "positions": [
+          {
+            "id": "b-1",
+            "position": [
+              -2,
+              0
+            ]
+          }
+        ]
+      },
+      "abilities": [
+        {
+          "seat": "A",
+          "force": "CHAOS",
+          "target": [
+            -2,
+            0
+          ]
+        }
+      ],
+      "expected": {
+        "energy": {
+          "A": 0,
+          "B": 3
+        },
+        "ap": {
+          "A": 1,
+          "B": 0
+        },
+        "connected": {
+          "A": 2,
+          "B": 2
+        },
+        "node": {
+          "id": "b-1",
+          "position": [
+            -2,
+            0
+          ],
+          "shielded": false,
+          "overcharged": false
+        },
+        "usedForces": {
+          "A": [
+            "CHAOS"
+          ],
+          "B": []
+        },
+        "suppressedRelays": [
+          [
+            -2,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "id": "chronos_returns_the_last_moved_friendly_node",
+      "forces": {
+        "A": [
+          "CHRONOS",
+          "TIDE"
+        ],
+        "B": [
+          "NOVA",
+          "LIFE"
+        ]
+      },
+      "setup": {
+        "positions": [
+          {
+            "id": "a-1",
+            "position": [
+              3,
+              -2
+            ]
+          }
+        ],
+        "turnNumber": 3,
+        "lastMove": {
+          "owner": "A",
+          "nodeId": "a-1",
+          "from": [
+            3,
+            -1
+          ],
+          "to": [
+            3,
+            -2
+          ],
+          "turnNumber": 1
+        }
+      },
+      "abilities": [
+        {
+          "seat": "A",
+          "force": "CHRONOS",
+          "source": [
+            3,
+            -2
+          ],
+          "target": [
+            3,
+            -1
+          ]
+        }
+      ],
+      "expected": {
+        "energy": {
+          "A": 0,
+          "B": 3
+        },
+        "ap": {
+          "A": 1,
+          "B": 0
+        },
+        "connected": {
+          "A": 2,
+          "B": 2
+        },
+        "node": {
+          "id": "a-1",
+          "position": [
+            3,
+            -1
+          ],
+          "shielded": false,
+          "overcharged": false
+        },
+        "usedForces": {
+          "A": [
+            "CHRONOS"
+          ],
+          "B": []
+        }
+      }
     }
   ]
 }
