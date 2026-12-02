@@ -385,9 +385,9 @@ export default {
       let historyTablesReady = false;
       try {
         const tables = await env.X12O_DB.prepare(
-          "SELECT COUNT(*) AS count FROM sqlite_master WHERE type = 'table' AND name IN (?, ?)"
-        ).bind("nexus_matches", "nexus_player_match_stats").first();
-        historyTablesReady = Number(tables?.count ?? 0) === 2;
+          "SELECT COUNT(*) AS count FROM sqlite_master WHERE type = 'table' AND name IN (?, ?, ?)"
+        ).bind("nexus_matches", "nexus_player_match_stats", "nexus_match_events").first();
+        historyTablesReady = Number(tables?.count ?? 0) === 3;
       } catch { /* report degraded readiness below */ }
       const checks = {
         durableObjectBinding: Boolean(env.NEXUS_ROOMS),
@@ -458,6 +458,47 @@ export default {
     if (nexusConnect && request.method === "GET") {
       if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return json({ error: "WEBSOCKET_REQUIRED" }, 426);
       return env.NEXUS_ROOMS.getByName(nexusConnect[1]).fetch(request);
+    }
+
+    const nexusReplay = path.match(/^\/v2\/nexus\/matches\/([0-9a-f-]{36})\/replay$/i);
+    if (nexusReplay && request.method === "GET") {
+      const player = await authenticatedPlayer(request, env);
+      if (!player) return json({ error: "UNAUTHORIZED" }, 401);
+      if (!env.X12O_DB) return json({ error: "DATABASE_UNAVAILABLE" }, 503);
+      const match = await env.X12O_DB.prepare(
+        "SELECT m.id, m.format, m.player_a, m.player_b, m.score_a, m.score_b, m.winner, m.finish_reason, m.round_count, m.action_count, m.started_at, m.finished_at, pa.display_name AS player_a_name, pb.display_name AS player_b_name FROM nexus_matches m JOIN players pa ON pa.id = m.player_a JOIN players pb ON pb.id = m.player_b WHERE m.id = ? LIMIT 1"
+      ).bind(nexusReplay[1]).first();
+      if (!match) return json({ error: "MATCH_NOT_FOUND" }, 404);
+      if (match.player_a !== player.id && match.player_b !== player.id) {
+        return json({ error: "FORBIDDEN" }, 403);
+      }
+      const stored = await env.X12O_DB.prepare(
+        "SELECT sequence, event_id, schema_version, event_type, actor, state_revision, occurred_at, payload_json FROM nexus_match_events WHERE match_id = ? ORDER BY sequence ASC LIMIT 1000"
+      ).bind(match.id).all();
+      const events = (stored.results ?? []).map((event) => ({
+        sequence: event.sequence,
+        eventId: event.event_id,
+        schemaVersion: event.schema_version,
+        type: event.event_type,
+        actor: event.actor,
+        revision: event.state_revision,
+        timestamp: event.occurred_at,
+        payload: (() => {
+          try { return JSON.parse(event.payload_json); } catch { return {}; }
+        })(),
+      }));
+      return json({
+        replayVersion: 1,
+        match: {
+          id: match.id, format: match.format,
+          players: { A: match.player_a_name, B: match.player_b_name },
+          scores: { A: match.score_a, B: match.score_b },
+          winner: match.winner, finishReason: match.finish_reason,
+          roundCount: match.round_count, eventCount: events.length,
+          startedAt: match.started_at, finishedAt: match.finished_at,
+        },
+        events,
+      });
     }
 
     if (path === "/v1/players" && request.method === "POST") {
