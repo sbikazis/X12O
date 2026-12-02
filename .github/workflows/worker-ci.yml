@@ -412,6 +412,71 @@ jobs:
           assert.equal(ranked.find((player) => player.id === playerCreated.player.id).matches_played, 1);
           assert.equal(ranked.find((player) => player.id === guestCreated.player.id).matches_played, 1);
 
+          const unauthNexus = await fetch(base + '/v2/nexus/rooms', {
+            method: 'POST', headers: {'content-type': 'application/json'},
+            body: JSON.stringify({forces: ['VOID', 'TIDE']}),
+          });
+          assert.equal(unauthNexus.status, 401);
+          const nexusCreateResponse = await fetch(base + '/v2/nexus/rooms', {
+            method: 'POST',
+            headers: {'content-type': 'application/json', Authorization: 'Bearer ' + playerCreated.token},
+            body: JSON.stringify({forces: ['VOID', 'TIDE']}),
+          });
+          assert.equal(nexusCreateResponse.status, 201);
+          const nexusCreated = await nexusCreateResponse.json();
+          assert.equal(nexusCreated.protocol, 1);
+          assert.equal(nexusCreated.seat, 'A');
+          assert.equal(nexusCreated.state.status, 'waiting');
+          assert.equal(nexusCreated.state.protocol, 1);
+          const nexusJoinResponse = await fetch(base + '/v2/nexus/rooms/' + nexusCreated.roomCode + '/join', {
+            method: 'POST',
+            headers: {'content-type': 'application/json', Authorization: 'Bearer ' + guestCreated.token},
+            body: JSON.stringify({forces: ['NOVA', 'LIFE']}),
+          });
+          assert.equal(nexusJoinResponse.status, 200);
+          const nexusJoined = await nexusJoinResponse.json();
+          assert.equal(nexusJoined.seat, 'B');
+          assert.equal(nexusJoined.state.status, 'playing');
+          assert.equal(nexusJoined.state.state.nodes.length, 4);
+          const nexusSnapshotResponse = await fetch(base + '/v2/nexus/rooms/' + nexusCreated.roomCode);
+          assert.equal(nexusSnapshotResponse.status, 200);
+          const nexusSnapshot = await nexusSnapshotResponse.json();
+          assert.equal(nexusSnapshot.state.state.protocol, 1);
+          const nexusSocketUrl = base.replace('http:', 'ws:') + '/v2/nexus/rooms/' + nexusCreated.roomCode + '/connect';
+          const openNexusSocket = (token) => new Promise((resolve, reject) => {
+            const socket = new WebSocket(nexusSocketUrl, {headers: {Authorization: 'Bearer ' + token}});
+            socket.once('open', () => resolve(socket));
+            socket.once('error', reject);
+          });
+          const nexusHostSocket = await openNexusSocket(nexusCreated.token);
+          const nexusGuestSocket = await openNexusSocket(nexusJoined.token);
+          assert.equal((await nextMessage(nexusHostSocket)).state.protocol, 1);
+          assert.equal((await nextMessage(nexusGuestSocket)).state.protocol, 1);
+          const nexusHostUpdate = nextMessage(nexusHostSocket);
+          const nexusGuestUpdate = nextMessage(nexusGuestSocket);
+          nexusHostSocket.send(JSON.stringify({
+            protocol: 1, type: 'action', seq: 0,
+            action: {type: 'deploy', target: [3, -2]},
+          }));
+          const nexusUpdates = await Promise.all([nexusHostUpdate, nexusGuestUpdate]);
+          assert.equal(nexusUpdates[0].state.revision, 1);
+          assert.equal(nexusUpdates[1].state.nodes.length, 5);
+          const nexusStale = nextMessage(nexusGuestSocket);
+          nexusGuestSocket.send(JSON.stringify({
+            protocol: 1, type: 'action', seq: 0, action: {type: 'wait'},
+          }));
+          assert.equal((await nexusStale).code, 'STALE_COMMAND');
+          const nexusHostTurn = nextMessage(nexusHostSocket);
+          const nexusGuestTurn = nextMessage(nexusGuestSocket);
+          nexusHostSocket.send(JSON.stringify({
+            protocol: 1, type: 'action', seq: 1, action: {type: 'wait'},
+          }));
+          const nexusTurnUpdates = await Promise.all([nexusHostTurn, nexusGuestTurn]);
+          assert.equal(nexusTurnUpdates[0].state.active, 'B');
+          assert.equal(nexusTurnUpdates[1].state.ap.B, 2);
+          nexusHostSocket.close();
+          nexusGuestSocket.close();
+
           console.log('Authenticated matchmaking, persistent match history, rating and XP lifecycle passed.');
 
           NODE
