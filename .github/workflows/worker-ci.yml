@@ -414,7 +414,7 @@ jobs:
 
           const unauthNexus = await fetch(base + '/v2/nexus/rooms', {
             method: 'POST', headers: {'content-type': 'application/json'},
-            body: JSON.stringify({forces: ['VOID', 'TIDE'], format: 'quick_rift'}),
+            body: JSON.stringify({forces: ['VOID', 'TIDE']}),
           });
           assert.equal(unauthNexus.status, 401);
           const invalidNexusCreate = await fetch(base + '/v2/nexus/rooms', {
@@ -426,7 +426,7 @@ jobs:
           const nexusCreateResponse = await fetch(base + '/v2/nexus/rooms', {
             method: 'POST',
             headers: {'content-type': 'application/json', Authorization: 'Bearer ' + playerCreated.token},
-            body: JSON.stringify({forces: ['VOID', 'TIDE']}),
+            body: JSON.stringify({forces: ['VOID', 'TIDE'], format: 'quick_rift'}),
           });
           assert.equal(nexusCreateResponse.status, 201);
           const nexusCreated = await nexusCreateResponse.json();
