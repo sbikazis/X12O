@@ -484,6 +484,13 @@ jobs:
           const nexusTurnUpdates = await Promise.all([nexusHostTurn, nexusGuestTurn]);
           assert.equal(nexusTurnUpdates[0].state.active, 'B');
           assert.equal(nexusTurnUpdates[1].state.ap.B, 2);
+          const surrenderHostUpdate = nextMessage(nexusHostSocket);
+          const surrenderGuestUpdate = nextMessage(nexusGuestSocket);
+          nexusHostSocket.send(JSON.stringify({protocol: 1, type: 'surrender', seq: 3}));
+          const surrenderUpdates = await Promise.all([surrenderHostUpdate, surrenderGuestUpdate]);
+          assert.equal(surrenderUpdates[0].state.status, 'finished');
+          assert.equal(surrenderUpdates[1].state.winner, 'B');
+          assert.equal(surrenderUpdates[0].state.finishReason, 'surrender');
           nexusHostSocket.close();
           nexusGuestSocket.close();
 
