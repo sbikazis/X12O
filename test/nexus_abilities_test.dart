@@ -70,6 +70,27 @@ void main() {
     expect(NexusEngine.connectedNodeIds(ownersNextTurn, NexusPlayer.alpha), isNot(contains('a-lost')));
   });
 
+  test('TIDE reconnects a disconnected node to an existing connected node', () {
+    final state = fixture(
+      active: NexusPlayer.alpha,
+      forces: {NexusForce.tide},
+      nodes: [
+        n('a-root', NexusPlayer.alpha, 3, -1),
+        n('a-link', NexusPlayer.alpha, 2, -1),
+        n('a-lost', NexusPlayer.alpha, 0, 0),
+      ],
+    );
+    expect(NexusEngine.connectedNodeIds(state, NexusPlayer.alpha), isNot(contains('a-lost')));
+    final action = NexusAbilityEngine.legalActions(state).firstWhere(
+      (candidate) => candidate.force == NexusForce.tide &&
+          candidate.source == const HexCoord(0, 0) &&
+          candidate.target == const HexCoord(2, -1),
+    );
+    final next = NexusAbilityEngine.apply(state, action);
+    expect(NexusEngine.connectedNodeIds(next, NexusPlayer.alpha), contains('a-lost'));
+    expect(next.nodes.values, hasLength(3));
+  });
+
   test('NOVA grants an overcharge shield', () {
     final state = fixture(
       active: NexusPlayer.alpha, forces: {NexusForce.nova},
