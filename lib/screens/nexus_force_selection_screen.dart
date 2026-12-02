@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app.dart';
 import '../game/nexus/nexus_types.dart';
+import '../game/nexus/nexus_ai.dart';
 import '../game/nexus/nexus_clock.dart';
 import 'nexus_match_screen.dart';
 import 'nexus_tutorial_screen.dart';
@@ -17,6 +18,7 @@ class NexusForceSelectionScreen extends StatefulWidget {
 
 class _NexusForceSelectionScreenState extends State<NexusForceSelectionScreen> {
   NexusMatchFormat _format = NexusMatchFormat.standardNexus;
+  NexusAiDifficulty _aiDifficulty = NexusAiDifficulty.strategist;
   final Set<NexusForce> _alpha = {};
   final Set<NexusForce> _beta = {};
   NexusPlayer _selecting = NexusPlayer.alpha;
@@ -61,6 +63,7 @@ class _NexusForceSelectionScreenState extends State<NexusForceSelectionScreen> {
         vsAi: widget.vsAi,
         selectedForces: selected,
         format: _format,
+        aiDifficulty: _aiDifficulty,
       ),
     ));
   }
@@ -119,6 +122,27 @@ class _NexusForceSelectionScreenState extends State<NexusForceSelectionScreen> {
                       if (value != null) setState(() => _format = value);
                     },
                   ),
+                  if (widget.vsAi) ...[
+                    const SizedBox(height: 10),
+                    DropdownButtonFormField<NexusAiDifficulty>(
+                      value: _aiDifficulty,
+                      dropdownColor: Palette.panel,
+                      decoration: const InputDecoration(
+                        labelText: 'AI STRENGTH',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                      items: NexusAiDifficulty.values.map((level) =>
+                        DropdownMenuItem(
+                          value: level,
+                          child: Text(level.label),
+                        ),
+                      ).toList(),
+                      onChanged: (value) {
+                        if (value != null) setState(() => _aiDifficulty = value);
+                      },
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   Row(children: [
                     for (var i = 0; i < 2; i++) ...[
