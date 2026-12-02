@@ -45,7 +45,8 @@ export class NexusRoom extends DurableObject {
     }
     if (!NEXUS_FORMATS[format]) throw new Error("INVALID_MATCH_FORMAT");
     const room = {
-      protocol: 1, code, status: "waiting", format, createdAt: now, expiresAt: now + ROOM_TTL,
+      protocol: 1, code, matchId: crypto.randomUUID(), status: "waiting",
+      format, createdAt: now, expiresAt: now + ROOM_TTL, resultPersisted: false,
       clock: null,
       players: { A: { id: player.id, name: cleanName(player.name) }, B: null },
       tokens: { A: token, B: null }, forces: { A: forces, B: null }, state: null,
@@ -87,6 +88,7 @@ export class NexusRoom extends DurableObject {
     return {
       protocol: room.protocol,
       roomCode: room.code,
+      matchId: room.matchId,
       status: room.state?.status === "finished" ? "finished" : room.status,
       format: room.format,
       clock: room.clock,
@@ -134,14 +136,17 @@ export class NexusRoom extends DurableObject {
       if (room.clock.rounds > 0 && room.clock.roundRemainingMs <= 0) {
         this.finishRound(room, now);
         this.save(room);
-        await this.scheduleAlarm(room);
         this.broadcastState(room);
+        if (room.state.status === "finished") await this.persistResult(room);
+        await this.scheduleAlarm(room);
         return;
       }
       if (room.clock.banksMs[room.state.active] <= 0) {
         this.finishByForfeit(room, room.state.active, "time_forfeit");
         this.save(room);
         this.broadcastState(room);
+        await this.persistResult(room);
+        await this.scheduleAlarm(room);
         return;
       }
       if (now >= room.clock.actionDeadlineAt) {
@@ -177,8 +182,9 @@ export class NexusRoom extends DurableObject {
       }
       room.updatedAt = now;
       this.save(room);
-      await this.scheduleAlarm(room);
       this.broadcastState(room);
+      if (room.state.status === "finished") await this.persistResult(room);
+      await this.scheduleAlarm(room);
     } catch (error) {
       try {
         socket.send(JSON.stringify({
@@ -242,8 +248,42 @@ export class NexusRoom extends DurableObject {
     room.clock.actionDeadlineAt = 0;
   }
 
+  async persistResult(room) {
+    if (room.resultPersisted || room.state?.status !== "finished" || !this.env.X12O_DB) return;
+    try {
+      const winner = room.state.winner ?? "draw";
+      const resultFor = (seat) => winner === "draw" ? "draw" : winner === seat ? "win" : "loss";
+      const db = this.env.X12O_DB;
+      await db.batch([
+        db.prepare(
+          "INSERT OR IGNORE INTO nexus_matches (id, format, status, player_a, player_b, score_a, score_b, winner, finish_reason, round_count, action_count, scorecards_json, started_at, finished_at) VALUES (?, ?, 'finished', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        ).bind(
+          room.matchId, room.format, room.players.A.id, room.players.B.id,
+          room.clock?.totals?.A ?? 0, room.clock?.totals?.B ?? 0,
+          winner, room.state.finishReason ?? "unknown",
+          room.clock?.scorecards?.length ?? 0, room.state.revision,
+          JSON.stringify(room.clock?.scorecards ?? []), room.startedAt ?? room.createdAt,
+          Date.now(),
+        ),
+        db.prepare(
+          "INSERT OR IGNORE INTO nexus_player_match_stats (player_id, match_id, seat, result, points) VALUES (?, ?, 'A', ?, ?)"
+        ).bind(room.players.A.id, room.matchId, resultFor("A"), room.clock?.totals?.A ?? 0),
+        db.prepare(
+          "INSERT OR IGNORE INTO nexus_player_match_stats (player_id, match_id, seat, result, points) VALUES (?, ?, 'B', ?, ?)"
+        ).bind(room.players.B.id, room.matchId, resultFor("B"), room.clock?.totals?.B ?? 0),
+      ]);
+      room.resultPersisted = true;
+      this.save(room);
+    } catch {
+      room.resultPersisted = false;
+      this.save(room);
+    }
+  }
+
   async scheduleAlarm(room) {
-    let at = room.expiresAt;
+    let at = room.status === "finished" && !room.resultPersisted
+      ? Math.min(room.expiresAt, Date.now() + 30_000)
+      : room.expiresAt;
     if (room.status === "playing" && room.clock?.status === "playing") {
       const clock = room.clock;
       at = Math.min(at, clock.actionDeadlineAt);
@@ -278,6 +318,11 @@ export class NexusRoom extends DurableObject {
       }
       return;
     }
+    if (room.status === "finished") {
+      await this.persistResult(room);
+      await this.scheduleAlarm(room);
+      return;
+    }
     if (room.status === "playing" && room.clock?.status === "break") {
       room.state = beginNexusRound(room.state, room.clock.round % 2 === 0 ? "B" : "A");
       beginRoundClock(room.clock, now);
@@ -298,8 +343,9 @@ export class NexusRoom extends DurableObject {
         this.applyActionTimeout(room, now);
       }
       this.save(room);
-      await this.scheduleAlarm(room);
       this.broadcastState(room);
+      if (room.state.status === "finished") await this.persistResult(room);
+      await this.scheduleAlarm(room);
       return;
     }
     await this.ctx.storage.setAlarm(room.expiresAt);
