@@ -396,7 +396,7 @@ export default {
             code, token, player: { id: player.id, name: player.display_name },
             forces: body.forces, format, now: Date.now(),
           });
-          return json({ protocol: 1, roomCode: code, seat: "A", token,
+          return json({ protocol: 1, roomCode: code, matchId: state.matchId, seat: "A", token,
             inviteUrl: new URL("/v2/nexus/rooms/" + code, url.origin).toString(), state }, 201);
         } catch (error) {
           if (error instanceof Error && error.message === "ROOM_CODE_TAKEN") continue;
@@ -418,7 +418,7 @@ export default {
         const state = await env.NEXUS_ROOMS.getByName(nexusJoin[1]).joinRoom({
           token, player: { id: player.id, name: player.display_name }, forces: body.forces,
         });
-        return json({ protocol: 1, roomCode: nexusJoin[1], seat: "B", token, state });
+        return json({ protocol: 1, roomCode: nexusJoin[1], matchId: state.matchId, seat: "B", token, state });
       } catch (error) {
         const message = error instanceof Error ? error.message : "ROOM_JOIN_FAILED";
         return json({ error: message }, message === "ROOM_NOT_FOUND" ? 404 : 409);
