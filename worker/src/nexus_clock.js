@@ -1,10 +1,10 @@
 import { RELAYS, connectedNodeIds, keyOf } from "./nexus_rules.js";
 
 export const NEXUS_FORMATS = Object.freeze({
-  quick_rift: { rounds: 1, roundMs: 300_000, breakMs: 0, bankMs: 180_000 },
-  standard_nexus: { rounds: 3, roundMs: 180_000, breakMs: 30_000, bankMs: 110_000 },
-  champions_rift: { rounds: 3, roundMs: 300_000, breakMs: 45_000, bankMs: 180_000 },
-  endless_convergence: { rounds: 0, roundMs: 0, breakMs: 0, bankMs: 300_000 },
+  quick_rift: { rounds: 1, roundMs: 300_000, breakMs: 0, bankMs: 180_000, reconnectGraceMs: 45_000 },
+  standard_nexus: { rounds: 3, roundMs: 180_000, breakMs: 30_000, bankMs: 110_000, reconnectGraceMs: 45_000 },
+  champions_rift: { rounds: 3, roundMs: 300_000, breakMs: 45_000, bankMs: 180_000, reconnectGraceMs: 45_000 },
+  endless_convergence: { rounds: 0, roundMs: 0, breakMs: 0, bankMs: 300_000, reconnectGraceMs: 45_000 },
 });
 
 const outerRelays = RELAYS.filter(([q, r]) => q !== 0 || r !== 0);
