@@ -1,7 +1,12 @@
 import { DurableObject } from "cloudflare:workers";
 import {
-  createNexusState, applyNexusAction, applyNexusAbility, publicNexusState, NEXUS_FORCES,
+  createNexusState, applyNexusAction, applyNexusAbility, beginNexusRound,
+  publicNexusState, NEXUS_FORCES,
 } from "./nexus_rules.js";
+import {
+  NEXUS_FORMATS, createNexusClock, beginRoundClock, accrueNexusClock,
+  judgeNexusRound, compareNexusTotals,
+} from "./nexus_clock.js";
 
 const ROOM_TTL = 24 * 60 * 60 * 1000;
 const cleanName = (value) => typeof value === "string"
@@ -32,14 +37,16 @@ export class NexusRoom extends DurableObject {
     );
   }
 
-  async createRoom({ code, token, player, forces, now = Date.now() }) {
+  async createRoom({ code, token, player, forces, format = "standard_nexus", now = Date.now() }) {
     if (this.load()) throw new Error("ROOM_CODE_TAKEN");
     if (!Array.isArray(forces) || forces.length !== 2 ||
         new Set(forces).size !== 2 || forces.some((force) => !NEXUS_FORCES.includes(force))) {
       throw new Error("INVALID_FORCE_SELECTION");
     }
+    if (!NEXUS_FORMATS[format]) throw new Error("INVALID_MATCH_FORMAT");
     const room = {
-      protocol: 1, code, status: "waiting", createdAt: now, expiresAt: now + ROOM_TTL,
+      protocol: 1, code, status: "waiting", format, createdAt: now, expiresAt: now + ROOM_TTL,
+      clock: null,
       players: { A: { id: player.id, name: cleanName(player.name) }, B: null },
       tokens: { A: token, B: null }, forces: { A: forces, B: null }, state: null,
     };
@@ -67,8 +74,11 @@ export class NexusRoom extends DurableObject {
     });
     room.status = "playing";
     room.startedAt = Date.now();
+    room.clock = createNexusClock(room.format, room.startedAt);
+    beginRoundClock(room.clock, room.startedAt);
     this.save(room);
-    this.broadcast({ type: "state", state: publicNexusState(room.state) });
+    await this.scheduleAlarm(room);
+    this.broadcast({ type: "state", state: publicNexusState(room.state), clock: room.clock });
     return this.snapshot(room);
   }
 
@@ -78,6 +88,8 @@ export class NexusRoom extends DurableObject {
       protocol: room.protocol,
       roomCode: room.code,
       status: room.state?.status === "finished" ? "finished" : room.status,
+      format: room.format,
+      clock: room.clock,
       expiresAt: room.expiresAt,
       players: { A: room.players.A?.name ?? null, B: room.players.B?.name ?? null },
       state: room.state ? publicNexusState(room.state) : null,
@@ -105,7 +117,7 @@ export class NexusRoom extends DurableObject {
     const pair = new WebSocketPair(), client = pair[0], server = pair[1];
     server.serializeAttachment({ seat });
     this.ctx.acceptWebSocket(server);
-    server.send(JSON.stringify({ type: "state", state: publicNexusState(room.state), seat, protocol: 1 }));
+    server.send(JSON.stringify({ type: "state", state: publicNexusState(room.state), clock: room.clock, seat, protocol: 1 }));
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -115,16 +127,38 @@ export class NexusRoom extends DurableObject {
       if (!seat || typeof message !== "string" || message.length > 4096) throw new Error("INVALID_MESSAGE");
       const command = JSON.parse(message);
       const room = this.load();
-      if (!room || room.status !== "playing") throw new Error("MATCH_NOT_ACTIVE");
-      if (!Number.isInteger(command.seq) || command.seq !== room.state.revision) throw new Error("STALE_COMMAND");
+      if (!room || room.status !== "playing" || !room.clock || room.clock.status !== "playing") throw new Error("MATCH_NOT_ACTIVE");
       if (command.protocol !== 1) throw new Error("UNSUPPORTED_PROTOCOL");
+      const now = Date.now();
+      accrueNexusClock(room.clock, room.state, now);
+      if (room.clock.banksMs[room.state.active] <= 0) {
+        this.finishByForfeit(room, room.state.active, "time_forfeit");
+        this.save(room);
+        this.broadcastState(room);
+        return;
+      }
+      if (room.clock.rounds > 0 && room.clock.roundRemainingMs <= 0) {
+        this.finishRound(room, now);
+        this.save(room);
+        await this.scheduleAlarm(room);
+        this.broadcastState(room);
+        return;
+      }
+      if (now >= room.clock.actionDeadlineAt) {
+        this.applyActionTimeout(room, now);
+        this.save(room);
+        await this.scheduleAlarm(room);
+        this.broadcastState(room);
+        return;
+      }
+      if (!Number.isInteger(command.seq) || command.seq !== room.state.revision) throw new Error("STALE_COMMAND");
+      if (room.state.active !== seat) throw new Error("NOT_YOUR_TURN");
       let next;
       if (command.type === "action") {
         next = applyNexusAction(room.state, seat, command.action);
       } else if (command.type === "ability") {
         next = applyNexusAbility(room.state, seat, command.ability);
       } else if (command.type === "surrender") {
-        if (room.state.status !== "playing") throw new Error("MATCH_NOT_ACTIVE");
         next = structuredClone(room.state);
         next.status = "finished";
         next.winner = seat === "A" ? "B" : "A";
@@ -134,10 +168,16 @@ export class NexusRoom extends DurableObject {
         throw new Error("INVALID_COMMAND");
       }
       room.state = next;
-      if (next.status === "finished") room.status = "finished";
-      room.updatedAt = Date.now();
+      if (next.status === "finished") {
+        room.status = "finished";
+        room.clock.status = "finished";
+      } else {
+        room.clock.actionDeadlineAt = now + 25_000;
+      }
+      room.updatedAt = now;
       this.save(room);
-      this.broadcast({ type: "state", state: publicNexusState(next) });
+      await this.scheduleAlarm(room);
+      this.broadcastState(room);
     } catch (error) {
       try {
         socket.send(JSON.stringify({
@@ -147,6 +187,70 @@ export class NexusRoom extends DurableObject {
         }));
       } catch { /* socket closed */ }
     }
+  }
+
+  finishByForfeit(room, loser, reason) {
+    room.state.status = "finished";
+    room.state.winner = loser === "A" ? "B" : "A";
+    room.state.finishReason = reason;
+    room.state.revision++;
+    room.status = "finished";
+    room.clock.status = "finished";
+  }
+
+  applyActionTimeout(room, now) {
+    const loser = room.state.active;
+    room.clock.violations[loser]++;
+    if (room.clock.violations[loser] >= 3) {
+      this.finishByForfeit(room, loser, "action_timeout_forfeit");
+      return;
+    }
+    room.state = applyNexusAction(room.state, loser, { type: "wait" });
+    if (room.state.status === "finished") {
+      room.status = "finished";
+      room.clock.status = "finished";
+    } else {
+      room.clock.actionDeadlineAt = now + 25_000;
+    }
+  }
+
+  finishRound(room, now) {
+    const card = judgeNexusRound(room.clock);
+    room.clock.scorecards.push(card);
+    room.clock.totals.A += card.scores.A;
+    room.clock.totals.B += card.scores.B;
+    if (room.clock.round >= room.clock.rounds) {
+      const winner = compareNexusTotals(room.clock.totals, room.clock.scorecards);
+      room.state.status = "finished";
+      room.state.winner = winner;
+      room.state.finishReason = winner === "draw" ? "judges_draw" : "judges_decision";
+      room.state.revision++;
+      room.status = "finished";
+      room.clock.status = "finished";
+      return;
+    }
+    room.clock.round++;
+    room.clock.status = "break";
+    room.clock.breakRemainingMs = NEXUS_FORMATS[room.format].breakMs;
+    room.clock.lastTickAt = now;
+    room.clock.actionDeadlineAt = 0;
+  }
+
+  async scheduleAlarm(room) {
+    let at = room.expiresAt;
+    if (room.status === "playing" && room.clock?.status === "playing") {
+      const clock = room.clock;
+      at = Math.min(at, clock.actionDeadlineAt);
+      at = Math.min(at, Date.now() + clock.banksMs[room.state.active]);
+      if (clock.rounds > 0) at = Math.min(at, Date.now() + clock.roundRemainingMs);
+    } else if (room.status === "playing" && room.clock?.status === "break") {
+      at = Math.min(at, Date.now() + room.clock.breakRemainingMs);
+    }
+    await this.ctx.storage.setAlarm(Math.max(Date.now() + 250, at));
+  }
+
+  broadcastState(room) {
+    this.broadcast({ type: "state", state: publicNexusState(room.state), clock: room.clock });
   }
 
   broadcast(message) {
@@ -159,9 +263,39 @@ export class NexusRoom extends DurableObject {
   }
 
   async alarm() {
-    this.ctx.storage.sql.exec("DELETE FROM nexus_room_state WHERE id = 1");
-    for (const socket of this.ctx.getWebSockets()) {
-      try { socket.close(4000, "NEXUS room expired"); } catch { /* already closed */ }
+    const room = this.load();
+    const now = Date.now();
+    if (!room || now >= room.expiresAt) {
+      this.ctx.storage.sql.exec("DELETE FROM nexus_room_state WHERE id = 1");
+      for (const socket of this.ctx.getWebSockets()) {
+        try { socket.close(4000, "NEXUS room expired"); } catch { /* already closed */ }
+      }
+      return;
     }
+    if (room.status === "playing" && room.clock?.status === "break") {
+      room.state = beginNexusRound(room.state, room.clock.round % 2 === 0 ? "B" : "A");
+      beginRoundClock(room.clock, now);
+      room.status = "playing";
+      this.save(room);
+      await this.scheduleAlarm(room);
+      this.broadcastState(room);
+      return;
+    }
+    if (room.status === "playing" && room.clock?.status === "playing") {
+      accrueNexusClock(room.clock, room.state, now);
+      const active = room.state.active;
+      if (room.clock.banksMs[active] <= 0) {
+        this.finishByForfeit(room, active, "time_forfeit");
+      } else if (room.clock.rounds > 0 && room.clock.roundRemainingMs <= 0) {
+        this.finishRound(room, now);
+      } else if (now >= room.clock.actionDeadlineAt) {
+        this.applyActionTimeout(room, now);
+      }
+      this.save(room);
+      await this.scheduleAlarm(room);
+      this.broadcastState(room);
+      return;
+    }
+    await this.ctx.storage.setAlarm(room.expiresAt);
   }
 }
