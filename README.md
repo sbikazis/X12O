@@ -14,7 +14,7 @@ X12O is transitioning from its original 12×12 XO/Classic and Arena game into **
 - Local/AI NEXUS match flow, force selection and an interactive rules tutorial.
 - Private NEXUS rooms using a separate versioned Cloudflare Worker/Durable Object protocol, server-owned rules and clocks, WebSocket updates, reconnect snapshots and NEXUS match history.
 
-**Important limitations:** NEXUS online currently supports private invite-code rooms, not public NEXUS matchmaking. The NEXUS AI currently uses a deterministic one-ply evaluator; the four GDD strength levels are not complete. Email/Google authentication, full guest linking, event-based replay, NEXUS seasons/ranked queue, full NEXUS localization and balance simulation remain unfinished. Two-device live validation is still a release gate.
+**Important limitations:** NEXUS online currently supports private invite-code rooms, not public NEXUS matchmaking. The local NEXUS AI now offers four selectable levels (INITIATE, STRATEGIST, COMMANDER and NEXUS), with deeper bounded opponent-response search at higher levels; strategic personas and full balance benchmarks remain unfinished. Email/Google authentication, full guest linking, event-based replay, NEXUS seasons/ranked queue, full NEXUS localization and balance simulation remain unfinished. Two-device live validation is still a release gate.
 
 ## Legacy compatibility
 
