@@ -49,6 +49,19 @@ Supported base actions: `deploy`, `move`, `strike`, `fortify`, `wait`. Force com
 - Round scorecards allocate 100 points across outer Relay control, network integrity, central Relay control, tactical impact and constellation mastery; final ties use objective-based tie-breakers.
 - Endless Convergence has no global round timer and uses a 5-minute personal bank.
 
-## Release boundary
+## Current release boundary
 
-The server room, core actions, victory adjudication, surrender, timed rounds and scorecards are being built and verified as a separate protocol. The Flutter online NEXUS match screen, ranked D1 result persistence, production deployment and end-to-end live-device validation are still required before enabling the mode to players. The existing 12×12 online experience remains untouched.
+Implemented in the repository:
+- Separate versioned NEXUS room API and NexusRoom Durable Object; the legacy /v1 room protocol and its Durable Object classes are preserved.
+- Private-room create/join, two-force selection per player, server-owned actions and clocks, reconnect snapshots, surrender, and round adjudication.
+- Flutter private-room lobby and online match screen, with server snapshots as the only source of truth for board state.
+- Additive D1 migration for NEXUS match history, idempotent result persistence, and inclusion of NEXUS results in the existing authenticated player-history endpoint.
+- Worker smoke coverage for authenticated room creation/joining, WebSocket state synchronization, stale-command rejection, surrender and history persistence.
+
+Not yet a public release:
+- Production Worker deployment and application of the additive D1 migration must be completed against the existing Cloudflare resources without replacing existing Durable Object namespaces.
+- Live-device validation across two independent player accounts, reconnect during a real match, clock expiry and round transition is still required.
+- Public matchmaking for NEXUS is not implemented in this phase; NEXUS currently uses private room codes. Legacy matchmaking remains available for legacy modes.
+- Email/Google account identity and ranked anti-abuse policy are separate account-system work; this protocol authenticates through the current player token.
+
+Do not advertise NEXUS Online as production-ready until deployment and the two-device validation pass.
