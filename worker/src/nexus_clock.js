@@ -54,6 +54,11 @@ export function beginRoundClock(clock, now = Date.now()) {
   };
 }
 
+export function suddenConvergenceFirstPlayer(lastRoundOpener) {
+  if (lastRoundOpener !== "A" && lastRoundOpener !== "B") throw new Error("INVALID_FIRST_PLAYER");
+  return lastRoundOpener === "A" ? "B" : "A";
+}
+
 export const SUDDEN_CONVERGENCE_MS = 60_000;
 
 export function beginSuddenConvergence(clock, now = Date.now()) {
