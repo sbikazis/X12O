@@ -7,7 +7,7 @@ import 'package:x12o/game/nexus/nexus_state.dart';
 import 'package:x12o/game/nexus/nexus_types.dart';
 
 List<Set<NexusForce>> _allForcePairs() {
-  final forces = NexusForce.values;
+  const forces = NexusForce.values;
   return [
     for (var i = 0; i < forces.length; i++)
       for (var j = i + 1; j < forces.length; j++)
