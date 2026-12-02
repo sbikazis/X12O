@@ -1,7 +1,9 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'avatar_crop_screen.dart';
 import 'package:country_picker/country_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -81,16 +83,21 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
   Future<void> _choosePhoto() async {
     final picked = await ImagePicker().pickImage(
       source: ImageSource.gallery,
-      maxWidth: 900,
-      maxHeight: 900,
-      imageQuality: 86,
+      maxWidth: 1600,
+      maxHeight: 1600,
+      imageQuality: 95,
     );
-    if (picked == null) return;
-    final directory = await getApplicationDocumentsDirectory();
-    final extension = picked.path.contains('.') ? picked.path.split('.').last : 'jpg';
-    final destination = File('${directory.path}/x12o_avatar.$extension');
-    await File(picked.path).copy(destination.path);
-    if (mounted) setState(() => _avatarPath = destination.path);
+    if (picked == null || !mounted) return;
+    final imageBytes = await File(picked.path).readAsBytes();
+    if (!mounted) return;
+    final cropped = await Navigator.of(context).push<Uint8List>(
+      MaterialPageRoute(builder: (_) => AvatarCropScreen(imageBytes: imageBytes)),
+    );
+    if (cropped == null || !mounted) return;
+    final dir = await getApplicationDocumentsDirectory();
+    final file = File('${dir.path}/x12o_avatar.png');
+    await file.writeAsBytes(cropped, flush: true);
+    if (mounted) setState(() => ${path.includes("onboarding")?"avatar":"_avatarPath"} = file.path);
   }
 
   Future<void> _save() async {
