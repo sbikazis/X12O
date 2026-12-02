@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -33,6 +32,7 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
   NexusForce? _selectedForce;
   HexCoord? _source;
   bool _draw = false;
+  int _revision = 0;
 
   NexusPlayer get _mySeat =>
       widget.session.seat == 'A' ? NexusPlayer.alpha : NexusPlayer.beta;
@@ -42,6 +42,7 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
   @override
   void initState() {
     super.initState();
+    _revision = (widget.session.state['revision'] as num?)?.toInt() ?? 0;
     _state = _parseState(widget.session.state, const {});
     _connect();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -176,23 +177,29 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
       _subscription = _connection!.messages.listen(
         _onMessage,
         onError: (Object error) {
-          if (mounted) setState(() {
-            _connecting = false;
-            _connectionError = 'Connection interrupted. Reconnect to resync.';
-          });
+          if (mounted) {
+            setState(() {
+              _connecting = false;
+              _connectionError = 'Connection interrupted. Reconnect to resync.';
+            });
+          }
         },
         onDone: () {
-          if (mounted && !_state.finished) setState(() {
-            _connecting = false;
-            _connectionError = 'Connection lost. Reconnect to continue.';
-          });
+          if (mounted && !_state.finished) {
+            setState(() {
+              _connecting = false;
+              _connectionError = 'Connection lost. Reconnect to continue.';
+            });
+          }
         },
       );
     } catch (_) {
-      if (mounted) setState(() {
-        _connecting = false;
-        _connectionError = 'Could not connect to the NEXUS server.';
-      });
+      if (mounted) {
+        setState(() {
+          _connecting = false;
+          _connectionError = 'Could not connect to the NEXUS server.';
+        });
+      }
     }
   }
 
@@ -207,6 +214,7 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
       );
       if (mounted) setState(() {
         _state = next;
+        _revision = ((message['state'] as Map)['revision'] as num?)?.toInt() ?? _revision;
         _clock = clock;
         _clockReceivedAt = DateTime.now();
         _connecting = false;
@@ -263,15 +271,19 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
       final choices = _legalAbilities.where((action) => action.force == _selectedForce);
       final needsSource = choices.any((action) => action.source != null);
       if (needsSource && _source == null) {
-        if (choices.any((action) => action.source == cell)) setState(() => _source = cell);
+        if (choices.any((action) => action.source == cell)) {
+          setState(() => _source = cell);
+        }
         return;
       }
       final action = choices.where((item) =>
         (_source == null || item.source == _source) && item.target == cell,
       ).firstOrNull;
-      if (action == null) return;
+      if (action == null) {
+        return;
+      }
       _connection!.sendAbility(
-        revision: _state.revision,
+        revision: _revision,
         ability: {
           'force': action.force.title,
           if (action.source != null) 'source': [action.source!.q, action.source!.r],
