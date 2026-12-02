@@ -50,6 +50,7 @@ export class NexusRoom extends DurableObject {
       clock: null,
       players: { A: { id: player.id, name: cleanName(player.name) }, B: null },
       tokens: { A: token, B: null }, forces: { A: forces, B: null }, state: null,
+      disconnectedAt: { A: null, B: null },
     };
     this.save(room);
     await this.ctx.storage.setAlarm(room.expiresAt);
@@ -119,8 +120,39 @@ export class NexusRoom extends DurableObject {
     const pair = new WebSocketPair(), client = pair[0], server = pair[1];
     server.serializeAttachment({ seat });
     this.ctx.acceptWebSocket(server);
+    // A reconnect restores the same authenticated seat and cancels its grace timer.
+    if (room.disconnectedAt?.[seat] != null) {
+      room.disconnectedAt[seat] = null;
+      this.save(room);
+      await this.scheduleAlarm(room);
+    }
     server.send(JSON.stringify({ type: "state", state: publicNexusState(room.state), clock: room.clock, seat, protocol: 1 }));
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  async webSocketClose(socket, code, reason, wasClean) {
+    const { seat } = socket.deserializeAttachment() ?? {};
+    if (!seat) return;
+    const room = this.load();
+    if (!room || room.status !== "playing" || room.state?.status === "finished") return;
+    // Multiple sockets may belong to one seat; only mark it offline when the
+    // final live socket for that seat has closed.
+    const anotherLiveSocket = this.ctx.getWebSockets().some((candidate) => {
+      if (candidate === socket || candidate.readyState !== WebSocket.OPEN) return false;
+      return candidate.deserializeAttachment()?.seat === seat;
+    });
+    if (anotherLiveSocket) return;
+    room.disconnectedAt ??= { A: null, B: null };
+    room.disconnectedAt[seat] = Date.now();
+    room.updatedAt = Date.now();
+    this.save(room);
+    await this.scheduleAlarm(room);
+    this.broadcast({
+      type: "presence",
+      seat,
+      connected: false,
+      reconnectDeadlineAt: room.disconnectedAt[seat] + 45_000,
+    });
   }
 
   async webSocketMessage(socket, message) {
@@ -300,6 +332,8 @@ export class NexusRoom extends DurableObject {
       at = Math.min(at, clock.actionDeadlineAt);
       at = Math.min(at, Date.now() + clock.banksMs[room.state.active]);
       if (clock.rounds > 0) at = Math.min(at, Date.now() + clock.roundRemainingMs);
+      const disconnectedAt = room.disconnectedAt?.[room.state.active];
+      if (disconnectedAt != null) at = Math.min(at, disconnectedAt + 45_000);
     } else if (room.status === "playing" && room.clock?.status === "break") {
       at = Math.min(at, Date.now() + room.clock.breakRemainingMs);
     }
@@ -348,6 +382,8 @@ export class NexusRoom extends DurableObject {
       const active = room.state.active;
       if (room.clock.rounds > 0 && room.clock.roundRemainingMs <= 0) {
         this.finishRound(room, now);
+      } else if (room.disconnectedAt?.[active] != null && now >= room.disconnectedAt[active] + 45_000) {
+        this.finishByForfeit(room, active, "disconnect_forfeit");
       } else if (room.clock.banksMs[active] <= 0) {
         this.finishByForfeit(room, active, "time_forfeit");
       } else if (now >= room.clock.actionDeadlineAt) {
