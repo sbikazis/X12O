@@ -9,7 +9,7 @@
 
 The repository contains a substantial NEXUS rules engine, a local/AI match flow, a private-room authoritative online protocol, a tutorial, player profile infrastructure, and passing automated checks. It is **not yet feature-complete against the GDD**. The older Classic/Arena product is still visible in app navigation, translations and documentation; the NEXUS experience has not replaced the full application information architecture.
 
-Flutter CI run `46914814353` completed successfully for replay reconstruction and UI: analyze, tests, release APK build, and APK artifact upload all passed. Worker CI run `46914137833` passed for event persistence, replay authorization and smoke assertions. The additive `0004_nexus_replay_events.sql` schema was applied to production D1; Worker version `067f757c-fb43-4eef-9b5b-c47161f8b885` is deployed at 100% traffic. Production `/v2/nexus/health` reports ready, and an unauthenticated replay request correctly returns 401. A completed production match replay has not yet been exercised.
+Flutter CI run `46914814353` completed successfully for replay reconstruction and UI: analyze, tests, release APK build, and APK artifact upload all passed. Worker CI run `46914137833` passed for event persistence, replay authorization and smoke assertions. The additive `0004_nexus_replay_events.sql` schema was applied to production D1; Worker version `951c95d6-42b1-41b8-a59e-7691d9ca66be` is deployed at 100% traffic. Production `/v2/nexus/health` reports ready, and an unauthenticated replay request correctly returns 401. A completed production match replay has not yet been exercised. Production `/v1/health` also remains OK; unauthenticated replay access returns 401.
 
 ## Requirement matrix
 
