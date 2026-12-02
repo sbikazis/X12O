@@ -403,7 +403,7 @@ export default {
       return json({ error: "ROOM_CREATION_FAILED" }, 503);
     }
 
-    const nexusJoin = path.match(/^\\/v2\\/nexus\\/rooms\\/([A-HJ-NP-Z2-9]{8})\\/join$/);
+    const nexusJoin = path.match(/^\/v2\/nexus\/rooms\\/([A-HJ-NP-Z2-9]{8})\/join$/);
     if (nexusJoin && request.method === "POST") {
       let body;
       try { body = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
@@ -422,13 +422,13 @@ export default {
       }
     }
 
-    const nexusRoom = path.match(/^\\/v2\\/nexus\\/rooms\\/([A-HJ-NP-Z2-9]{8})$/);
+    const nexusRoom = path.match(/^\/v2\/nexus\/rooms\\/([A-HJ-NP-Z2-9]{8})$/);
     if (nexusRoom && request.method === "GET") {
       const state = await env.NEXUS_ROOMS.getByName(nexusRoom[1]).getRoomState();
       return state ? json({ state }) : json({ error: "ROOM_NOT_FOUND" }, 404);
     }
 
-    const nexusConnect = path.match(/^\\/v2\\/nexus\\/rooms\\/([A-HJ-NP-Z2-9]{8})\\/connect$/);
+    const nexusConnect = path.match(/^\/v2\/nexus\/rooms\\/([A-HJ-NP-Z2-9]{8})\/connect$/);
     if (nexusConnect && request.method === "GET") {
       if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return json({ error: "WEBSOCKET_REQUIRED" }, 426);
       return env.NEXUS_ROOMS.getByName(nexusConnect[1]).fetch(request);
