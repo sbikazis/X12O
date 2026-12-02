@@ -265,11 +265,15 @@ for (const scenario of sharedVectors.abilityScenarios ?? []) {
       players,
       forces: scenario.forces,
     });
-    for (const setup of scenario.setup?.positions ?? []) {
-      const node = state.nodes.find((item) => item.id === setup.id);
-      assert.ok(node, `setup node ${setup.id} exists`);
-      node.position = setup.position;
+    const setup = scenario.setup ?? {};
+    for (const position of setup.positions ?? []) {
+      const node = state.nodes.find((item) => item.id === position.id);
+      assert.ok(node, `setup node ${position.id} exists`);
+      node.position = position.position;
     }
+    if (setup.turnNumber !== undefined) state.turnNumber = setup.turnNumber;
+    if (setup.lastDestruction) state.lastDestruction = structuredClone(setup.lastDestruction);
+    if (setup.lastMove) state.lastMove = structuredClone(setup.lastMove);
     for (const command of scenario.abilities) {
       assert.equal(state.active, command.seat);
       state = applyNexusAbility(state, command.seat, {
@@ -292,5 +296,9 @@ for (const scenario of sharedVectors.abilityScenarios ?? []) {
     assert.ok(node);
     assert.equal(node.shielded, expectedNode.shielded);
     assert.equal(node.overcharged, expectedNode.overcharged);
+    if (expectedNode.position) assert.deepEqual(node.position, expectedNode.position);
+    if (expected.suppressedRelays) {
+      assert.deepEqual(state.suppressedRelays, expected.suppressedRelays);
+    }
   });
 }
