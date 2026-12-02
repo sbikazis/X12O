@@ -190,9 +190,30 @@ function formationTypes(state, seat) {
     const node = nodeAt(state, relay);
     return node?.owner === seat && connected.has(node.id);
   });
+  const relayNodes = controlled.map((relay) => nodeAt(state, relay)).filter(Boolean);
+  let bridge = false;
+  for (const start of relayNodes) {
+    const queue = [{ node: start, length: 1 }];
+    const visited = new Set([start.id]);
+    for (let index = 0; index < queue.length && !bridge; index++) {
+      const current = queue[index];
+      if (current.length >= 4 && relayNodes.some((relayNode) =>
+        relayNode.id !== start.id && relayNode.id === current.node.id)) {
+        bridge = true;
+        break;
+      }
+      for (const next of nodes) {
+        if (!visited.has(next.id) && adjacent(current.node.position, next.position)) {
+          visited.add(next.id);
+          queue.push({ node: next, length: current.length + 1 });
+        }
+      }
+    }
+    if (bridge) break;
+  }
   const result = [];
   if (triad) result.push("TRIAD");
-  if (nodes.length >= 4 && controlled.length >= 2) result.push("BRIDGE");
+  if (bridge) result.push("BRIDGE");
   if (RELAYS.some((relay) => hasCrown(state, seat, relay))) result.push("CROWN");
   return result;
 }
