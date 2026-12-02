@@ -245,8 +245,8 @@ export class NexusRoom extends DurableObject {
       }
       room.updatedAt = now;
       this.save(room);
-      this.broadcastState(room);
       if (room.state.status === "finished") await this.persistResult(room);
+      this.broadcastState(room);
       await this.scheduleAlarm(room);
     } catch (error) {
       const code = error instanceof Error ? error.message : "INVALID_COMMAND";
