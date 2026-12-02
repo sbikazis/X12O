@@ -11,6 +11,10 @@ export function reconnectGraceExpired(disconnectedAt, now, graceMs) {
   return Number.isFinite(disconnectedAt) && now >= disconnectedAt + graceMs;
 }
 
+export function disconnectedActiveLoser(disconnectedAt, activeSeat, now, graceMs) {
+  return reconnectGraceExpired(disconnectedAt, now, graceMs) ? activeSeat : null;
+}
+
 const outerRelays = RELAYS.filter(([q, r]) => q !== 0 || r !== 0);
 const nodeAt = (state, position) => state.nodes.find((node) => keyOf(node.position) === keyOf(position));
 
