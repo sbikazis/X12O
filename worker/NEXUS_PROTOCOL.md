@@ -64,8 +64,8 @@ Implemented in the repository:
 - Worker smoke coverage for authenticated room creation/joining, WebSocket state synchronization, disconnect/reconnect recovery, stale-command rejection, surrender, replay persistence and participant-only replay access.
 
 Production infrastructure status (2026-12-02):
-- The updated Worker is deployed at 100% traffic. Its health endpoint returns `status: ok`.
-- The additive NEXUS match-history and replay-event tables are present in the existing production database.
+- Worker version `951c95d6-42b1-41b8-a59e-7691d9ca66be` is deployed at 100% traffic. The NEXUS and legacy health endpoints both return `status: ok`; unauthenticated replay access returns HTTP 401.
+- The additive NEXUS match-history and replay-event tables are present in the existing production database; replay event-table readiness is included in the health probe.
 - The new `NexusRoom` SQLite Durable Object namespace is provisioned separately; the existing `MatchRoom` and `MatchmakingQueue` namespace IDs remain unchanged.
 
 Replay limitation: only completed matches created after the event-log deployment have replay data; legacy NEXUS history entries remain viewable as results but do not show a replay button.
