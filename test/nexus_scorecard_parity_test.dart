@@ -53,9 +53,7 @@ void main() {
         expect(score.alphaTotal, closeTo((expected['A'] as num).toDouble(), 0.000001));
         expect(score.betaTotal, closeTo((expected['B'] as num).toDouble(), 0.000001));
         expect(score.alphaTotal + score.betaTotal, closeTo(100, 0.000001));
-        final winner = score.winner == null
-            ? 'draw'
-            : score.winner == NexusPlayer.alpha ? 'A' : 'B';
+        final winner = score.winner?.shortCode ?? 'draw';
         expect(winner, expected['winner']);
       });
     }
