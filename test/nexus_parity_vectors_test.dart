@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:x12o/game/nexus/nexus_engine.dart';
+import 'package:x12o/game/nexus/nexus_abilities.dart';
 import 'package:x12o/game/nexus/nexus_state.dart';
 import 'package:x12o/game/nexus/nexus_types.dart';
 
@@ -33,6 +34,80 @@ void main() {
       _ => throw StateError('Unknown vector action: ${value['type']}'),
     };
   }
+
+
+  group('Shared Dart/Worker NEXUS ability vectors', () {
+    for (final rawScenario in vectors['abilityScenarios'] as List<dynamic>) {
+      final scenario = rawScenario as Map<String, dynamic>;
+      test('replays ${scenario['id']}', () {
+        final forceConfig = scenario['forces'] as Map<String, dynamic>;
+        Set<NexusForce> forcesFor(String seat) =>
+            (forceConfig[seat] as List<dynamic>).map((name) =>
+              NexusForce.values.firstWhere((force) => force.title == name),
+            ).toSet();
+        var state = NexusEngine.initialState(
+          selectedForces: {
+            NexusPlayer.alpha: forcesFor('A'),
+            NexusPlayer.beta: forcesFor('B'),
+          },
+        );
+
+        final positions = (scenario['setup'] as Map<String, dynamic>)['positions']
+            as List<dynamic>;
+        if (positions.isNotEmpty) {
+          final nodes = Map<HexCoord, NexusNode>.of(state.nodes);
+          for (final raw in positions) {
+            final item = raw as Map<String, dynamic>;
+            final old = nodes.values.firstWhere((node) => node.id == item['id']);
+            nodes.remove(old.position);
+            nodes[coord(item['position'] as List<dynamic>)] =
+                old.copyWith(position: coord(item['position'] as List<dynamic>));
+          }
+          state = state.copyWith(nodes: nodes);
+        }
+
+        for (final rawAbility in scenario['abilities'] as List<dynamic>) {
+          final ability = rawAbility as Map<String, dynamic>;
+          expect(state.activePlayer.shortCode, ability['seat']);
+          final force = NexusForce.values.firstWhere(
+            (item) => item.title == ability['force'],
+          );
+          state = NexusAbilityEngine.apply(
+            state,
+            NexusAbilityAction(
+              force: force,
+              source: ability['source'] == null
+                  ? null
+                  : coord(ability['source'] as List<dynamic>),
+              target: coord(ability['target'] as List<dynamic>),
+            ),
+          );
+        }
+
+        final expected = scenario['expected'] as Map<String, dynamic>;
+        for (final seat in ['A', 'B']) {
+          final side = player(seat);
+          expect(state.energyFor(side),
+              (expected['energy'] as Map<String, dynamic>)[seat]);
+          expect(state.actionPointsFor(side),
+              (expected['ap'] as Map<String, dynamic>)[seat]);
+          expect(NexusEngine.connectedNodeIds(state, side).length,
+              (expected['connected'] as Map<String, dynamic>)[seat]);
+          final expectedUsed =
+              (expected['usedForces'] as Map<String, dynamic>)[seat]
+                  as List<dynamic>;
+          expect(state.usedForces(side).map((force) => force.title).toSet(),
+              expectedUsed.toSet());
+        }
+        final expectedNode = expected['node'] as Map<String, dynamic>;
+        final node = state.nodes.values.firstWhere(
+          (item) => item.id == expectedNode['id'],
+        );
+        expect(node.shielded, expectedNode['shielded']);
+        expect(node.overcharged, expectedNode['overcharged']);
+      });
+    }
+  });
 
   group('Shared Dart/Worker NEXUS rule vectors', () {
     test('shared geometry constants match the GDD fixture', () {
