@@ -102,6 +102,25 @@ void main() {
     expect(next.nodes.values.single.overcharged, isTrue);
   });
 
+  test('using an ability as the final AP safely advances to the opponent', () {
+    final state = fixture(
+      active: NexusPlayer.alpha,
+      forces: {NexusForce.nova},
+      nodes: [n('a1', NexusPlayer.alpha, 3, -1)],
+    ).copyWith(
+      actionPoints: const {
+        NexusPlayer.alpha: 1,
+        NexusPlayer.beta: 0,
+      },
+    );
+    final action = NexusAbilityEngine.legalActions(state).single;
+    final next = NexusAbilityEngine.apply(state, action);
+    expect(next.activePlayer, NexusPlayer.beta);
+    expect(next.actionPointsFor(NexusPlayer.alpha), 0);
+    expect(next.actionPointsFor(NexusPlayer.beta), NexusEngine.actionsPerTurn);
+    expect(next.nodes.values.single.overcharged, isTrue);
+  });
+
   test('LIFE restores a node destroyed during the immediately previous turn', () {
     final state = fixture(
       active: NexusPlayer.alpha, forces: {NexusForce.life}, turn: 5,
