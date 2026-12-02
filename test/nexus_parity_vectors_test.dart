@@ -142,6 +142,72 @@ void main() {
     }
   });
 
+
+  group('Shared Dart/Worker NEXUS action vectors', () {
+    for (final rawScenario in vectors['actionScenarios'] as List<dynamic>) {
+      final scenario = rawScenario as Map<String, dynamic>;
+      test('replays ${scenario['id']}', () {
+        final setup = scenario['setup'] as Map<String, dynamic>;
+        final nodes = Map<HexCoord, NexusNode>.of(
+          NexusEngine.initialState().nodes,
+        );
+        for (final raw in setup['positions'] as List<dynamic>) {
+          final item = raw as Map<String, dynamic>;
+          final old = nodes.values.firstWhere((node) => node.id == item['id']);
+          nodes.remove(old.position);
+          final position = coord(item['position'] as List<dynamic>);
+          nodes[position] = old.copyWith(position: position);
+        }
+        for (final raw in setup['nodeFlags'] as List<dynamic>) {
+          final item = raw as Map<String, dynamic>;
+          final node = nodes.values.firstWhere((value) => value.id == item['id']);
+          nodes[node.position] = node.copyWith(
+            shielded: item['shielded'] as bool?,
+            overcharged: item['overcharged'] as bool?,
+          );
+        }
+        var state = NexusEngine.initialState().copyWith(nodes: nodes);
+
+        for (final raw in scenario['actions'] as List<dynamic>) {
+          final command = raw as Map<String, dynamic>;
+          expect(state.activePlayer.shortCode, command['seat']);
+          state = NexusEngine.apply(state, action(command));
+        }
+
+        final expected = scenario['expected'] as Map<String, dynamic>;
+        for (final seat in ['A', 'B']) {
+          final side = player(seat);
+          expect(state.energyFor(side),
+              (expected['energy'] as Map<String, dynamic>)[seat]);
+          expect(state.actionPointsFor(side),
+              (expected['ap'] as Map<String, dynamic>)[seat]);
+          expect(NexusEngine.connectedNodeIds(state, side).length,
+              (expected['connected'] as Map<String, dynamic>)[seat]);
+        }
+        if (expected['node'] != null) {
+          final item = expected['node'] as Map<String, dynamic>;
+          final node = state.nodes.values.firstWhere((value) => value.id == item['id']);
+          expect(node.position, coord(item['position'] as List<dynamic>));
+          expect(node.shielded, item['shielded']);
+          expect(node.overcharged, item['overcharged']);
+        }
+        if (expected['destroyedNodeId'] != null) {
+          expect(state.nodes.values.any((node) =>
+              node.id == expected['destroyedNodeId']), isFalse);
+        }
+        if (expected['lastDestruction'] != null) {
+          final record = state.lastDestruction!;
+          final item = expected['lastDestruction'] as Map<String, dynamic>;
+          expect(record.owner.shortCode, item['owner']);
+          expect(record.nodeId, item['nodeId']);
+          expect(record.position, coord(item['position'] as List<dynamic>));
+          expect(record.destroyedBy.shortCode, item['destroyedBy']);
+          expect(record.turnNumber, item['turnNumber']);
+        }
+      });
+    }
+  });
+
   group('Shared Dart/Worker NEXUS rule vectors', () {
     test('shared geometry constants match the GDD fixture', () {
       final geometry = vectors['geometry'] as Map<String, dynamic>;
