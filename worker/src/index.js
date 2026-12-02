@@ -1,5 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { applyMove, applyAbility, BOARD_CELLS } from "./rules.js";
+import { NexusRoom } from "./nexus_room.js";
+export { NexusRoom };
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const ROOM_LIFETIME_MS = 24 * 60 * 60 * 1000;
@@ -376,6 +378,61 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/$/, "") || "/";
 
+
+    // Versioned NEXUS endpoints are isolated from the legacy 12x12 room protocol.
+    if (path === "/v2/nexus/rooms" && request.method === "POST") {
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
+      const player = await authenticatedPlayer(request, env);
+      if (!player) return json({ error: "UNAUTHORIZED" }, 401);
+      if (!Array.isArray(body?.forces) || body.forces.length !== 2) return json({ error: "INVALID_FORCE_SELECTION" }, 400);
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const code = randomString(8, CODE_ALPHABET), token = randomToken();
+        try {
+          const state = await env.NEXUS_ROOMS.getByName(code).createRoom({
+            code, token, player: { id: player.id, name: player.display_name },
+            forces: body.forces, now: Date.now(),
+          });
+          return json({ protocol: 1, roomCode: code, seat: "A", token,
+            inviteUrl: new URL("/v2/nexus/rooms/" + code, url.origin).toString(), state }, 201);
+        } catch (error) {
+          if (error instanceof Error && error.message === "ROOM_CODE_TAKEN") continue;
+          return json({ error: error instanceof Error ? error.message : "ROOM_CREATION_FAILED" }, 400);
+        }
+      }
+      return json({ error: "ROOM_CREATION_FAILED" }, 503);
+    }
+
+    const nexusJoin = path.match(/^\\/v2\\/nexus\\/rooms\\/([A-HJ-NP-Z2-9]{8})\\/join$/);
+    if (nexusJoin && request.method === "POST") {
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
+      const player = await authenticatedPlayer(request, env);
+      if (!player) return json({ error: "UNAUTHORIZED" }, 401);
+      if (!Array.isArray(body?.forces) || body.forces.length !== 2) return json({ error: "INVALID_FORCE_SELECTION" }, 400);
+      const token = randomToken();
+      try {
+        const state = await env.NEXUS_ROOMS.getByName(nexusJoin[1]).joinRoom({
+          token, player: { id: player.id, name: player.display_name }, forces: body.forces,
+        });
+        return json({ protocol: 1, roomCode: nexusJoin[1], seat: "B", token, state });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "ROOM_JOIN_FAILED";
+        return json({ error: message }, message === "ROOM_NOT_FOUND" ? 404 : 409);
+      }
+    }
+
+    const nexusRoom = path.match(/^\\/v2\\/nexus\\/rooms\\/([A-HJ-NP-Z2-9]{8})$/);
+    if (nexusRoom && request.method === "GET") {
+      const state = await env.NEXUS_ROOMS.getByName(nexusRoom[1]).getRoomState();
+      return state ? json({ state }) : json({ error: "ROOM_NOT_FOUND" }, 404);
+    }
+
+    const nexusConnect = path.match(/^\\/v2\\/nexus\\/rooms\\/([A-HJ-NP-Z2-9]{8})\\/connect$/);
+    if (nexusConnect && request.method === "GET") {
+      if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return json({ error: "WEBSOCKET_REQUIRED" }, 426);
+      return env.NEXUS_ROOMS.getByName(nexusConnect[1]).fetch(request);
+    }
 
     if (path === "/v1/players" && request.method === "POST") {
       if (!env.X12O_DB) return json({ error: "DATABASE_UNAVAILABLE" }, 503);
