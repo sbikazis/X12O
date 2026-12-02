@@ -115,6 +115,40 @@ abstract final class NexusOnlineClient {
     create: false,
   );
 
+  static Future<NexusOnlineSession> waitForOpponent(
+    NexusOnlineSession hostSession, {
+    Duration timeout = const Duration(minutes: 2),
+  }) async {
+    final startedAt = DateTime.now();
+    while (DateTime.now().difference(startedAt) < timeout) {
+      final response = await http.get(
+        Uri.parse('${hostSession.apiBase}/v2/nexus/rooms/${hostSession.roomCode}'),
+      ).timeout(const Duration(seconds: 10));
+      final decoded = jsonDecode(response.body);
+      if (response.statusCode == 404) {
+        throw StateError('The NEXUS room expired before a rival joined.');
+      }
+      if (decoded is! Map<String, dynamic> || decoded['state'] is! Map) {
+        throw const FormatException('The NEXUS server returned an invalid room snapshot.');
+      }
+      final snapshot = Map<String, dynamic>.from(decoded['state'] as Map);
+      final gameState = snapshot['state'];
+      if (snapshot['status'] == 'playing' && gameState is Map) {
+        return NexusOnlineSession(
+          protocol: hostSession.protocol,
+          roomCode: hostSession.roomCode,
+          seat: hostSession.seat,
+          token: hostSession.token,
+          inviteUrl: hostSession.inviteUrl,
+          state: Map<String, dynamic>.from(gameState),
+          apiBase: hostSession.apiBase,
+        );
+      }
+      await Future<void>.delayed(const Duration(seconds: 2));
+    }
+    throw TimeoutException('No rival joined the NEXUS room in time.');
+  }
+
   static Future<NexusOnlineSession> _roomRequest(
     String path,
     List<String> forces, {
