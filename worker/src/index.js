@@ -903,7 +903,7 @@ export default {
       }
     }
 
-    const nexusQueue = path.match(/^\\/v2\\/nexus\\/matchmaking\\/([A-Za-z0-9_-]{30,64})$/);
+    const nexusQueue = path.match(/^\/v2\/nexus\/matchmaking\/([A-Za-z0-9_-]{30,64})$/);
     if (nexusQueue && request.method === "GET") {
       const player = await authenticatedPlayer(request, env);
       if (!player) return json({ error: "UNAUTHORIZED" }, 401);
