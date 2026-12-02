@@ -200,7 +200,7 @@ export class NexusRoom extends DurableObject {
         await this.scheduleAlarm(room);
         return;
       }
-      if (room.clock.rounds > 0 && room.clock.roundRemainingMs <= 0) {
+      if (room.clock.rounds > 0 && !room.clock.suddenConvergence && room.clock.roundRemainingMs <= 0) {
         this.finishRound(room, now);
         this.save(room);
         this.broadcastState(room);
