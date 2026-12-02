@@ -191,3 +191,21 @@ test("NEXUS DOMINANCE requires holding five connected relays through the opponen
   assert.equal(state.winner, "A");
   assert.equal(state.finishReason, "nexus_dominance");
 });
+
+test("records tactical impact for shield pressure and node destruction", () => {
+  let shielded = initial();
+  shielded.nodes[2].position = [2, 0];
+  shielded.nodes[2].shielded = true;
+  shielded = applyNexusAction(shielded, "A", {
+    type: "strike", source: [3, -1], target: [2, 0],
+  });
+  assert.equal(shielded.roundTactical.A, 0.5);
+
+  let destroyed = initial();
+  destroyed.nodes[2].position = [2, 0];
+  destroyed = applyNexusAction(destroyed, "A", {
+    type: "strike", source: [3, -1], target: [2, 0],
+  });
+  assert.equal(destroyed.roundTactical.A, 2);
+  assert.equal(destroyed.nodes.some((node) => node.id === "b-1"), false);
+});
