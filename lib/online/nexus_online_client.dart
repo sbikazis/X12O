@@ -169,15 +169,13 @@ abstract final class NexusOnlineClient {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw StateError(_friendlyError(decoded['error'] as String?));
     }
-    final session = <String, dynamic>{
-      ...decoded,
-      'state': decoded['state'] is Map && (decoded['state'] as Map).containsKey('state')
-          ? (decoded['state'] as Map)['state']
-          : decoded['state'],
-    };
-    if (create && session['state'] is Map && (session['state'] as Map)['status'] == 'waiting') {
-      // The host receives a waiting-room snapshot. The join event supplies the
-      // authoritative initial board once both players have selected forces.
+    final roomSnapshot = decoded['state'];
+    final gameState = roomSnapshot is Map && roomSnapshot.containsKey('state')
+        ? roomSnapshot['state']
+        : roomSnapshot;
+    final session = <String, dynamic>{...decoded, 'state': gameState};
+    if (create && roomSnapshot is Map && roomSnapshot['status'] == 'waiting') {
+      // The host polls until the rival joins and the server creates the board.
       session['state'] = <String, dynamic>{'status': 'waiting', 'protocol': 1};
     }
     return NexusOnlineSession.fromJson(session);
