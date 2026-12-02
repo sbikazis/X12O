@@ -237,6 +237,9 @@ export class NexusRoom extends DurableObject {
       if (next.status === "finished") {
         room.status = "finished";
         room.clock.status = "finished";
+        this.recordEvent(room, "match_finished", null, {
+          winner: room.state.winner, finishReason: room.state.finishReason,
+        }, now);
       } else {
         room.clock.actionDeadlineAt = now + 25_000;
       }
@@ -273,6 +276,9 @@ export class NexusRoom extends DurableObject {
     room.status = "finished";
     room.clock.status = "finished";
     this.recordEvent(room, "forfeit", loser, { reason, winner: room.state.winner }, Date.now());
+    this.recordEvent(room, "match_finished", null, {
+      winner: room.state.winner, finishReason: reason,
+    }, Date.now());
   }
 
   applyActionTimeout(room, now) {
@@ -311,6 +317,9 @@ export class NexusRoom extends DurableObject {
       room.state.revision++;
       room.status = "finished";
       room.clock.status = "finished";
+      this.recordEvent(room, "match_finished", null, {
+        winner, finishReason: room.state.finishReason,
+      }, now);
       return;
     }
     room.clock.round++;
@@ -344,6 +353,17 @@ export class NexusRoom extends DurableObject {
           "INSERT OR IGNORE INTO nexus_player_match_stats (player_id, match_id, seat, result, points) VALUES (?, ?, 'B', ?, ?)"
         ).bind(room.players.B.id, room.matchId, resultFor("B"), room.clock?.totals?.B ?? 0),
       ]);
+      const events = room.events ?? [];
+      for (let offset = 0; offset < events.length; offset += 40) {
+        const chunk = events.slice(offset, offset + 40);
+        await db.batch(chunk.map((event) => db.prepare(
+          "INSERT OR IGNORE INTO nexus_match_events (match_id, sequence, event_id, schema_version, event_type, actor, state_revision, occurred_at, payload_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        ).bind(
+          room.matchId, event.sequence, event.eventId, event.schemaVersion,
+          event.type, event.actor, event.revision, event.timestamp,
+          JSON.stringify(event.payload ?? {}),
+        )));
+      }
       room.resultPersisted = true;
       this.save(room);
     } catch {
