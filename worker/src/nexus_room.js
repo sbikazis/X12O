@@ -77,7 +77,7 @@ export class NexusRoom extends DurableObject {
     return {
       protocol: room.protocol,
       roomCode: room.code,
-      status: room.status,
+      status: room.state?.status === "finished" ? "finished" : room.status,
       expiresAt: room.expiresAt,
       players: { A: room.players.A?.name ?? null, B: room.players.B?.name ?? null },
       state: room.state ? publicNexusState(room.state) : null,
@@ -95,7 +95,7 @@ export class NexusRoom extends DurableObject {
       return new Response("WebSocket upgrade required", { status: 426 });
     }
     const room = this.load();
-    if (!room || room.status !== "playing" || Date.now() >= room.expiresAt) {
+    if (!room || room.status === "waiting" || Date.now() >= room.expiresAt) {
       return new Response("NEXUS room not found or not started", { status: 404 });
     }
     const auth = request.headers.get("Authorization") ?? "";
@@ -118,12 +118,23 @@ export class NexusRoom extends DurableObject {
       if (!room || room.status !== "playing") throw new Error("MATCH_NOT_ACTIVE");
       if (!Number.isInteger(command.seq) || command.seq !== room.state.revision) throw new Error("STALE_COMMAND");
       if (command.protocol !== 1) throw new Error("UNSUPPORTED_PROTOCOL");
-      const next = command.type === "action"
-        ? applyNexusAction(room.state, seat, command.action)
-        : command.type === "ability"
-          ? applyNexusAbility(room.state, seat, command.ability)
-          : (() => { throw new Error("INVALID_COMMAND"); })();
+      let next;
+      if (command.type === "action") {
+        next = applyNexusAction(room.state, seat, command.action);
+      } else if (command.type === "ability") {
+        next = applyNexusAbility(room.state, seat, command.ability);
+      } else if (command.type === "surrender") {
+        if (room.state.status !== "playing") throw new Error("MATCH_NOT_ACTIVE");
+        next = structuredClone(room.state);
+        next.status = "finished";
+        next.winner = seat === "A" ? "B" : "A";
+        next.finishReason = "surrender";
+        next.revision++;
+      } else {
+        throw new Error("INVALID_COMMAND");
+      }
       room.state = next;
+      if (next.status === "finished") room.status = "finished";
       room.updatedAt = Date.now();
       this.save(room);
       this.broadcast({ type: "state", state: publicNexusState(next) });
