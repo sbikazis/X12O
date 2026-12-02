@@ -48,7 +48,7 @@ class _NexusTutorialScreenState extends State<NexusTutorialScreen> {
     _TutorialStep(
       eyebrow: 'THE SIX FORCES',
       title: 'CHOOSE TWO. MASTER THEM.',
-      body: 'Each player selects two distinct Forces. Each chosen ability costs 1 AP and its listed Energy, and can be used once per round in timed modes.',
+      body: 'Each player selects two distinct Forces. Each chosen ability costs 1 AP and its listed Energy. In timed formats, each is usable once per round; Endless uses a 10-turn cooldown.',
       icon: Icons.auto_awesome_rounded,
       color: Palette.violet,
       facts: ['VOID · displace an enemy node', 'TIDE · reconnect a stranded node', 'NOVA · overcharge a shield', 'LIFE · restore a recently destroyed node', 'CHAOS · suppress an enemy Relay', 'CHRONOS · echo your previous move'],
