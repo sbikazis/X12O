@@ -208,7 +208,7 @@ export class NexusRoom extends DurableObject {
         await this.scheduleAlarm(room);
         return;
       }
-      if (room.clock.banksMs[room.state.active] <= 0) {
+      if (!room.clock.suddenConvergence && room.clock.banksMs[room.state.active] <= 0) {
         this.finishByForfeit(room, room.state.active, "time_forfeit");
         this.save(room);
         this.broadcastState(room);
