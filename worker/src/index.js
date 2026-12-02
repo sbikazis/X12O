@@ -380,6 +380,29 @@ export default {
     const path = url.pathname.replace(/\/$/, "") || "/";
 
 
+    // Readiness probe for the separately versioned NEXUS protocol.
+    if (path === "/v2/nexus/health" && request.method === "GET") {
+      let historyTablesReady = false;
+      try {
+        const tables = await env.X12O_DB.prepare(
+          "SELECT COUNT(*) AS count FROM sqlite_master WHERE type = 'table' AND name IN (?, ?)"
+        ).bind("nexus_matches", "nexus_player_match_stats").first();
+        historyTablesReady = Number(tables?.count ?? 0) === 2;
+      } catch { /* report degraded readiness below */ }
+      const checks = {
+        durableObjectBinding: Boolean(env.NEXUS_ROOMS),
+        databaseBinding: Boolean(env.X12O_DB),
+        historyTables: historyTablesReady,
+      };
+      const ready = Object.values(checks).every(Boolean);
+      return json({
+        service: "X12O NEXUS",
+        protocol: 1,
+        status: ready ? "ok" : "degraded",
+        checks,
+      }, ready ? 200 : 503);
+    }
+
     // Versioned NEXUS endpoints are isolated from the legacy 12x12 room protocol.
     if (path === "/v2/nexus/rooms" && request.method === "POST") {
       let body;
