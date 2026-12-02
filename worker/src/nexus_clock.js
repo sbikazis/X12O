@@ -109,15 +109,19 @@ export function accrueNexusClock(clock, state, now = Date.now()) {
   if (clock.status !== "playing") return 0;
   if (clock.suddenConvergence && !clock.suddenConvergence.result) {
     const sudden = clock.suddenConvergence;
-    const elapsed = Math.max(0, now - sudden.lastTickAt);
+    const effectiveNow = Math.max(now, sudden.lastTickAt);
+    const elapsed = effectiveNow - sudden.lastTickAt;
     const credited = Math.min(elapsed, sudden.remainingMs);
     accrueRelayControl(sudden.raw, state, credited);
     sudden.remainingMs = Math.max(0, sudden.remainingMs - credited);
-    sudden.lastTickAt = now;
-    clock.lastTickAt = now;
+    sudden.lastTickAt = effectiveNow;
+    clock.lastTickAt = effectiveNow;
     return credited;
   }
-  const elapsed = Math.max(0, now - clock.lastTickAt);
+  // Wall-clock corrections must never move an authoritative match clock
+  // backwards and then cause the same interval to be charged twice.
+  const effectiveNow = Math.max(now, clock.lastTickAt);
+  const elapsed = effectiveNow - clock.lastTickAt;
   const credited = clock.rounds === 0 ? elapsed : Math.min(elapsed, clock.roundRemainingMs);
   const seat = state.active;
   clock.banksMs[seat] = Math.max(0, clock.banksMs[seat] - credited);
@@ -141,7 +145,7 @@ export function accrueNexusClock(clock, state, now = Date.now()) {
       }
     }
   }
-  clock.lastTickAt = now;
+  clock.lastTickAt = effectiveNow;
   return credited;
 }
 
