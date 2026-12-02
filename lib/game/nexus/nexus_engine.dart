@@ -49,7 +49,9 @@ abstract final class NexusEngine {
         if (node != null && connected.add(node.id)) queue.add(node);
       }
       for (final link in state.tideLinks.where((link) => link.owner == player)) {
-        final linkedId = link.nodeId == current.id ? link.connectedNodeId : null;
+        final linkedId = link.nodeId == current.id
+            ? link.connectedNodeId
+            : link.connectedNodeId == current.id ? link.nodeId : null;
         final linked = linkedId == null
             ? null
             : owned.where((candidate) => candidate.id == linkedId).firstOrNull;
