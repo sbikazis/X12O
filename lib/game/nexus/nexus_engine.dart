@@ -307,6 +307,15 @@ abstract final class NexusEngine {
     return nextAp[player] == 0 ? _advanceTurn(next) : next;
   }
 
+  /// Completes an action and advances the turn only when that action
+  /// consumed the player's final Action Point.
+  static NexusState completeAction(NexusState state) {
+    if (state.actionPointsFor(state.activePlayer) == 0) {
+      return _advanceTurn(state);
+    }
+    return state;
+  }
+
   /// Ends the active player's turn early. Unused AP are discarded.
   static NexusState endTurn(NexusState state) {
     if (state.finished) {
