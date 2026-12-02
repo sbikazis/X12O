@@ -33,6 +33,7 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
   HexCoord? _source;
   bool _draw = false;
   int _revision = 0;
+  Map<String, String> _playerNames = const {'A': 'ALPHA', 'B': 'BETA'};
 
   NexusPlayer get _mySeat =>
       widget.session.seat == 'A' ? NexusPlayer.alpha : NexusPlayer.beta;
@@ -44,6 +45,7 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
   void initState() {
     super.initState();
     _revision = (widget.session.state['revision'] as num?)?.toInt() ?? 0;
+    _playerNames = _readPlayerNames(widget.session.state);
     _state = _parseState(widget.session.state, const {});
     _connect();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -63,6 +65,14 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
 
   NexusPlayer _player(String value) =>
       value == 'A' ? NexusPlayer.alpha : NexusPlayer.beta;
+
+  Map<String, String> _readPlayerNames(Map<String, dynamic> json) {
+    final players = Map<String, dynamic>.from(json['players'] as Map? ?? const {});
+    return {
+      'A': (players['A'] is Map ? (players['A'] as Map)['name'] : null) as String? ?? 'ALPHA',
+      'B': (players['B'] is Map ? (players['B'] as Map)['name'] : null) as String? ?? 'BETA',
+    };
+  }
 
   NexusForce _force(String value) => NexusForce.values.firstWhere(
     (force) => force.title == value,
@@ -222,6 +232,7 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
       if (mounted) {
         setState(() {
           _state = next;
+          _playerNames = _readPlayerNames(Map<String, dynamic>.from(message['state'] as Map));
           _revision = ((message['state'] as Map)['revision'] as num?)?.toInt() ?? _revision;
           _clock = clock;
           _clockReceivedAt = DateTime.now();
@@ -387,8 +398,8 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
   @override
   Widget build(BuildContext context) {
     final activeBank = Map<String, dynamic>.from(_clock['banksMs'] as Map? ?? const {});
-    final myName = widget.session.seat == 'A' ? 'ALPHA' : 'BETA';
-    final rivalName = widget.session.seat == 'A' ? 'BETA' : 'ALPHA';
+    final myName = _playerNames[_mySeat.shortCode] ?? _mySeat.shortCode;
+    final rivalName = _playerNames[_rival.shortCode] ?? _rival.shortCode;
     final activeSeat = _state.activePlayer.shortCode;
     final roundRemaining = _remaining('roundRemainingMs');
     final bankRemaining = math.max(0, ((activeBank[activeSeat] as num?)?.toInt() ?? 0) -
