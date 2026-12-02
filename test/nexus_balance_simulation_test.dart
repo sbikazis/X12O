@@ -90,9 +90,9 @@ void main() {
             round.sample(state, seconds: 1);
             final before = state;
             final player = state.activePlayer;
-            final persona = player == NexusPlayer.alpha
-                ? NexusAiPersona.values[(a + b) % NexusAiPersona.values.length]
-                : NexusAiPersona.values[(a + b + 1) % NexusAiPersona.values.length];
+            // Hold persona constant so this sweep isolates force-pair
+            // balance and starting-seat effects rather than style matchups.
+            const persona = NexusAiPersona.balanced;
             final ability = NexusAi.chooseAbilityAction(
               state,
               difficulty: NexusAiDifficulty.strategist,
