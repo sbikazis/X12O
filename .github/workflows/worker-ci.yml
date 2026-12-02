@@ -50,6 +50,13 @@ jobs:
           const base = 'http://127.0.0.1:8787';
           const health = await fetch(base + '/v1/health');
           assert.equal(health.status, 200);
+          const nexusHealth = await fetch(base + '/v2/nexus/health');
+          assert.equal(nexusHealth.status, 200);
+          const nexusReadiness = await nexusHealth.json();
+          assert.equal(nexusReadiness.status, 'ok');
+          assert.deepEqual(nexusReadiness.checks, {
+            durableObjectBinding: true, databaseBinding: true, historyTables: true,
+          });
           const playerResponse = await fetch(base + '/v1/players', {
             method: 'POST', headers: {'content-type': 'application/json'},
             body: JSON.stringify({name: 'Profile Smoke', country: 'Morocco', region: 'Agadir'}),
