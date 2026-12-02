@@ -578,6 +578,77 @@ jobs:
           });
           assert.equal(forbiddenReplay.status, 403);
 
+          // Exercise the complete 45-second disconnect grace in a live local
+          // Durable Object. Keep the disconnected seat active when the deadline
+          // expires so the expected result is an authoritative disconnect forfeit.
+          const expiryCreateResponse = await fetch(base + '/v2/nexus/rooms', {
+            method: 'POST',
+            headers: {'content-type': 'application/json', Authorization: 'Bearer ' + playerCreated.token},
+            body: JSON.stringify({forces: ['VOID', 'TIDE'], format: 'endless_convergence'}),
+          });
+          assert.equal(expiryCreateResponse.status, 201);
+          const expiryRoom = await expiryCreateResponse.json();
+          const expiryJoinResponse = await fetch(base + '/v2/nexus/rooms/' + expiryRoom.roomCode + '/join', {
+            method: 'POST',
+            headers: {'content-type': 'application/json', Authorization: 'Bearer ' + guestCreated.token},
+            body: JSON.stringify({forces: ['NOVA', 'LIFE']}),
+          });
+          assert.equal(expiryJoinResponse.status, 200);
+          const expiryJoined = await expiryJoinResponse.json();
+          const expirySocketUrl = base.replace('http:', 'ws:') + '/v2/nexus/rooms/' + expiryRoom.roomCode + '/connect';
+          const openExpirySocket = (token) => new Promise((resolve, reject) => {
+            const socket = new WebSocket(expirySocketUrl, {headers: {Authorization: 'Bearer ' + token}});
+            const initialState = nextMessage(socket);
+            socket.once('open', () => resolve({socket, initialState}));
+            socket.once('error', reject);
+          });
+          const expiryHost = await openExpirySocket(expiryRoom.token);
+          const expiryGuest = await openExpirySocket(expiryJoined.token);
+          await Promise.all([expiryHost.initialState, expiryGuest.initialState]);
+          const expiryPresence = nextMessage(expiryHost.socket);
+          expiryGuest.socket.close();
+          const expiryPresenceEvent = await expiryPresence;
+          assert.equal(expiryPresenceEvent.type, 'presence');
+          assert.equal(expiryPresenceEvent.seat, 'B');
+          assert.equal(expiryPresenceEvent.connected, false);
+
+          // Pass A's turn shortly before its 25-second action deadline. B is now
+          // the active seat, so its 45-second disconnect deadline must forfeit B.
+          await new Promise((resolve) => setTimeout(resolve, 24_000));
+          const expiryTurnUpdate = nextMessage(expiryHost.socket);
+          expiryHost.socket.send(JSON.stringify({
+            protocol: 1, type: 'action', seq: 0, action: {type: 'wait'},
+          }));
+          const expiryTurnState = await expiryTurnUpdate;
+          assert.equal(expiryTurnState.state.active, 'B');
+          assert.equal(expiryTurnState.state.revision, 1);
+
+          const expiryDeadline = Date.now() + 25_000;
+          let expirySnapshot = null;
+          while (Date.now() < expiryDeadline) {
+            const response = await fetch(base + '/v2/nexus/rooms/' + expiryRoom.roomCode);
+            assert.equal(response.status, 200);
+            expirySnapshot = await response.json();
+            if (expirySnapshot.state.status === 'finished') break;
+            await new Promise((resolve) => setTimeout(resolve, 250));
+          }
+          assert.equal(expirySnapshot?.state?.status, 'finished');
+          assert.equal(expirySnapshot.state.state.finishReason, 'disconnect_forfeit');
+          assert.equal(expirySnapshot.state.state.winner, 'A');
+
+          const expiryReplayResponse = await fetch(base + '/v2/nexus/matches/' + expiryRoom.matchId + '/replay', {
+            headers: {Authorization: 'Bearer ' + playerCreated.token},
+          });
+          assert.equal(expiryReplayResponse.status, 200);
+          const expiryReplay = await expiryReplayResponse.json();
+          const expiryReplayTypes = expiryReplay.events.map((event) => event.type);
+          assert.ok(expiryReplayTypes.includes('player_disconnected'));
+          assert.ok(expiryReplayTypes.includes('action'));
+          assert.ok(expiryReplayTypes.includes('forfeit'));
+          assert.equal(expiryReplayTypes.at(-1), 'match_finished');
+          assert.equal(expiryReplay.events.at(-1).payload.finishReason, 'disconnect_forfeit');
+          expiryHost.socket.close();
+
           const firstQueueResponse = await fetch(base + '/v2/nexus/matchmaking/join', {
             method: 'POST',
             headers: {'content-type': 'application/json', Authorization: 'Bearer ' + playerCreated.token},
