@@ -372,7 +372,7 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
 
   int _remaining(String key) {
     final value = (_clock[key] as num?)?.toInt() ?? 0;
-    if (_clock['status'] != 'playing') {
+    if (_clock['status'] != 'playing' && _clock['status'] != 'break') {
       return value;
     }
     final elapsed = DateTime.now().difference(_clockReceivedAt).inMilliseconds;
