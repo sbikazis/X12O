@@ -344,7 +344,9 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
   }
 
   void _wait() {
-    if (!_myTurn || _connecting || _connectionError != null) return;
+    if (!_myTurn || _connecting || _connectionError != null) {
+      return;
+    }
     _connection!.sendAction(revision: _revision, action: {'type': 'wait'});
     setState(() => _source = null);
   }
