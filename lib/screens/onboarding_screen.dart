@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:country_picker/country_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import '../app.dart';
 import '../game/player_profile.dart';
@@ -29,6 +30,36 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (!mounted) return;
     name.text = p.name == 'Player' ? '' : p.name; country.text = p.country; region.text = p.region; avatar = p.avatarPath; setState(() {});
   }
+  void _pickCountry() {
+    showCountryPicker(
+      context: context,
+      showPhoneCode: false,
+      searchAutofocus: true,
+      favorite: const ['MA'],
+      countryListTheme: CountryListThemeData(
+        backgroundColor: Palette.panel,
+        textStyle: const TextStyle(color: Colors.white, fontSize: 14),
+        flagSize: 25,
+        bottomSheetHeight: MediaQuery.sizeOf(context).height * .72,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        inputDecoration: InputDecoration(
+          hintText: x12oText(context, 'SEARCH COUNTRY'),
+          prefixIcon: const Icon(Icons.search_rounded, color: Palette.cyan),
+          filled: true,
+          fillColor: Palette.ink,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: Palette.line),
+          ),
+        ),
+      ),
+      onSelect: (selected) {
+        country.text = '${selected.flagEmoji} ${selected.getTranslatedName(context) ?? selected.name}';
+        setState(() {});
+      },
+    );
+  }
+
   Future<void> _photo() async {
     final picked = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 900, maxHeight: 900, imageQuality: 86);
     if (picked == null) return;
@@ -90,7 +121,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     Center(child: GestureDetector(onTap: _photo, child: CircleAvatar(radius: 48, backgroundColor: Palette.panel2, backgroundImage: X12OProfileStore.avatarExists(avatar) ? FileImage(File(avatar!)) : null, child: X12OProfileStore.avatarExists(avatar) ? null : const Icon(Icons.add_a_photo, size: 34, color: Palette.cyan)))),
     const SizedBox(height: 18),
     TextField(controller: name, maxLength: 18, decoration: InputDecoration(labelText: x12oText(context, 'PLAYER NAME'))),
-    const SizedBox(height: 10), TextField(controller: country, maxLength: 40, decoration: InputDecoration(labelText: x12oText(context, 'COUNTRY'))),
+    const SizedBox(height: 10),
+    InkWell(
+      onTap: _pickCountry,
+      borderRadius: BorderRadius.circular(14),
+      child: InputDecorator(
+        decoration: InputDecoration(
+          labelText: x12oText(context, 'COUNTRY'),
+          suffixIcon: const Icon(Icons.expand_more_rounded, color: Palette.cyan),
+        ),
+        child: Text(
+          country.text.isEmpty ? x12oText(context, 'SELECT COUNTRY') : country.text,
+          style: TextStyle(
+            color: country.text.isEmpty ? Palette.muted : Colors.white,
+            fontSize: 14,
+          ),
+        ),
+      ),
+    ),
     const SizedBox(height: 10), TextField(controller: region, maxLength: 50, decoration: InputDecoration(labelText: x12oText(context, 'CITY / REGION (OPTIONAL)'))),
     Text(x12oText(context, 'Location is optional and shown on your profile.'), style: const TextStyle(color: Palette.muted, fontSize: 11)),
   ]);
