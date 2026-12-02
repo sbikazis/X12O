@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import {
   NEXUS_FORMATS, createNexusClock, beginRoundClock, accrueNexusClock,
@@ -64,3 +65,21 @@ test("empty categories are split evenly rather than creating a scoring bias", ()
   assert.equal(card.scores.A, 50);
   assert.equal(card.scores.B, 50);
 });
+
+const sharedScorecards = JSON.parse(readFileSync(
+  new URL("../../test/fixtures/nexus_scorecard_vectors.json", import.meta.url),
+  "utf8",
+));
+
+for (const scenario of sharedScorecards.cases) {
+  test(`shared Dart/Worker judge scorecard vector: ${scenario.id}`, () => {
+    const clock = createNexusClock("quick_rift", 0);
+    beginRoundClock(clock, 0);
+    clock.raw = structuredClone(scenario.raw);
+    const card = judgeNexusRound(clock);
+    assert.ok(Math.abs(card.scores.A - scenario.expected.A) < 0.000001);
+    assert.ok(Math.abs(card.scores.B - scenario.expected.B) < 0.000001);
+    assert.ok(Math.abs(card.scores.A + card.scores.B - 100) < 0.000001);
+    assert.equal(card.winner, scenario.expected.winner);
+  });
+}
