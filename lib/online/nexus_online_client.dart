@@ -149,6 +149,7 @@ abstract final class NexusOnlineClient {
       throw StateError(switch (code) {
         'FORBIDDEN' => 'This match replay is private to its players.',
         'MATCH_NOT_FOUND' => 'The NEXUS replay could not be found.',
+        'REPLAY_NOT_AVAILABLE' => 'This older match does not have a saved replay.',
         'UNAUTHORIZED' => 'Your online player profile could not be verified.',
         _ => 'Could not load the NEXUS replay. Please try again.',
       });
