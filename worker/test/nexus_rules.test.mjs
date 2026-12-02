@@ -199,8 +199,8 @@ test("five outer relays without the central Relay do not trigger NEXUS DOMINANCE
   for (let q = -3; q <= 3; q++) {
     for (let r = -3; r <= 3; r++) {
       const position = [q, r];
-      if (!insideBoard(position) || sameCell(position, [0, 0]) ||
-          Object.values(ANCHORS).some((anchor) => sameCell(position, anchor))) continue;
+      if (!insideBoard(position) || (q === 0 && r === 0) ||
+          Object.values(ANCHORS).some((anchor) => anchor[0] === q && anchor[1] === r)) continue;
       state.nodes.push({
         id: "a-ring-" + q + "-" + r, owner: "A", position,
         shielded: false, overcharged: false,
@@ -209,7 +209,7 @@ test("five outer relays without the central Relay do not trigger NEXUS DOMINANCE
   }
   assert.equal(connectedNodeIds(state, "A").size, state.nodes.length);
   assert.equal(state.nodes.filter((node) =>
-    RELAYS.some((relay) => sameCell(relay, node.position))).length, 6);
+    RELAYS.some((relay) => relay[0] === node.position[0] && relay[1] === node.position[1])).length, 6);
   state = applyNexusAction(state, "A", {type: "wait"});
   assert.equal(state.dominanceClaim, null);
   assert.equal(state.status, "playing");
