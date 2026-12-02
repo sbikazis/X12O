@@ -421,11 +421,21 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
     final roundRemaining = _remaining('roundRemainingMs');
     final bankRemaining = math.max(0, ((activeBank[activeSeat] as num?)?.toInt() ?? 0) -
       (_clock['status'] == 'playing' ? DateTime.now().difference(_clockReceivedAt).inMilliseconds : 0));
-    final roundLabel = _clock['status'] == 'break'
-        ? 'ROUND BREAK · ${_timeLabel(_remaining('breakRemainingMs'))}'
-        : _clock['rounds'] == 0
-            ? 'ENDLESS CONVERGENCE'
-            : 'ROUND ${_clock['round'] ?? 1} · ${_timeLabel(roundRemaining)}';
+    final sudden = _clock['suddenConvergence'] is Map
+        ? Map<String, dynamic>.from(_clock['suddenConvergence'] as Map)
+        : const <String, dynamic>{};
+    final suddenRemaining = math.max(0,
+      ((sudden['remainingMs'] as num?)?.toInt() ?? 0) -
+      (_clock['status'] == 'playing' && sudden['result'] == null
+          ? DateTime.now().difference(_clockReceivedAt).inMilliseconds : 0));
+    final inSudden = sudden.isNotEmpty && sudden['result'] == null;
+    final roundLabel = inSudden
+        ? 'SUDDEN CONVERGENCE · ${_timeLabel(suddenRemaining)}'
+        : _clock['status'] == 'break'
+            ? 'ROUND BREAK · ${_timeLabel(_remaining('breakRemainingMs'))}'
+            : _clock['rounds'] == 0
+                ? 'ENDLESS CONVERGENCE'
+                : 'ROUND ${_clock['round'] ?? 1} · ${_timeLabel(roundRemaining)}';
     final status = _state.finished
         ? _draw ? 'MATCH DRAW' : _state.winner == _mySeat ? 'YOU WIN' : 'RIVAL WINS'
         : _clock['status'] == 'break'
@@ -468,7 +478,7 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
                 Text('ACTION ${_timeLabel(_actionRemaining())}', style: const TextStyle(color: Palette.coral, fontSize: 9, fontWeight: FontWeight.w900)),
                 const SizedBox(width: 7),
               ],
-              Text('BANK ${_timeLabel(bankRemaining)}', style: const TextStyle(color: Palette.cyan, fontSize: 10, fontWeight: FontWeight.w900)),
+              if (!inSudden) Text('BANK ${_timeLabel(bankRemaining)}', style: const TextStyle(color: Palette.cyan, fontSize: 10, fontWeight: FontWeight.w900)),
             ]),
           ),
           Expanded(
@@ -549,7 +559,7 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('RESULT: ${_playerNames[_state.winner?.shortCode] ?? 'DRAW'}  ·  ${scorecards.length} ROUNDS',
+                      Text('RESULT: ${_playerNames[_state.winner?.shortCode] ?? 'DRAW'}  ·  ${scorecards.length} ROUNDS${sudden.isNotEmpty ? ' · SUDDEN CONVERGENCE' : ''}',
                         style: const TextStyle(color: Palette.gold, fontSize: 9, fontWeight: FontWeight.w900)),
                       if (scorecards.isNotEmpty) ...[
                         const SizedBox(height: 5),
