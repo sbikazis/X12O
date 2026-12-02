@@ -564,6 +564,17 @@ jobs:
           assert.equal(nexusReplay.events[0].payload.players.B.id, undefined);
           const privateReplayResponse = await fetch(base + '/v2/nexus/matches/' + nexusCreated.matchId + '/replay');
           assert.equal(privateReplayResponse.status, 401);
+          const outsiderCreate = await fetch(base + '/v1/players', {
+            method: 'POST',
+            headers: {'content-type': 'application/json'},
+            body: JSON.stringify({name: 'Replay Outsider'}),
+          });
+          assert.equal(outsiderCreate.status, 201);
+          const outsider = await outsiderCreate.json();
+          const forbiddenReplay = await fetch(base + '/v2/nexus/matches/' + nexusCreated.matchId + '/replay', {
+            headers: {Authorization: 'Bearer ' + outsider.token},
+          });
+          assert.equal(forbiddenReplay.status, 403);
 
           nexusHostSocket.close();
           nexusGuestSocket.close();
