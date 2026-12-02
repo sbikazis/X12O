@@ -53,7 +53,7 @@ class NexusOnlineSession {
       seat: json['seat'] as String,
       token: json['token'] as String,
       inviteUrl: json['inviteUrl'] as String? ?? '',
-      state: Map<String, dynamic>.from(rawState as Map),
+      state: Map<String, dynamic>.from(rawState),
       apiBase: NexusOnlineClient.apiBase,
     );
   }
