@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 import 'nexus_abilities.dart';
 import 'nexus_engine.dart';
 import 'nexus_state.dart';
