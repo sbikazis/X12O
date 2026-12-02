@@ -1,0 +1,121 @@
+import { RELAYS, connectedNodeIds, keyOf } from "./nexus_rules.js";
+
+export const NEXUS_FORMATS = Object.freeze({
+  quick_rift: { rounds: 1, roundMs: 300_000, breakMs: 0, bankMs: 180_000 },
+  standard_nexus: { rounds: 3, roundMs: 180_000, breakMs: 30_000, bankMs: 110_000 },
+  champions_rift: { rounds: 3, roundMs: 300_000, breakMs: 45_000, bankMs: 180_000 },
+  endless_convergence: { rounds: 0, roundMs: 0, breakMs: 0, bankMs: 300_000 },
+});
+
+const outerRelays = RELAYS.filter(([q, r]) => q !== 0 || r !== 0);
+const nodeAt = (state, position) => state.nodes.find((node) => keyOf(node.position) === keyOf(position));
+
+export function createNexusClock(format = "standard_nexus", now = Date.now()) {
+  const rules = NEXUS_FORMATS[format] ?? NEXUS_FORMATS.standard_nexus;
+  return {
+    format: NEXUS_FORMATS[format] ? format : "standard_nexus",
+    round: 1,
+    rounds: rules.rounds,
+    roundRemainingMs: rules.roundMs,
+    breakRemainingMs: 0,
+    banksMs: { A: rules.bankMs, B: rules.bankMs },
+    actionDeadlineAt: now + 25_000,
+    lastTickAt: now,
+    status: "playing",
+    violations: { A: 0, B: 0 },
+    scorecards: [],
+    totals: { A: 0, B: 0 },
+    raw: null,
+  };
+}
+
+export function beginRoundClock(clock, now = Date.now()) {
+  clock.status = "playing";
+  clock.roundRemainingMs = NEXUS_FORMATS[clock.format].roundMs;
+  clock.breakRemainingMs = 0;
+  clock.banksMs = { A: NEXUS_FORMATS[clock.format].bankMs, B: NEXUS_FORMATS[clock.format].bankMs };
+  clock.actionDeadlineAt = now + 25_000;
+  clock.lastTickAt = now;
+  clock.raw = {
+    outerRelayMs: { A: 0, B: 0 },
+    centerRelayMs: { A: 0, B: 0 },
+    connectedNodeMs: { A: 0, B: 0 },
+    ownedNodeMs: { A: 0, B: 0 },
+    tactical: { A: 0, B: 0 },
+    formations: { A: 0, B: 0 },
+  };
+}
+
+export function accrueNexusClock(clock, state, now = Date.now()) {
+  if (clock.status !== "playing") return 0;
+  const elapsed = Math.max(0, now - clock.lastTickAt);
+  const credited = clock.rounds === 0 ? elapsed : Math.min(elapsed, clock.roundRemainingMs);
+  const seat = state.active;
+  clock.banksMs[seat] = Math.max(0, clock.banksMs[seat] - credited);
+  if (clock.rounds !== 0) clock.roundRemainingMs = Math.max(0, clock.roundRemainingMs - credited);
+  if (clock.raw && credited > 0 && state.status === "playing") {
+    for (const owner of ["A", "B"]) {
+      const connected = connectedNodeIds(state, owner);
+      const ownedNodes = state.nodes.filter((node) => node.owner === owner);
+      clock.raw.connectedNodeMs[owner] += connected.size * credited;
+      clock.raw.ownedNodeMs[owner] += ownedNodes.length * credited;
+      const relays = outerRelays.filter((relay) => {
+        if (state.suppressedRelays.some((cell) => keyOf(cell) === keyOf(relay))) return false;
+        const node = nodeAt(state, relay);
+        return node?.owner === owner && connected.has(node.id);
+      });
+      clock.raw.outerRelayMs[owner] += relays.length * credited;
+      const center = nodeAt(state, [0, 0]);
+      if (center?.owner === owner && connected.has(center.id) &&
+          !state.suppressedRelays.some((cell) => keyOf(cell) === "0,0")) {
+        clock.raw.centerRelayMs[owner] += credited;
+      }
+    }
+  }
+  clock.lastTickAt = now;
+  return credited;
+}
+
+function splitPoints(rawA, rawB, weight) {
+  if (rawA + rawB === 0) return [weight / 2, weight / 2];
+  return [weight * rawA / (rawA + rawB), weight * rawB / (rawA + rawB)];
+}
+
+export function judgeNexusRound(clock) {
+  const raw = clock.raw ?? {
+    outerRelayMs: { A: 0, B: 0 }, centerRelayMs: { A: 0, B: 0 },
+    connectedNodeMs: { A: 0, B: 0 }, ownedNodeMs: { A: 0, B: 0 },
+    tactical: { A: 0, B: 0 }, formations: { A: 0, B: 0 },
+  };
+  const integrity = (seat) => raw.ownedNodeMs[seat] > 0
+    ? raw.connectedNodeMs[seat] / raw.ownedNodeMs[seat] : 0;
+  const categories = [
+    { key: "outerRelayControl", weight: 40, values: raw.outerRelayMs },
+    { key: "networkIntegrity", weight: 20, values: { A: integrity("A"), B: integrity("B") } },
+    { key: "centralRelayControl", weight: 15, values: raw.centerRelayMs },
+    { key: "tacticalImpact", weight: 15, values: raw.tactical },
+    { key: "constellationMastery", weight: 10, values: raw.formations },
+  ];
+  const scores = { A: 0, B: 0 };
+  const breakdown = {};
+  for (const category of categories) {
+    const [a, b] = splitPoints(category.values.A, category.values.B, category.weight);
+    scores.A += a; scores.B += b;
+    breakdown[category.key] = { A: a, B: b, weight: category.weight };
+  }
+  const winner = Math.abs(scores.A - scores.B) < 0.000001 ? "draw" : scores.A > scores.B ? "A" : "B";
+  return { round: clock.round, scores, breakdown, raw, winner };
+}
+
+export function compareNexusTotals(totals, scorecards) {
+  if (Math.abs(totals.A - totals.B) > 0.000001) return totals.A > totals.B ? "A" : "B";
+  const sum = (key, seat) => scorecards.reduce((value, card) =>
+    value + (key === "outerRelayMs" ? card.raw.outerRelayMs[seat] :
+      key === "centerRelayMs" ? card.raw.centerRelayMs[seat] :
+      key === "networkIntegrity" ? (card.raw.ownedNodeMs[seat] ? card.raw.connectedNodeMs[seat] / card.raw.ownedNodeMs[seat] : 0) : 0), 0);
+  for (const key of ["outerRelayMs", "centerRelayMs", "networkIntegrity"]) {
+    const a = sum(key, "A"), b = sum(key, "B");
+    if (Math.abs(a - b) > 0.000001) return a > b ? "A" : "B";
+  }
+  return "draw";
+}
