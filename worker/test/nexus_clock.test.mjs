@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   NEXUS_FORMATS, createNexusClock, beginRoundClock, accrueNexusClock,
   judgeNexusRound, compareNexusTotals, reconnectGraceExpired, disconnectedActiveLoser,
+  suddenConvergenceFirstPlayer,
 } from "../src/nexus_clock.js";
 import { createNexusState } from "../src/nexus_rules.js";
 
@@ -128,4 +129,11 @@ test("Sudden Convergence judges outer Relays first, then center, ignoring other 
   assert.equal(judgeSuddenConvergence(clock).winner, "B");
   clock.suddenConvergence.raw.centerRelayMs = { A: 10, B: 10 };
   assert.equal(judgeSuddenConvergence(clock).winner, "draw");
+});
+
+
+test("Sudden Convergence alternates the first action from the final regular round opener", () => {
+  assert.equal(suddenConvergenceFirstPlayer("A"), "B");
+  assert.equal(suddenConvergenceFirstPlayer("B"), "A");
+  assert.throws(() => suddenConvergenceFirstPlayer("C"), /INVALID_FIRST_PLAYER/);
 });
