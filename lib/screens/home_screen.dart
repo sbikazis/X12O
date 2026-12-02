@@ -11,7 +11,6 @@ import 'daily_challenge_screen.dart';
 import 'friends_screen.dart';
 import 'profile_screen.dart';
 import 'rules_screen.dart';
-import 'tactical_academy_screen.dart';
 import 'match_setup_screen.dart';
 import 'nexus_tutorial_screen.dart';
 
