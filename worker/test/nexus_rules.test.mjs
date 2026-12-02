@@ -193,6 +193,27 @@ test("CORE COLLAPSE is adjudicated at the start of a turn when no recovery exist
   assert.equal(state.finishReason, "core_collapse");
 });
 
+test("five outer relays without the central Relay do not trigger NEXUS DOMINANCE", () => {
+  let state = initial();
+  state.nodes = [];
+  for (let q = -3; q <= 3; q++) {
+    for (let r = -3; r <= 3; r++) {
+      const position = [q, r];
+      if (!insideBoard(position) || sameCell(position, [0, 0]) ||
+          Object.values(ANCHORS).some((anchor) => sameCell(position, anchor))) continue;
+      state.nodes.push({
+        id: "a-ring-" + q + "-" + r, owner: "A", position,
+        shielded: false, overcharged: false,
+      });
+    }
+  }
+  assert.equal(connectedNodeIds(state, "A").size, state.nodes.length);
+  assert.equal(state.nodes.filter((node) =>
+    RELAYS.some((relay) => sameCell(relay, node.position))).length, 6);
+  state = applyNexusAction(state, "A", {type: "wait"});
+  assert.equal(state.dominanceClaim, null);
+  assert.equal(state.status, "playing");
+});
 test("NEXUS DOMINANCE requires holding five connected relays through the opponent's full turn", () => {
   let state = initial();
   const positions = [
