@@ -497,7 +497,7 @@ jobs:
           assert.equal(surrenderUpdates[1].state.winner, 'B');
           assert.equal(surrenderUpdates[0].state.finishReason, 'surrender');
           const nexusHistoryResponse = await fetch(base + '/v1/players/me/matches', {
-            headers: {Authorization: 'Bearer ' + nexusCreated.token},
+            headers: {Authorization: 'Bearer ' + playerCreated.token},
           });
           assert.equal(nexusHistoryResponse.status, 200);
           const nexusHistory = await nexusHistoryResponse.json();
