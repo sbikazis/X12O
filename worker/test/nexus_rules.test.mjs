@@ -82,6 +82,17 @@ test("TIDE temporarily reconnects a disconnected node and does not expose creden
   assert.equal("tokens" in publicNexusState(state), false);
 });
 
+test("TIDE reconnects a disconnected node to an existing connected node", () => {
+  let state = initial();
+  state.nodes[1].position = [0, 0];
+  assert.equal(connectedNodeIds(state, "A").size, 1);
+  state = applyNexusAbility(state, "A", {
+    force: "TIDE", source: [0, 0], target: [3, -1],
+  });
+  assert.equal(connectedNodeIds(state, "A").size, 2);
+  assert.equal(state.nodes.find((node) => node.id === "a-2").position[0], 0);
+});
+
 test("TIDE is one-use per timed round", () => {
   let state = initial();
   state.nodes[0].position = [0, 0];
