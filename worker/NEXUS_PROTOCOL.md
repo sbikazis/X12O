@@ -69,4 +69,4 @@ Still not ready for a public release:
 - Public matchmaking for NEXUS is not implemented in this phase; NEXUS currently uses private room codes. Legacy matchmaking remains available for legacy modes.
 - Email/Google account identity and ranked anti-abuse policy are separate account-system work; this protocol authenticates through the current player token.
 
-Do not advertise NEXUS Online as production-ready until deployment and the two-device validation pass.
+Do not advertise NEXUS Online as production-ready until the two-device validation passes.
