@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   NEXUS_FORMATS, createNexusClock, beginRoundClock, accrueNexusClock,
-  judgeNexusRound, compareNexusTotals,
+  judgeNexusRound, compareNexusTotals, reconnectGraceExpired,
 } from "../src/nexus_clock.js";
 import { createNexusState } from "../src/nexus_rules.js";
 
@@ -19,6 +19,14 @@ test("defines all official online formats and clock banks", () => {
   for (const format of Object.values(NEXUS_FORMATS)) {
     assert.equal(format.reconnectGraceMs, 45000);
   }
+});
+
+test("reconnect grace expires exactly at the configured deadline", () => {
+  const grace = NEXUS_FORMATS.standard_nexus.reconnectGraceMs;
+  const disconnectedAt = 10_000;
+  assert.equal(reconnectGraceExpired(disconnectedAt, disconnectedAt + grace - 1, grace), false);
+  assert.equal(reconnectGraceExpired(disconnectedAt, disconnectedAt + grace, grace), true);
+  assert.equal(reconnectGraceExpired(null, disconnectedAt + grace * 2, grace), false);
 });
 
 test("charges only the active player's bank and integrates relay/network control time", () => {
