@@ -496,6 +496,15 @@ jobs:
           assert.equal(surrenderUpdates[0].state.status, 'finished');
           assert.equal(surrenderUpdates[1].state.winner, 'B');
           assert.equal(surrenderUpdates[0].state.finishReason, 'surrender');
+          const nexusHistoryResponse = await fetch(base + '/v1/players/me/matches', {
+            headers: {Authorization: 'Bearer ' + nexusCreated.token},
+          });
+          assert.equal(nexusHistoryResponse.status, 200);
+          const nexusHistory = await nexusHistoryResponse.json();
+          const persistedNexusMatch = nexusHistory.matches.find((match) => match.id === nexusCreated.matchId);
+          assert.ok(persistedNexusMatch);
+          assert.equal(persistedNexusMatch.mode, 'nexus');
+          assert.equal(persistedNexusMatch.result, 'loss');
           nexusHostSocket.close();
           nexusGuestSocket.close();
 
