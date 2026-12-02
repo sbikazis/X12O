@@ -23,24 +23,20 @@
       }
     ]
   },
-  "migrations": [
-    {
-      "tag": "v1",
-      "new_sqlite_classes": [
-        "MatchRoom"
-      ]
+  "exports": {
+    "MatchRoom": {
+      "type": "durable-object",
+      "storage": "sqlite"
     },
-    {
-      "tag": "v2",
-      "new_sqlite_classes": [
-        "MatchmakingQueue"
-      ]
+    "MatchmakingQueue": {
+      "type": "durable-object",
+      "storage": "sqlite"
     },
-    {
-      "tag": "v3",
-      "new_sqlite_classes": ["NexusRoom"]
+    "NexusRoom": {
+      "type": "durable-object",
+      "storage": "sqlite"
     }
-  ],
+  },
   "d1_databases": [
     {
       "binding": "X12O_DB",
