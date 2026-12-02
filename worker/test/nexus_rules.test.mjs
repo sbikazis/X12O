@@ -2,13 +2,24 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import {
-  createNexusState, connectedNodeIds, applyNexusAction, applyNexusAbility,
+  createNexusState, connectedNodeIds, applyNexusAction, applyNexusAbility, applyNexusForfeit,
   insideBoard, distance, publicNexusState, ANCHORS, RELAYS, STARTING_NODES, NEXUS_FORCES,
 } from "../src/nexus_rules.js";
 
 const players = { A: { id: "player-a", name: "Alpha" }, B: { id: "player-b", name: "Beta" } };
 const forces = { A: ["VOID", "TIDE"], B: ["NOVA", "LIFE"] };
 const initial = () => createNexusState({ players, forces });
+
+
+test("disconnect forfeit outcome awards the match to the connected rival", () => {
+  const state = initial();
+  const result = applyNexusForfeit(state, "A", "disconnect_forfeit");
+  assert.equal(result.status, "finished");
+  assert.equal(result.winner, "B");
+  assert.equal(result.finishReason, "disconnect_forfeit");
+  assert.equal(result.revision, 0);
+  assert.throws(() => applyNexusForfeit(initial(), "C", "disconnect_forfeit"), /INVALID_FORFEIT_SEAT/);
+});
 
 test("defines a 37-cell axial hex and seven relay sites", () => {
   let cells = 0;
