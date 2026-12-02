@@ -45,7 +45,7 @@ test("server validates turn, adjacency, AP, energy and advances turns", () => {
 
 test("a move that disconnects a node updates authoritative connectivity", () => {
   let state = initial();
-  state = applyNexusAction(state, "A", { type: "move", source: [3, -1], target: [2, -2] });
+  state = applyNexusAction(state, "A", { type: "move", source: [3, -1], target: [3, -2] });
   assert.equal(connectedNodeIds(state, "A").size, 0);
 });
 
