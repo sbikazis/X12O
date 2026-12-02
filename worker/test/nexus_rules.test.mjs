@@ -1,8 +1,9 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import {
   createNexusState, connectedNodeIds, applyNexusAction, applyNexusAbility,
-  insideBoard, distance, publicNexusState,
+  insideBoard, distance, publicNexusState, ANCHORS, RELAYS, STARTING_NODES,
 } from "../src/nexus_rules.js";
 
 const players = { A: { id: "player-a", name: "Alpha" }, B: { id: "player-b", name: "Beta" } };
@@ -209,3 +210,50 @@ test("records tactical impact for shield pressure and node destruction", () => {
   assert.equal(destroyed.roundTactical.A, 2);
   assert.equal(destroyed.nodes.some((node) => node.id === "b-1"), false);
 });
+
+
+const sharedVectors = JSON.parse(readFileSync(
+  new URL("../../test/fixtures/nexus_parity_vectors.json", import.meta.url),
+  "utf8",
+));
+
+test("shared Dart/Worker vectors: board geometry matches the GDD fixture", () => {
+  const cells = [];
+  for (let q = -3; q <= 3; q++) {
+    for (let r = -3; r <= 3; r++) {
+      if (insideBoard([q, r])) cells.push([q, r]);
+    }
+  }
+  assert.equal(cells.length, sharedVectors.geometry.cellCount);
+  assert.equal(RELAYS.length, sharedVectors.geometry.relayCount);
+  for (const seat of ["A", "B"]) {
+    assert.deepEqual(ANCHORS[seat], sharedVectors.geometry.anchors[seat]);
+    assert.deepEqual(STARTING_NODES[seat], sharedVectors.geometry.startingNodes[seat]);
+  }
+});
+
+for (const scenario of sharedVectors.scenarios) {
+  test(`shared Dart/Worker vector: ${scenario.id}`, () => {
+    let state = initial();
+    for (const command of scenario.actions) {
+      assert.equal(state.active, command.seat);
+      state = applyNexusAction(state, command.seat, {
+        type: command.type,
+        ...(command.source ? { source: command.source } : {}),
+        ...(command.target ? { target: command.target } : {}),
+      });
+    }
+    const expected = scenario.expected;
+    assert.equal(state.nodes.length, expected.nodeCount);
+    assert.equal(state.active, expected.active);
+    assert.equal(state.turnNumber, expected.turnNumber);
+    for (const seat of ["A", "B"]) {
+      assert.equal(state.energy[seat], expected.energy[seat], `energy ${seat}`);
+      assert.equal(state.ap[seat], expected.ap[seat], `AP ${seat}`);
+      assert.equal(state.completedTurns[seat], expected.completedTurns[seat],
+        `completed turns ${seat}`);
+      assert.equal(connectedNodeIds(state, seat).size, expected.connected[seat],
+        `connected nodes ${seat}`);
+    }
+  });
+}
