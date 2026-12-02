@@ -58,8 +58,12 @@ Implemented in the repository:
 - Additive D1 migration for NEXUS match history, idempotent result persistence, and inclusion of NEXUS results in the existing authenticated player-history endpoint.
 - Worker smoke coverage for authenticated room creation/joining, WebSocket state synchronization, stale-command rejection, surrender and history persistence.
 
-Not yet a public release:
-- Production Worker deployment and application of the additive D1 migration must be completed against the existing Cloudflare resources without replacing existing Durable Object namespaces.
+Production infrastructure status (2026-12-02):
+- The updated Worker is deployed at 100% traffic. Its health endpoint returns `status: ok`.
+- The additive NEXUS D1 history tables are present in the existing production database.
+- The new `NexusRoom` SQLite Durable Object namespace is provisioned separately; the existing `MatchRoom` and `MatchmakingQueue` namespace IDs remain unchanged.
+
+Still not ready for a public release:
 - Live-device validation across two independent player accounts, reconnect during a real match, clock expiry and round transition is still required.
 - Public matchmaking for NEXUS is not implemented in this phase; NEXUS currently uses private room codes. Legacy matchmaking remains available for legacy modes.
 - Email/Google account identity and ranked anti-abuse policy are separate account-system work; this protocol authenticates through the current player token.
