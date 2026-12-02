@@ -5,6 +5,7 @@ import '../app.dart';
 import '../game/nexus/nexus_types.dart';
 import '../online/nexus_online_client.dart';
 import 'nexus_online_match_screen.dart';
+import 'nexus_tutorial_screen.dart';
 
 class NexusOnlineLobbyScreen extends StatefulWidget {
   const NexusOnlineLobbyScreen({super.key});
@@ -114,7 +115,18 @@ class _NexusOnlineLobbyScreenState extends State<NexusOnlineLobbyScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Palette.ink,
-    appBar: AppBar(title: const Text('NEXUS ONLINE', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 1.5))),
+    appBar: AppBar(
+      title: const Text('NEXUS ONLINE', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+      actions: [
+        IconButton(
+          tooltip: 'How to play',
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const NexusTutorialScreen(),
+          )),
+          icon: const Icon(Icons.school_outlined, size: 19),
+        ),
+      ],
+    ),
     body: SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(18),
