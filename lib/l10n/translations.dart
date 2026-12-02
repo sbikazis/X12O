@@ -1153,6 +1153,8 @@ const Map<String, Map<String, String>> _translations = {
 
 final _extraTranslations = <String, Map<String, String>>{
   'ar': {
+    "SEARCH COUNTRY": "ابحث عن دولة",
+    "SELECT COUNTRY": "اختر الدولة",
     "LANGUAGE": "اللغة",
     "THE HEX FIELD": "ساحة سداسية",
     "Two commanders enter a 37-cell hex battlefield. Each controls an immutable Anchor and begins with two connected nodes.": "يدخل قائدا المواجهة ساحة سداسية تضم 37 خلية. لكل لاعب مرساة ثابتة ويبدأ بعقدتين مترابطتين.",
@@ -1240,6 +1242,8 @@ final _extraTranslations = <String, Map<String, String>>{
     'TACTIC ends when every playable cell is occupied or blocked. The player with the higher score wins. Use energy carefully: every ability has an opportunity cost.': 'ينتهي طور تكتيك عندما تمتلئ كل الخلايا المتاحة أو تُغلق. يفوز صاحب النتيجة الأعلى. استخدم الطاقة بحكمة، فكل قدرة لها تكلفة استراتيجية.',
   },
   'fr': {
+    "SEARCH COUNTRY": "Rechercher un pays",
+    "SELECT COUNTRY": "Choisir un pays",
     "LANGUAGE": "LANGUE",
     "THE HEX FIELD": "LE CHAMP HEXAGONAL",
     "Two commanders enter a 37-cell hex battlefield. Each controls an immutable Anchor and begins with two connected nodes.": "Deux commandants entrent sur un champ hexagonal de 37 cases. Chacun possède une Ancre immuable et commence avec deux nœuds connectés.",
@@ -1354,6 +1358,8 @@ final _extraTranslations = <String, Map<String, String>>{
     'ONLINE RIVAL': 'RIVAL EN LIGNE',
   },
   'es': {
+    "SEARCH COUNTRY": "Buscar país",
+    "SELECT COUNTRY": "Seleccionar país",
     "LANGUAGE": "IDIOMA",
     "THE HEX FIELD": "EL CAMPO HEXAGONAL",
     "Two commanders enter a 37-cell hex battlefield. Each controls an immutable Anchor and begins with two connected nodes.": "Dos comandantes entran en un campo hexagonal de 37 casillas. Cada uno controla un Ancla inmutable y comienza con dos nodos conectados.",
@@ -1468,6 +1474,8 @@ final _extraTranslations = <String, Map<String, String>>{
     'ONLINE RIVAL': 'RIVAL EN LÍNEA',
   },
   'pt': {
+    "SEARCH COUNTRY": "Pesquisar país",
+    "SELECT COUNTRY": "Selecionar país",
     "LANGUAGE": "IDIOMA",
     "THE HEX FIELD": "O CAMPO HEXAGONAL",
     "Two commanders enter a 37-cell hex battlefield. Each controls an immutable Anchor and begins with two connected nodes.": "Dois comandantes entram num campo hexagonal de 37 casas. Cada um controla uma Âncora imutável e começa com dois nós ligados.",
@@ -1582,6 +1590,8 @@ final _extraTranslations = <String, Map<String, String>>{
     'ONLINE RIVAL': 'RIVAL ONLINE',
   },
   'ja': {
+    "SEARCH COUNTRY": "国を検索",
+    "SELECT COUNTRY": "国を選択",
     "LANGUAGE": "言語",
     "THE HEX FIELD": "ヘックスフィールド",
     "Two commanders enter a 37-cell hex battlefield. Each controls an immutable Anchor and begins with two connected nodes.": "2人の指揮官が37マスのヘックス戦場に入ります。それぞれ不動のアンカーを持ち、接続されたノード2個で開始します。",
