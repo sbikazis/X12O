@@ -1,0 +1,52 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  NEXUS_FORMATS, createNexusClock, beginRoundClock, accrueNexusClock,
+  judgeNexusRound, compareNexusTotals,
+} from "../src/nexus_clock.js";
+import { createNexusState } from "../src/nexus_rules.js";
+
+const players = {A: {id: "a", name: "A"}, B: {id: "b", name: "B"}};
+const forces = {A: ["VOID", "TIDE"], B: ["NOVA", "LIFE"]};
+
+test("defines all official online formats and clock banks", () => {
+  assert.equal(NEXUS_FORMATS.quick_rift.roundMs, 300000);
+  assert.equal(NEXUS_FORMATS.standard_nexus.rounds, 3);
+  assert.equal(NEXUS_FORMATS.standard_nexus.bankMs, 110000);
+  assert.equal(NEXUS_FORMATS.champions_rift.breakMs, 45000);
+  assert.equal(NEXUS_FORMATS.endless_convergence.rounds, 0);
+  assert.equal(NEXUS_FORMATS.endless_convergence.bankMs, 300000);
+});
+
+test("charges only the active player's bank and integrates relay/network control time", () => {
+  const state = createNexusState({players, forces});
+  const clock = createNexusClock("quick_rift", 1000);
+  beginRoundClock(clock, 1000);
+  accrueNexusClock(clock, state, 11000);
+  assert.equal(clock.banksMs.A, 170000);
+  assert.equal(clock.banksMs.B, 180000);
+  assert.equal(clock.roundRemainingMs, 290000);
+  assert.equal(clock.raw.ownedNodeMs.A, 20000);
+  assert.equal(clock.raw.ownedNodeMs.B, 20000);
+});
+
+test("judges allocate a 100-point round scorecard and break ties deterministically", () => {
+  const clock = createNexusClock("quick_rift", 0);
+  beginRoundClock(clock, 0);
+  clock.raw.outerRelayMs.A = 100;
+  clock.raw.connectedNodeMs.A = 100;
+  clock.raw.ownedNodeMs.A = 100;
+  clock.raw.centerRelayMs.B = 100;
+  const card = judgeNexusRound(clock);
+  assert.equal(card.scores.A + card.scores.B, 100);
+  assert.equal(card.scores.A > card.scores.B, true);
+  assert.equal(compareNexusTotals({A: 50, B: 50}, [card]), "A");
+});
+
+test("empty categories are split evenly rather than creating a scoring bias", () => {
+  const clock = createNexusClock("quick_rift", 0);
+  beginRoundClock(clock, 0);
+  const card = judgeNexusRound(clock);
+  assert.equal(card.scores.A, 50);
+  assert.equal(card.scores.B, 50);
+});
