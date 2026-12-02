@@ -46,7 +46,9 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
     _state = _parseState(widget.session.state, const {});
     _connect();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
+      if (mounted) {
+        setState(() {});
+      }
     });
   }
 
@@ -66,7 +68,9 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
   );
 
   HexCoord? _coord(dynamic value) {
-    if (value is! List || value.length != 2) return null;
+    if (value is! List || value.length != 2) {
+      return null;
+    }
     return HexCoord((value[0] as num).toInt(), (value[1] as num).toInt());
   }
 
@@ -170,7 +174,9 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
 
   Future<void> _connect() async {
     await _subscription?.cancel();
-    if (mounted) setState(() { _connecting = true; _connectionError = null; });
+    if (mounted) {
+      setState(() { _connecting = true; _connectionError = null; });
+    }
     try {
       await _connection?.close();
       _connection = widget.session.connect();
@@ -212,17 +218,21 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
         Map<String, dynamic>.from(message['state'] as Map),
         clock,
       );
-      if (mounted) setState(() {
-        _state = next;
-        _revision = ((message['state'] as Map)['revision'] as num?)?.toInt() ?? _revision;
-        _clock = clock;
-        _clockReceivedAt = DateTime.now();
-        _connecting = false;
-        _connectionError = null;
-        _source = null;
-        _selectedForce = null;
-        if (next.winner == null && next.finished) _draw = true;
-      });
+      if (mounted) {
+        setState(() {
+          _state = next;
+          _revision = ((message['state'] as Map)['revision'] as num?)?.toInt() ?? _revision;
+          _clock = clock;
+          _clockReceivedAt = DateTime.now();
+          _connecting = false;
+          _connectionError = null;
+          _source = null;
+          _selectedForce = null;
+          if (next.winner == null && next.finished) {
+            _draw = true;
+          }
+        });
+      }
     } else if (message['type'] == 'error' && mounted) {
       final code = message['code'] as String? ?? 'INVALID_COMMAND';
       ScaffoldMessenger.of(context).showSnackBar(
@@ -247,7 +257,9 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
   List<NexusAbilityAction> get _legalAbilities => NexusAbilityEngine.legalActions(_state);
 
   Set<HexCoord> get _legalTargets {
-    if (!_myTurn) return const {};
+    if (!_myTurn) {
+      return const {};
+    }
     if (_selectedForce != null) {
       final choices = _legalAbilities.where((action) => action.force == _selectedForce);
       if (choices.any((action) => action.source != null) && _source == null) {
@@ -258,7 +270,9 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
     }
     final choices = _legalActions.where((action) => action.kind == _actionKind);
     if (_actionKind == NexusActionKind.move || _actionKind == NexusActionKind.strike) {
-      if (_source == null) return choices.map((action) => action.source).whereType<HexCoord>().toSet();
+      if (_source == null) {
+        return choices.map((action) => action.source).whereType<HexCoord>().toSet();
+      }
       return choices.where((action) => action.source == _source)
           .map((action) => action.target).whereType<HexCoord>().toSet();
     }
@@ -266,7 +280,9 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
   }
 
   void _tapCell(HexCoord cell) {
-    if (!_myTurn || _connecting || _connectionError != null) return;
+    if (!_myTurn || _connecting || _connectionError != null) {
+      return;
+    }
     if (_selectedForce != null) {
       final choices = _legalAbilities.where((action) => action.force == _selectedForce);
       final needsSource = choices.any((action) => action.source != null);
@@ -297,23 +313,29 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
     final choices = _legalActions.where((action) => action.kind == _actionKind);
     if (_actionKind == NexusActionKind.move || _actionKind == NexusActionKind.strike) {
       if (_source == null) {
-        if (choices.any((action) => action.source == cell)) setState(() => _source = cell);
+        if (choices.any((action) => action.source == cell)) {
+          setState(() => _source = cell);
+        }
         return;
       }
       final action = choices.where((item) => item.source == _source && item.target == cell).firstOrNull;
       if (action == null) {
-        if (choices.any((item) => item.source == cell)) setState(() => _source = cell);
+        if (choices.any((item) => item.source == cell)) {
+          setState(() => _source = cell);
+        }
         return;
       }
       _sendBaseAction(action);
       return;
     }
     final action = choices.where((item) => item.target == cell).firstOrNull;
-    if (action != null) _sendBaseAction(action);
+    if (action != null) {
+      _sendBaseAction(action);
+    }
   }
 
   void _sendBaseAction(NexusAction action) {
-    _connection!.sendAction(revision: _state.revision, action: {
+    _connection!.sendAction(revision: _revision, action: {
       'type': action.kind.name,
       if (action.source != null) 'source': [action.source!.q, action.source!.r],
       if (action.target != null) 'target': [action.target!.q, action.target!.r],
@@ -323,7 +345,7 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
 
   void _wait() {
     if (!_myTurn || _connecting || _connectionError != null) return;
-    _connection!.sendAction(revision: _state.revision, action: {'type': 'wait'});
+    _connection!.sendAction(revision: _revision, action: {'type': 'wait'});
     setState(() => _source = null);
   }
 
@@ -341,13 +363,15 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
       ),
     );
     if (confirm == true && mounted && !_state.finished) {
-      _connection!.surrender(revision: _state.revision);
+      _connection!.surrender(revision: _revision);
     }
   }
 
   int _remaining(String key) {
     final value = (_clock[key] as num?)?.toInt() ?? 0;
-    if (_clock['status'] != 'playing') return value;
+    if (_clock['status'] != 'playing') {
+      return value;
+    }
     final elapsed = DateTime.now().difference(_clockReceivedAt).inMilliseconds;
     return math.max(0, value - elapsed);
   }
