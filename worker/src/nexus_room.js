@@ -1,11 +1,11 @@
 import { DurableObject } from "cloudflare:workers";
 import {
-  createNexusState, applyNexusAction, applyNexusAbility, beginNexusRound,
+  createNexusState, applyNexusAction, applyNexusAbility, applyNexusForfeit, beginNexusRound,
   publicNexusState, NEXUS_FORCES,
 } from "./nexus_rules.js";
 import {
   NEXUS_FORMATS, createNexusClock, beginRoundClock, accrueNexusClock,
-  judgeNexusRound, compareNexusTotals, disconnectedActiveLoser, applyNexusForfeit,
+  judgeNexusRound, compareNexusTotals, disconnectedActiveLoser,
 } from "./nexus_clock.js";
 
 const ROOM_TTL = 24 * 60 * 60 * 1000;
