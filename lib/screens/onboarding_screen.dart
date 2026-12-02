@@ -79,7 +79,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final dir = await getApplicationDocumentsDirectory();
     final file = File('${dir.path}/x12o_avatar.png');
     await file.writeAsBytes(cropped, flush: true);
-    if (mounted) setState(() => ${path.includes("onboarding")?"avatar":"_avatarPath"} = file.path);
+    if (mounted) setState(() => avatar = file.path);
   }
   Future<void> _next() async {
     if (step == 0) {
