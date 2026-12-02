@@ -55,11 +55,13 @@ class _NexusOnlineLobbyScreenState extends State<NexusOnlineLobbyScreen> {
         await _openMatch(ready);
       }
     } catch (error) {
-      if (mounted) setState(() {
-        _busy = false;
-        _error = error.toString().replaceFirst('Bad state: ', '');
-        _waitingSession = null;
-      });
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = error.toString().replaceFirst('Bad state: ', '');
+          _waitingSession = null;
+        });
+      }
     }
   }
 
