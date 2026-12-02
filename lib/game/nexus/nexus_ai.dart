@@ -139,11 +139,20 @@ abstract final class NexusAi {
     if (actions.isEmpty) return _evaluate(state, perspective, difficulty, persona);
 
     final maximizing = state.activePlayer == perspective;
-    final candidates = <({NexusAction action, NexusState next, double order})>[];
+    final candidates = <({NexusState next, double order})>[];
     for (final action in actions) {
       final next = NexusEngine.apply(state, action);
       candidates.add((
-        action: action,
+        next: next,
+        order: _evaluate(next, perspective, difficulty, persona),
+      ));
+    }
+    // Commander and NEXUS search must account for the opponent's real force
+    // powers as well as ordinary moves; these branches use the same ability
+    // legality and transition code as a live match.
+    for (final ability in NexusAbilityEngine.legalActions(state)) {
+      final next = NexusAbilityEngine.apply(state, ability);
+      candidates.add((
         next: next,
         order: _evaluate(next, perspective, difficulty, persona),
       ));
