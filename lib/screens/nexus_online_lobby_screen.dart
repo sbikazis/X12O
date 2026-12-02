@@ -49,7 +49,7 @@ class _NexusOnlineLobbyScreenState extends State<NexusOnlineLobbyScreen> {
       if (!mounted) {
         return;
       }
-      setState(() { _waitingSession = session; _busy = false; });
+      setState(() { _waitingSession = session; _busy = true; });
       final ready = await NexusOnlineClient.waitForOpponent(session);
       if (mounted) {
         await _openMatch(ready);
