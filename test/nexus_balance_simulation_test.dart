@@ -23,6 +23,7 @@ double _boardValue(NexusState state, NexusPlayer player) {
       state.energyFor(player) * .5;
 }
 
+// Deterministic offline sweep: 15 force pairs × 15 opponents × both first seats.
 void main() {
   test('all force pairs survive deterministic match simulations from both starts', () {
     final pairs = _allForcePairs();
