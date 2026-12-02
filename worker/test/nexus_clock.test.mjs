@@ -58,6 +58,20 @@ test("judges allocate a 100-point round scorecard and break ties deterministical
   assert.equal(compareNexusTotals({A: 50, B: 50}, [card]), "A");
 });
 
+test("multi-round judge ties use tactical impact after network integrity", () => {
+  const makeCard = (tacticalA, tacticalB) => ({
+    raw: {
+      outerRelayMs: { A: 10, B: 10 },
+      centerRelayMs: { A: 5, B: 5 },
+      connectedNodeMs: { A: 20, B: 20 },
+      ownedNodeMs: { A: 20, B: 20 },
+      tactical: { A: tacticalA, B: tacticalB },
+    },
+  });
+  assert.equal(compareNexusTotals({ A: 150, B: 150 }, [makeCard(4, 2)]), "A");
+  assert.equal(compareNexusTotals({ A: 150, B: 150 }, [makeCard(1, 3)]), "B");
+  assert.equal(compareNexusTotals({ A: 150, B: 150 }, [makeCard(2, 2)]), "draw");
+});
 test("empty categories are split evenly rather than creating a scoring bias", () => {
   const clock = createNexusClock("quick_rift", 0);
   beginRoundClock(clock, 0);
