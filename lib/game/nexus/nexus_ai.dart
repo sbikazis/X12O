@@ -4,6 +4,22 @@ import 'nexus_objectives.dart';
 import 'nexus_state.dart';
 import 'nexus_types.dart';
 
+enum NexusAiPersona {
+  balanced,
+  architect,
+  dominion,
+  disruptor,
+  guardian;
+
+  String get label => switch (this) {
+    balanced => 'BALANCED',
+    architect => 'ARCHITECT',
+    dominion => 'DOMINION',
+    disruptor => 'DISRUPTOR',
+    guardian => 'GUARDIAN',
+  };
+}
+
 enum NexusAiDifficulty {
   initiate,
   strategist,
@@ -45,6 +61,7 @@ abstract final class NexusAi {
   static NexusAction chooseAction(
     NexusState state, {
     NexusAiDifficulty difficulty = NexusAiDifficulty.strategist,
+    NexusAiPersona persona = NexusAiPersona.balanced,
   }) {
     final player = state.activePlayer;
     final actions = NexusEngine.legalActions(state);
@@ -65,6 +82,7 @@ abstract final class NexusAi {
         alpha,
         beta,
         difficulty,
+        persona,
       ) - _actionCost(action) * .22;
       if (score > bestScore) {
         bestScore = score;
@@ -78,9 +96,10 @@ abstract final class NexusAi {
   static NexusAbilityAction? chooseAbilityAction(
     NexusState state, {
     NexusAiDifficulty difficulty = NexusAiDifficulty.strategist,
+    NexusAiPersona persona = NexusAiPersona.balanced,
   }) {
     final player = state.activePlayer;
-    final before = _evaluate(state, player, difficulty);
+    final before = _evaluate(state, player, difficulty, persona);
     NexusAbilityAction? best;
     var bestGain = difficulty.abilityThreshold;
     for (final action in NexusAbilityEngine.legalActions(state)) {
@@ -92,6 +111,7 @@ abstract final class NexusAi {
         double.negativeInfinity,
         double.infinity,
         difficulty,
+        persona,
       );
       final gain = score - before - action.force.energyCost * .22;
       if (gain > bestGain) {
@@ -109,13 +129,14 @@ abstract final class NexusAi {
     double alpha,
     double beta,
     NexusAiDifficulty difficulty,
+    NexusAiPersona persona,
   ) {
     if (depth <= 0 || state.finished) {
-      return _evaluate(state, perspective, difficulty);
+      return _evaluate(state, perspective, difficulty, persona);
     }
 
     final actions = NexusEngine.legalActions(state);
-    if (actions.isEmpty) return _evaluate(state, perspective, difficulty);
+    if (actions.isEmpty) return _evaluate(state, perspective, difficulty, persona);
 
     final maximizing = state.activePlayer == perspective;
     final candidates = <({NexusAction action, NexusState next, double order})>[];
@@ -124,7 +145,7 @@ abstract final class NexusAi {
       candidates.add((
         action: action,
         next: next,
-        order: _evaluate(next, perspective, difficulty),
+        order: _evaluate(next, perspective, difficulty, persona),
       ));
     }
     candidates.sort((a, b) => maximizing
@@ -143,6 +164,7 @@ abstract final class NexusAi {
         alpha,
         beta,
         difficulty,
+        persona,
       );
       if (maximizing) {
         if (score > value) value = score;
@@ -160,6 +182,7 @@ abstract final class NexusAi {
     NexusState state,
     NexusPlayer player,
     NexusAiDifficulty difficulty,
+    NexusAiPersona persona,
   ) {
     final opponent = player.opponent;
     final relays = NexusObjectives.relayControl(state);
@@ -170,9 +193,16 @@ abstract final class NexusAi {
 
     for (final relay in NexusBoard.relays) {
       final isCenter = relay == const HexCoord(0, 0);
-      final weight = initiate
+      final baseWeight = initiate
           ? (isCenter ? 9.0 : 5.0)
           : (isCenter ? 14.0 : 8.0);
+      final weight = baseWeight * switch (persona) {
+        NexusAiPersona.balanced => 1.0,
+        NexusAiPersona.architect => isCenter ? .9 : 1.08,
+        NexusAiPersona.dominion => isCenter ? 1.35 : 1.22,
+        NexusAiPersona.disruptor => isCenter ? 1.12 : .96,
+        NexusAiPersona.guardian => isCenter ? 1.12 : 1.05,
+      };
       if (ownRelays.contains(relay)) score += weight;
       if (enemyRelays.contains(relay)) score -= weight;
     }
@@ -183,18 +213,36 @@ abstract final class NexusAi {
     final enemyNodes = state.nodes.values.where((n) => n.owner == opponent);
 
     for (final node in ownNodes) {
+      final connectedWeight = initiate ? 1.2 : 2.4;
       score += ownConnected.contains(node.id)
-          ? (initiate ? 1.2 : 2.4)
+          ? connectedWeight * switch (persona) {
+              NexusAiPersona.balanced => 1.0,
+              NexusAiPersona.architect => 1.4,
+              NexusAiPersona.dominion => 1.0,
+              NexusAiPersona.disruptor => .95,
+              NexusAiPersona.guardian => 1.3,
+            }
           : (initiate ? -.6 : -2.0);
-      if (node.shielded) score += initiate ? .4 : .8;
+      if (node.shielded) {
+        score += (initiate ? .4 : .8) * switch (persona) {
+          NexusAiPersona.balanced => 1.0,
+          NexusAiPersona.architect => .9,
+          NexusAiPersona.dominion => .85,
+          NexusAiPersona.disruptor => .75,
+          NexusAiPersona.guardian => 1.8,
+        };
+      }
     }
     for (final node in enemyNodes) {
-      score -= enemyConnected.contains(node.id) ? 1.5 : -.5;
+      score -= (enemyConnected.contains(node.id) ? 1.5 : -.5) *
+          (persona == NexusAiPersona.disruptor ? 1.65 : 1.0);
     }
 
     final formations = NexusObjectives.formations(state).forPlayer(player);
-    score += formations.length * (initiate ? 1.0 : 2.2);
-    score += state.energyFor(player) * (initiate ? .3 : .55);
+    score += formations.length * (initiate ? 1.0 : 2.2) *
+        (persona == NexusAiPersona.architect ? 1.65 : 1.0);
+    score += state.energyFor(player) * (initiate ? .3 : .55) *
+        (persona == NexusAiPersona.guardian ? 1.12 : 1.0);
 
     // Stronger levels explicitly price immediate tactical exposure.
     if (!initiate && state.activePlayer == opponent) {
