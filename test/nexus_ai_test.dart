@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:x12o/game/nexus/nexus_ai.dart';
 import 'package:x12o/game/nexus/nexus_engine.dart';
+import 'package:x12o/game/nexus/nexus_abilities.dart';
 
 void main() {
   test('Nexus AI always selects a legal action', () {
@@ -43,6 +44,71 @@ void main() {
     expect(first.kind, second.kind);
     expect(first.source, second.source);
     expect(first.target, second.target);
+  });
+
+  test('all strategic personas choose legal deterministic actions', () {
+    var state = NexusEngine.initialState();
+    state = NexusEngine.endTurn(state);
+    for (final persona in NexusAiPersona.values) {
+      final first = NexusAi.chooseAction(
+        state,
+        difficulty: NexusAiDifficulty.strategist,
+        persona: persona,
+      );
+      final second = NexusAi.chooseAction(
+        state,
+        difficulty: NexusAiDifficulty.strategist,
+        persona: persona,
+      );
+      expect(
+        NexusEngine.legalActions(state).any((candidate) =>
+          candidate.kind == first.kind &&
+          candidate.source == first.source &&
+          candidate.target == first.target),
+        isTrue,
+        reason: persona.label,
+      );
+      expect(first.kind, second.kind, reason: persona.label);
+      expect(first.source, second.source, reason: persona.label);
+      expect(first.target, second.target, reason: persona.label);
+    }
+  });
+
+  test('NEXUS persona agents complete a deterministic 40-decision simulation', () {
+    var state = NexusEngine.initialState();
+    var decisions = 0;
+    while (decisions < 40) {
+      final player = state.activePlayer;
+      final persona = player.index.isEven
+          ? NexusAiPersona.architect
+          : NexusAiPersona.disruptor;
+      final ability = NexusAi.chooseAbilityAction(
+        state,
+        difficulty: NexusAiDifficulty.strategist,
+        persona: persona,
+      );
+      if (ability != null) {
+        state = NexusAbilityEngine.apply(state, ability);
+      } else {
+        final action = NexusAi.chooseAction(
+          state,
+          difficulty: NexusAiDifficulty.strategist,
+          persona: persona,
+        );
+        expect(
+          NexusEngine.legalActions(state).any((candidate) =>
+            candidate.kind == action.kind &&
+            candidate.source == action.source &&
+            candidate.target == action.target),
+          isTrue,
+        );
+        state = NexusEngine.apply(state, action);
+      }
+      decisions++;
+    }
+    expect(decisions, 40);
+    expect(state.turnNumber, greaterThan(1));
+    expect(state.nodes.length, greaterThanOrEqualTo(4));
   });
 
   test('Nexus AI selection is deterministic for the same state', () {
