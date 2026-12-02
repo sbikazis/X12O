@@ -51,19 +51,44 @@ void main() {
           },
         );
 
-        final positions = (scenario['setup'] as Map<String, dynamic>)['positions']
-            as List<dynamic>;
-        if (positions.isNotEmpty) {
-          final nodes = Map<HexCoord, NexusNode>.of(state.nodes);
-          for (final raw in positions) {
-            final item = raw as Map<String, dynamic>;
-            final old = nodes.values.firstWhere((node) => node.id == item['id']);
-            nodes.remove(old.position);
-            nodes[coord(item['position'] as List<dynamic>)] =
-                old.copyWith(position: coord(item['position'] as List<dynamic>));
-          }
-          state = state.copyWith(nodes: nodes);
+        final setup = scenario['setup'] as Map<String, dynamic>;
+        final positions = setup['positions'] as List<dynamic>;
+        final nodes = Map<HexCoord, NexusNode>.of(state.nodes);
+        for (final raw in positions) {
+          final item = raw as Map<String, dynamic>;
+          final old = nodes.values.firstWhere((node) => node.id == item['id']);
+          nodes.remove(old.position);
+          final nextPosition = coord(item['position'] as List<dynamic>);
+          nodes[nextPosition] = old.copyWith(position: nextPosition);
         }
+        NexusDestructionRecord? destruction;
+        if (setup['lastDestruction'] != null) {
+          final record = setup['lastDestruction'] as Map<String, dynamic>;
+          destruction = NexusDestructionRecord(
+            owner: player(record['owner'] as String),
+            nodeId: record['nodeId'] as String,
+            position: coord(record['position'] as List<dynamic>),
+            destroyedBy: player(record['destroyedBy'] as String),
+            turnNumber: record['turnNumber'] as int,
+          );
+        }
+        NexusMoveRecord? move;
+        if (setup['lastMove'] != null) {
+          final record = setup['lastMove'] as Map<String, dynamic>;
+          move = NexusMoveRecord(
+            owner: player(record['owner'] as String),
+            nodeId: record['nodeId'] as String,
+            from: coord(record['from'] as List<dynamic>),
+            to: coord(record['to'] as List<dynamic>),
+            turnNumber: record['turnNumber'] as int,
+          );
+        }
+        state = state.copyWith(
+          nodes: nodes,
+          turnNumber: setup['turnNumber'] as int? ?? state.turnNumber,
+          lastDestruction: destruction,
+          lastMove: move,
+        );
 
         for (final rawAbility in scenario['abilities'] as List<dynamic>) {
           final ability = rawAbility as Map<String, dynamic>;
@@ -102,8 +127,14 @@ void main() {
         final node = state.nodes.values.firstWhere(
           (item) => item.id == expectedNode['id'],
         );
+        expect(node.position, coord(expectedNode['position'] as List<dynamic>) if false);
         expect(node.shielded, expectedNode['shielded']);
         expect(node.overcharged, expectedNode['overcharged']);
+        if (expected['suppressedRelays'] != null) {
+          final relays = (expected['suppressedRelays'] as List<dynamic>)
+              .map((position) => coord(position as List<dynamic>)).toSet();
+          expect(state.suppressedRelays, relays);
+        }
       });
     }
   });
