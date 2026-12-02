@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import {
   createNexusState, connectedNodeIds, applyNexusAction, applyNexusAbility,
-  insideBoard, distance, publicNexusState, ANCHORS, RELAYS, STARTING_NODES,
+  insideBoard, distance, publicNexusState, ANCHORS, RELAYS, STARTING_NODES, NEXUS_FORCES,
 } from "../src/nexus_rules.js";
 
 const players = { A: { id: "player-a", name: "Alpha" }, B: { id: "player-b", name: "Beta" } };
@@ -216,6 +216,13 @@ const sharedVectors = JSON.parse(readFileSync(
   new URL("../../test/fixtures/nexus_parity_vectors.json", import.meta.url),
   "utf8",
 ));
+
+test("shared force vectors cover every NEXUS force exactly once", () => {
+  const forces = new Set(sharedVectors.abilityScenarios.map((scenario) =>
+    scenario.abilities[0].force,
+  ));
+  assert.deepEqual([...forces].sort(), [...NEXUS_FORCES].sort());
+});
 
 test("shared Dart/Worker vectors: board geometry matches the GDD fixture", () => {
   const cells = [];
