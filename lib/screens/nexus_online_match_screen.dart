@@ -10,6 +10,7 @@ import '../game/nexus/nexus_state.dart';
 import '../game/nexus/nexus_types.dart';
 import '../online/nexus_online_client.dart';
 import '../widgets/nexus_board_widget.dart';
+import 'nexus_tutorial_screen.dart';
 
 class NexusOnlineMatchScreen extends StatefulWidget {
   const NexusOnlineMatchScreen({super.key, required this.session});
@@ -423,6 +424,13 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
           Text('ROOM ${widget.session.roomCode}', style: const TextStyle(fontSize: 8, color: Palette.muted, letterSpacing: 1.5)),
         ]),
         actions: [
+          IconButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => const NexusTutorialScreen(),
+            )),
+            tooltip: 'How to play',
+            icon: const Icon(Icons.school_outlined, size: 19),
+          ),
           IconButton(onPressed: _surrender, tooltip: 'Surrender', icon: const Icon(Icons.flag_rounded, color: Palette.coral)),
         ],
       ),
