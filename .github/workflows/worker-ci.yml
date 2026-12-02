@@ -615,13 +615,20 @@ jobs:
           // Pass A's turn shortly before its 25-second action deadline. B is now
           // the active seat, so its 45-second disconnect deadline must forfeit B.
           await new Promise((resolve) => setTimeout(resolve, 24_000));
-          const expiryTurnUpdate = nextMessage(expiryHost.socket);
+          const expiryFirstTurnUpdate = nextMessage(expiryHost.socket);
           expiryHost.socket.send(JSON.stringify({
             protocol: 1, type: 'action', seq: 0, action: {type: 'wait'},
           }));
+          const expiryFirstTurnState = await expiryFirstTurnUpdate;
+          assert.equal(expiryFirstTurnState.state.active, 'A');
+          assert.equal(expiryFirstTurnState.state.ap.A, 1);
+          const expiryTurnUpdate = nextMessage(expiryHost.socket);
+          expiryHost.socket.send(JSON.stringify({
+            protocol: 1, type: 'action', seq: 1, action: {type: 'wait'},
+          }));
           const expiryTurnState = await expiryTurnUpdate;
           assert.equal(expiryTurnState.state.active, 'B');
-          assert.equal(expiryTurnState.state.revision, 1);
+          assert.equal(expiryTurnState.state.revision, 2);
 
           const expiryDeadline = Date.now() + 25_000;
           let expirySnapshot = null;
