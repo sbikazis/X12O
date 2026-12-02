@@ -5,7 +5,7 @@ import {
 } from "./nexus_rules.js";
 import {
   NEXUS_FORMATS, createNexusClock, beginRoundClock, accrueNexusClock,
-  judgeNexusRound, compareNexusTotals, reconnectGraceExpired,
+  judgeNexusRound, compareNexusTotals, disconnectedActiveLoser, applyNexusForfeit,
 } from "./nexus_clock.js";
 
 const ROOM_TTL = 24 * 60 * 60 * 1000;
@@ -268,9 +268,7 @@ export class NexusRoom extends DurableObject {
   }
 
   finishByForfeit(room, loser, reason) {
-    room.state.status = "finished";
-    room.state.winner = loser === "A" ? "B" : "A";
-    room.state.finishReason = reason;
+    applyNexusForfeit(room.state, loser, reason);
     room.state.revision++;
     room.status = "finished";
     room.clock.status = "finished";
@@ -414,7 +412,12 @@ export class NexusRoom extends DurableObject {
       const active = room.state.active;
       if (room.clock.rounds > 0 && room.clock.roundRemainingMs <= 0) {
         this.finishRound(room, now);
-      } else if (room.disconnectedAt?.[active] != null && reconnectGraceExpired(room.disconnectedAt[active], now, NEXUS_FORMATS[room.format].reconnectGraceMs)) {
+      } else if (disconnectedActiveLoser(
+        room.disconnectedAt?.[active],
+        active,
+        now,
+        NEXUS_FORMATS[room.format].reconnectGraceMs,
+      ) != null) {
         this.finishByForfeit(room, active, "disconnect_forfeit");
       } else if (room.clock.banksMs[active] <= 0) {
         this.finishByForfeit(room, active, "time_forfeit");
