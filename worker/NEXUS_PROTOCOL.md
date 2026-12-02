@@ -9,6 +9,9 @@ NEXUS Online is a separate protocol from the legacy 12×12 protocol. The existin
 - `GET /v2/nexus/rooms/{code}` — retrieves a public room snapshot.
 - `GET /v2/nexus/health` — reports Worker, Durable Object binding and NEXUS history/replay-table readiness.
 - `GET /v2/nexus/matches/{matchId}/replay` — returns the versioned event stream and match recap; only the two authenticated match participants may read it.
+- `POST /v2/nexus/matchmaking/join` — authenticated player joins a public casual queue for a selected format and two forces.
+- `GET /v2/nexus/matchmaking/{ticket}` — polls a player's own queue ticket.
+- `DELETE /v2/nexus/matchmaking/{ticket}` — cancels a player's waiting ticket.
 - `GET /v2/nexus/rooms/{code}/connect` — authenticated WebSocket upgrade.
 
 Formats: `quick_rift` (1×5 min), `standard_nexus` (3×3 min), `champions_rift` (3×5 min), `endless_convergence` (untimed rounds with a 5-minute personal bank).
@@ -57,22 +60,24 @@ Supported base actions: `deploy`, `move`, `strike`, `fortify`, `wait`. Force com
 Implemented in the repository:
 - Separate versioned NEXUS room API and NexusRoom Durable Object; the legacy /v1 room protocol and its Durable Object classes are preserved.
 - Private-room create/join, two-force selection per player, server-owned actions and clocks, reconnect snapshots, surrender, and round adjudication.
-- Flutter private-room lobby and online match screen, with server snapshots as the only source of truth for board state.
+- Flutter lobby supports private room creation/joining and public casual matchmaking with queue status and cancellation; online match screen uses server snapshots as the only source of truth for board state.
 - Additive D1 migrations for NEXUS match history and ordered replay events; idempotent result/event persistence and inclusion of replay availability in authenticated player history.
 - Versioned event stream for match start, actions, abilities, disconnect/reconnect, timeouts, round scorecards and final result. Replay events are persisted when the match finishes.
 - Participant-only replay API and Flutter board playback with step, scrub, autoplay and an event timeline.
 - Worker smoke coverage for authenticated room creation/joining, WebSocket state synchronization, disconnect/reconnect recovery, stale-command rejection, surrender, replay persistence and participant-only replay access.
 
 Production infrastructure status (2026-12-02):
-- Worker version `951c95d6-42b1-41b8-a59e-7691d9ca66be` is deployed at 100% traffic. The NEXUS and legacy health endpoints both return `status: ok`; unauthenticated replay access returns HTTP 401.
+- Worker version `9aad4649-4fd1-4112-a903-6ff00ccaeb6d` is deployed at 100% traffic. The NEXUS and legacy health endpoints both return `status: ok`; unauthenticated replay access returns HTTP 401.
 - The additive NEXUS match-history and replay-event tables are present in the existing production database; replay event-table readiness is included in the health probe.
 - The new `NexusRoom` SQLite Durable Object namespace is provisioned separately; the existing `MatchRoom` and `MatchmakingQueue` namespace IDs remain unchanged.
 
 Replay limitation: only completed matches created after the event-log deployment have replay data; legacy NEXUS history entries remain viewable as results but do not show a replay button.
 
+Public matchmaking is currently casual and format-specific; ranked rating changes, anti-smurf controls, AFK/abuse policy and wider pairing fairness rules are not yet implemented.
+
 Still not ready for a public release:
 - Live-device validation across two independent player accounts, reconnect during a real match, clock expiry and round transition is still required.
-- Public matchmaking for NEXUS is not implemented in this phase; NEXUS currently uses private room codes. Legacy matchmaking remains available for legacy modes.
+- NEXUS supports both private invite-code rooms and public casual matchmaking. Ranked NEXUS and competitive rating/anti-abuse systems remain unfinished; legacy matchmaking remains available for legacy modes.
 - Email/Google account identity and ranked anti-abuse policy are separate account-system work; this protocol authenticates through the current player token.
 
 Do not advertise NEXUS Online as production-ready until the two-device validation passes.
