@@ -498,9 +498,19 @@ jobs:
           const nexusTurnUpdates = await Promise.all([nexusHostTurn, nexusGuestTurn]);
           assert.equal(nexusTurnUpdates[0].state.active, 'B');
           assert.equal(nexusTurnUpdates[1].state.ap.B, 2);
+          const novaHostUpdate = nextMessage(nexusHostSocket);
+          const novaGuestUpdate = nextMessage(nexusGuestSocket);
+          nexusGuestSocket.send(JSON.stringify({
+            protocol: 1, type: 'ability', seq: 2,
+            ability: {force: 'NOVA', target: [-3, 1]},
+          }));
+          const novaUpdates = await Promise.all([novaHostUpdate, novaGuestUpdate]);
+          const novaNode = novaUpdates[0].state.nodes.find((node) => node.id === 'b-1');
+          assert.equal(novaNode.overcharged, true);
+          assert.equal(novaUpdates[1].state.energy.B, 1);
           const surrenderHostUpdate = nextMessage(nexusHostSocket);
           const surrenderGuestUpdate = nextMessage(nexusGuestSocket);
-          nexusHostSocket.send(JSON.stringify({protocol: 1, type: 'surrender', seq: 2}));
+          nexusHostSocket.send(JSON.stringify({protocol: 1, type: 'surrender', seq: 3}));
           const surrenderUpdates = await Promise.all([surrenderHostUpdate, surrenderGuestUpdate]);
           assert.equal(surrenderUpdates[0].state.status, 'finished');
           assert.equal(surrenderUpdates[1].state.winner, 'B');
