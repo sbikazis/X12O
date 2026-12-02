@@ -64,6 +64,50 @@ void main() {
       expect(frames[3].state.nodes[const HexCoord(-3, 1)]?.overcharged, isTrue);
     });
 
+    test('reconstructs surrender and disconnect forfeit winners', () {
+      final surrendered = NexusReplayEngine.reconstruct([
+        {
+          'sequence': 1,
+          'type': 'match_started',
+          'payload': {'initialState': initialState},
+        },
+        {
+          'sequence': 2,
+          'type': 'surrender',
+          'actor': 'A',
+          'payload': {'command': {}},
+        },
+        {
+          'sequence': 3,
+          'type': 'match_finished',
+          'payload': {'winner': 'B', 'finishReason': 'surrender'},
+        },
+      ]);
+      expect(surrendered[1].state.winner, NexusPlayer.beta);
+      expect(surrendered.last.state.winner, NexusPlayer.beta);
+
+      final forfeited = NexusReplayEngine.reconstruct([
+        {
+          'sequence': 1,
+          'type': 'match_started',
+          'payload': {'initialState': initialState},
+        },
+        {
+          'sequence': 2,
+          'type': 'forfeit',
+          'actor': 'B',
+          'payload': {'reason': 'disconnect_forfeit', 'winner': 'A'},
+        },
+        {
+          'sequence': 3,
+          'type': 'match_finished',
+          'payload': {'winner': 'A', 'finishReason': 'disconnect_forfeit'},
+        },
+      ]);
+      expect(forfeited[1].state.winner, NexusPlayer.alpha);
+      expect(forfeited.last.state.winner, NexusPlayer.alpha);
+    });
+
     test('uses server round-start snapshots to reset round state', () {
       final roundTwo = Map<String, dynamic>.from(initialState)
         ..['active'] = 'B'
