@@ -1153,6 +1153,10 @@ const Map<String, Map<String, String>> _translations = {
 
 final _extraTranslations = <String, Map<String, String>>{
   'ar': {
+    "MATCH FORMAT": "نمط المباراة",
+    "FIND PUBLIC RIVAL": "ابحث عن منافس",
+    "SEARCHING FOR A RIVAL…": "جارٍ البحث عن منافس…",
+    "No rival found yet. Try again in a moment.": "لم نعثر على منافس بعد. حاول مجدداً بعد قليل.",
     "NEXUS TUTORIAL": "دليل النِكسَس",
     "Master the new rules": "أتقن القواعد الجديدة",
     "THE NEXUS": "النِكسَس",
@@ -1254,6 +1258,10 @@ final _extraTranslations = <String, Map<String, String>>{
     'TACTIC ends when every playable cell is occupied or blocked. The player with the higher score wins. Use energy carefully: every ability has an opportunity cost.': 'ينتهي طور تكتيك عندما تمتلئ كل الخلايا المتاحة أو تُغلق. يفوز صاحب النتيجة الأعلى. استخدم الطاقة بحكمة، فكل قدرة لها تكلفة استراتيجية.',
   },
   'fr': {
+    "MATCH FORMAT": "FORMAT DU MATCH",
+    "FIND PUBLIC RIVAL": "TROUVER UN ADVERSAIRE",
+    "SEARCHING FOR A RIVAL…": "RECHERCHE D’UN ADVERSAIRE…",
+    "No rival found yet. Try again in a moment.": "Aucun adversaire trouvé. Réessayez dans un instant.",
     "NEXUS TUTORIAL": "TUTORIEL NEXUS",
     "Master the new rules": "Maîtrisez les nouvelles règles",
     "THE NEXUS": "LE NEXUS",
@@ -1381,6 +1389,10 @@ final _extraTranslations = <String, Map<String, String>>{
     'ONLINE RIVAL': 'RIVAL EN LIGNE',
   },
   'es': {
+    "MATCH FORMAT": "FORMATO DE PARTIDA",
+    "FIND PUBLIC RIVAL": "BUSCAR RIVAL",
+    "SEARCHING FOR A RIVAL…": "BUSCANDO RIVAL…",
+    "No rival found yet. Try again in a moment.": "Aún no hay rival. Inténtalo de nuevo en un momento.",
     "NEXUS TUTORIAL": "TUTORIAL DEL NEXUS",
     "Master the new rules": "Domina las nuevas reglas",
     "THE NEXUS": "THE NEXUS",
@@ -1508,6 +1520,10 @@ final _extraTranslations = <String, Map<String, String>>{
     'ONLINE RIVAL': 'RIVAL EN LÍNEA',
   },
   'pt': {
+    "MATCH FORMAT": "FORMATO DA PARTIDA",
+    "FIND PUBLIC RIVAL": "PROCURAR ADVERSÁRIO",
+    "SEARCHING FOR A RIVAL…": "À PROCURA DE ADVERSÁRIO…",
+    "No rival found yet. Try again in a moment.": "Ainda não há adversário. Tenta novamente daqui a pouco.",
     "NEXUS TUTORIAL": "TUTORIAL DO NEXUS",
     "Master the new rules": "Domina as novas regras",
     "THE NEXUS": "THE NEXUS",
@@ -1635,6 +1651,10 @@ final _extraTranslations = <String, Map<String, String>>{
     'ONLINE RIVAL': 'RIVAL ONLINE',
   },
   'ja': {
+    "MATCH FORMAT": "マッチ形式",
+    "FIND PUBLIC RIVAL": "対戦相手を探す",
+    "SEARCHING FOR A RIVAL…": "対戦相手を検索中…",
+    "No rival found yet. Try again in a moment.": "対戦相手が見つかりません。少し待って再試行してください。",
     "NEXUS TUTORIAL": "ネクサス・チュートリアル",
     "Master the new rules": "新しいルールをマスター",
     "THE NEXUS": "ネクサス",
