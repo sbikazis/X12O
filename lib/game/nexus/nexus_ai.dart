@@ -55,7 +55,7 @@ abstract final class NexusAi {
     NexusAction? best;
     var bestScore = double.negativeInfinity;
     var alpha = double.negativeInfinity;
-    final beta = double.infinity;
+    const beta = double.infinity;
     for (final action in actions) {
       final next = NexusEngine.apply(state, action);
       final score = _search(
