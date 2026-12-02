@@ -4,6 +4,7 @@ import '../app.dart';
 import '../l10n/translations.dart';
 import '../game/match_repository.dart';
 import '../game/player_profile.dart';
+import 'nexus_replay_screen.dart';
 import 'profile_editor_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -115,6 +116,14 @@ class _ProfileScreenState extends State<ProfileScreen>{
        Icon(result=='win'?Icons.emoji_events_rounded:result=='loss'?Icons.flag_rounded:Icons.balance_rounded,color:color,size:14),SizedBox(width:8),
        Expanded(child:Text(mode+' · '+(entry['opponent_name']??'Rival').toString()+' · '+date.toString().substring(0,10),style:TextStyle(fontSize:9,color:Palette.muted))),
        Text((entry['score_x']??0).toString()+' : '+(entry['score_o']??0).toString(),style:TextStyle(color:color,fontSize:10,fontWeight:FontWeight.w900)),
+       if(mode=='NEXUS' && entry['id'] is String) IconButton(
+        visualDensity:VisualDensity.compact,
+        padding:EdgeInsets.zero,
+        constraints:BoxConstraints.tightFor(width:30,height:30),
+        tooltip:'VIEW MATCH RECAP',
+        onPressed:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>NexusReplayScreen(matchId:entry['id'] as String))),
+        icon:Icon(Icons.timeline_rounded,color:Palette.cyan,size:17),
+       ),
       ]));
      }),
     ],
