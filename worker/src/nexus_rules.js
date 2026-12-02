@@ -371,5 +371,9 @@ export function beginNexusRound(current, firstPlayer) {
 
 export function publicNexusState(state) {
   const { tokens, ...safe } = state;
+  safe.players = {
+    A: safe.players?.A ? { name: safe.players.A.name } : null,
+    B: safe.players?.B ? { name: safe.players.B.name } : null,
+  };
   return structuredClone(safe);
 }
