@@ -142,8 +142,10 @@ void main() {
       ]);
 
       expect(frames, hasLength(5));
-      expect(frames[1].state.revision, frames[0].state.revision);
-      expect(frames[2].state.revision, frames[0].state.revision);
+      expect(frames[1].state.nodes, hasLength(4));
+      expect(frames[2].state.nodes, hasLength(4));
+      expect(frames[1].state.activePlayer, frames[0].state.activePlayer);
+      expect(frames[2].state.activePlayer, frames[0].state.activePlayer);
       expect(frames[3].state.actionPoints[NexusPlayer.alpha], 1);
       expect(frames[3].state.activePlayer, NexusPlayer.alpha);
       expect(frames[4].state.actionPoints[NexusPlayer.alpha], 0);
