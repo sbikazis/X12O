@@ -107,8 +107,10 @@ abstract final class NexusOnlineClient {
     };
   }
 
-  static Future<NexusOnlineSession> createRoom(List<String> forces) =>
-      _roomRequest('/v2/nexus/rooms', forces, create: true);
+  static Future<NexusOnlineSession> createRoom(
+    List<String> forces, {
+    String format = 'standard_nexus',
+  }) => _roomRequest('/v2/nexus/rooms', forces, create: true, format: format);
 
   static Future<NexusOnlineSession> joinRoom(
     String roomCode,
@@ -157,6 +159,7 @@ abstract final class NexusOnlineClient {
     String path,
     List<String> forces, {
     required bool create,
+    String? format,
   }) async {
     if (forces.length != 2 || forces.toSet().length != 2) {
       throw ArgumentError('Choose exactly two different NEXUS forces.');
@@ -164,7 +167,10 @@ abstract final class NexusOnlineClient {
     final response = await http.post(
       Uri.parse('$apiBase$path'),
       headers: await _headers(),
-      body: jsonEncode({'forces': forces}),
+      body: jsonEncode({
+        'forces': forces,
+        if (create && format != null) 'format': format,
+      }),
     ).timeout(const Duration(seconds: 15));
     final decoded = jsonDecode(response.body);
     if (decoded is! Map<String, dynamic>) {
