@@ -119,7 +119,16 @@ void main() {
                 value >= 0 && value <= NexusEngine.actionsPerTurn), isTrue);
           }
 
-          round.sample(state, seconds: 1);
+          // The 32 pre-action samples represent exactly 32 equal time
+          // intervals. Do not add a post-buzzer sample that would favor the
+          // player who made the final move. Capture final formations without
+          // awarding extra Relay/network control time.
+          final finalFormations = NexusObjectives.formations(state);
+          for (final player in NexusPlayer.values) {
+            for (final formation in finalFormations.forPlayer(player)) {
+              round.recordFormation(player, formation);
+            }
+          }
           final scorecard = NexusJudgeScorecard.score(
             alpha: round.performanceFor(NexusPlayer.alpha),
             beta: round.performanceFor(NexusPlayer.beta),
