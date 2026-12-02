@@ -216,6 +216,11 @@ export class NexusRoom extends DurableObject {
   }
 
   finishRound(room, now) {
+    room.clock.raw.tactical = { ...room.state.roundTactical };
+    room.clock.raw.formations = {
+      A: room.state.roundFormations.A.length,
+      B: room.state.roundFormations.B.length,
+    };
     const card = judgeNexusRound(room.clock);
     room.clock.scorecards.push(card);
     room.clock.totals.A += card.scores.A;
