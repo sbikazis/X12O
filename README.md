@@ -1,48 +1,52 @@
-# X12O
+# X12O — THE NEXUS
 
-A premium hybrid strategy game built around a 12×12 XO battlefield.
+**Every connection changes the universe.**
 
-## Classic rules
-- X starts; players alternate placing one mark in any empty cell.
-- Each distinct contiguous window of three identical marks in a straight line scores one point.
-- A run of four contains two overlapping scoring windows; a run of five contains three.
-- Horizontal, vertical and both diagonal directions count. Crossing lines score independently.
-- Classic matches end when all 144 cells are filled. The higher score wins; equal scores draw.
+X12O is transitioning from its original 12×12 XO/Classic and Arena game into **THE NEXUS**, a two-player cosmic hex strategy game. The NEXUS design source of truth is [the Game Design Document](game/X12O_THE_NEXUS_GDD.md). The current implementation status and remaining work are tracked in the [NEXUS implementation audit](game/NEXUS_IMPLEMENTATION_AUDIT.md).
 
-## Play modes
-- **Classic local:** two players share one device.
-- **AI Challenge:** offline opponent with Easy, Medium and Hard difficulty choices.
-- **Arena local:** tactical two-player mode with energy-powered Eraser, Shield, Block, Swap, Double Move and Scanner abilities. Arena ends when no playable cells remain.
-- **Private online rooms:** invite-code Classic matches over WebSockets, with server-validated turns and server-owned scoring. Arena online, public matchmaking and ranked seasons are not active yet.
+## THE NEXUS — current implementation
 
-## Player progress
-- Completed Classic, AI and Arena matches are saved locally on the device.
-- The profile shows match totals, X-side wins/losses/draws, win rate, points and recent results.
-- The local history keeps the latest 50 completed matches, including versioned move/ability command logs for deterministic replay. It is not synced to a server or other devices.
-- Classic, AI and Arena local gameplay pass through one deterministic match reducer that validates turn ownership and command sequence numbers. Private online Classic matches use a Cloudflare Durable Object per room; the server validates each move and persists the authoritative board.
-- Daily missions grant a one-time 50 XP reward, track consecutive completion streaks and preserve the personal best streak locally.
-- Seven-day and 30-day streak milestones unlock profile achievements.
+- Radius-3 hex battlefield with 37 legal cells, seven Relays and two immutable Anchors.
+- Connected-node network gameplay, Action Points, Energy, deployment, movement, strikes, shields and fortification.
+- Six cosmic force abilities: VOID, TIDE, NOVA, LIFE, CHAOS and CHRONOS.
+- TRIAD, BRIDGE and CROWN formations; Relay control, dominance, core-collapse and surrender adjudication.
+- QUICK RIFT, STANDARD NEXUS, CHAMPION'S RIFT and ENDLESS CONVERGENCE match formats with clocks and judge scorecards.
+- Local/AI NEXUS match flow, force selection and an interactive rules tutorial.
+- Private NEXUS rooms using a separate versioned Cloudflare Worker/Durable Object protocol, server-owned rules and clocks, WebSocket updates, reconnect snapshots and NEXUS match history.
+
+**Important limitations:** NEXUS online currently supports private invite-code rooms, not public NEXUS matchmaking. The NEXUS AI currently uses a deterministic one-ply evaluator; the four GDD strength levels are not complete. Email/Google authentication, full guest linking, event-based replay, NEXUS seasons/ranked queue, full NEXUS localization and balance simulation remain unfinished. Two-device live validation is still a release gate.
+
+## Legacy compatibility
+
+The original Classic/Arena engines, screens, data and backend routes remain in the repository during the transition. They are retained for compatibility and must not be mistaken for the intended final NEXUS product experience.
 
 ## Technology
-Flutter and Dart, Android-first. Custom Material 3 identity with electric cyan, coral and warm-gold accents. Animated Flutter UI and a pure Dart rules engine isolated from presentation. Local persistence uses shared_preferences. Private online rooms use a Cloudflare Worker, SQLite-backed Durable Objects and WebSockets. Flutter and Worker checks run in GitHub Actions.
 
-## Run locally
-Install Flutter and Android SDK, then run:
-    flutter create --platforms=android --project-name=x12o .
-    flutter pub get
-    flutter analyze
-    flutter test
-    flutter run
+- Flutter/Dart Android application.
+- Pure Dart NEXUS rules engine and a corresponding server-side JavaScript rules implementation.
+- Cloudflare Worker, D1 and Durable Objects for authoritative online play and player data.
+- GitHub Actions for Flutter analysis, tests, Android release APK build, and Worker checks.
 
-## Roadmap
-1. **Foundation — implemented:** Classic, Arena and offline AI, scoring engine, rules, local profile and CI.
-2. **Game feel — in progress:** scoring feedback, haptics and tactical feedback are implemented; sound controls, onboarding and accessibility polish remain.
-3. **Retention — in progress:** daily missions, XP, achievements and persistent streaks are implemented; match analysis and Arena balance simulations remain.
-4. **Social — in progress:** private invite-code Classic rooms and server-authoritative moves are implemented; Arena rooms, public matchmaking, player accounts and ranked seasons remain.
-5. **Release — not active:** Arabic, English and French localization, privacy disclosures, store assets and real-device QA.
+## Quality gates
 
-Online multiplayer, private rooms, matchmaking and online rankings are not active yet. Daily challenges currently run locally on the device.
+Run locally:
 
-## Languages
+```bash
+flutter pub get
+flutter analyze
+flutter test
+flutter build apk --release
+```
 
-The app includes English, Arabic, French, Japanese, Spanish, and Portuguese UI translations. Arabic uses right-to-left layout through Flutter's localization delegates. Players can switch languages from the globe menu on the home screen; the selection is saved on the device.
+Worker checks:
+
+```bash
+cd worker
+npm test
+```
+
+Do not describe NEXUS online as release-ready until two independent player accounts/devices have completed a full match including reconnect, clock expiry and round transition. Do not enable ranked release until rules parity, replay, security, balance simulation and Android QA gates pass.
+
+## Languages declared
+
+English, Arabic, French, Japanese, Spanish and Portuguese are declared in the app. Declaration does not mean every NEXUS screen is fully translated; see the implementation audit for the localization gap.
