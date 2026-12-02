@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
@@ -94,12 +95,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       ),
                       const SizedBox(height: 13),
                       Text(
-                        x12oText(context, 'THE BOARD IS YOURS.'),
+                        x12oText(context, 'BUILD THE NEXUS.'),
                         style: Theme.of(context).textTheme.headlineLarge?.copyWith(fontSize: 34, height: 1.02, letterSpacing: -1.6),
                       ),
                       const SizedBox(height: 9),
                       Text(
-                        x12oText(context, 'Think ahead. Build your lines. Own the arena.'),
+                        x12oText(context, 'Connect your network. Control the Relays. Rewrite the board.'),
                         style: const TextStyle(color: Palette.muted, fontSize: 12, height: 1.6),
                       ),
                       const SizedBox(height: 22),
@@ -128,7 +129,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       ),
                       const SizedBox(height: 29),
                       _SectionHeading(
-                        eyebrow: x12oText(context, 'CHOOSE YOUR BATTLE'),
+                        eyebrow: x12oText(context, 'ENTER THE NEXUS'),
                         title: x12oText(context, 'TRAIN & LEARN'),
                         trailing: const Icon(Icons.bolt_rounded, color: Palette.gold, size: 19),
                       ),
@@ -290,7 +291,7 @@ class _MainArenaCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
                       decoration: BoxDecoration(color: Palette.lime.withValues(alpha: .13), borderRadius: BorderRadius.circular(7), border: Border.all(color: Palette.lime.withValues(alpha: .38))),
-                      child: Text(x12oText(context, 'THE X12O BATTLEFIELD'), style: const TextStyle(color: Palette.lime, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
+                      child: Text(x12oText(context, 'X12O  /  THE NEXUS'), style: const TextStyle(color: Palette.lime, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1.5)),
                     ),
                     const Spacer(),
                     const Icon(Icons.north_east_rounded, color: Palette.cyan, size: 20),
@@ -298,14 +299,14 @@ class _MainArenaCard extends StatelessWidget {
                   const SizedBox(height: 19),
                   Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('12×12', style: const TextStyle(fontSize: 49, height: .94, fontWeight: FontWeight.w900, letterSpacing: -2.5)),
+                      Text('37', style: const TextStyle(fontSize: 56, height: .90, fontWeight: FontWeight.w900, letterSpacing: -2.5)),
                       const SizedBox(height: 5),
-                      Text(x12oText(context, 'ONE BOARD. 144 POSSIBILITIES.'), style: const TextStyle(color: Palette.cyan, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1.3)),
+                      Text(x12oText(context, 'HEX CELLS. SEVEN RELAYS.'), style: const TextStyle(color: Palette.cyan, fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: 1.3)),
                       const SizedBox(height: 12),
-                      Text(x12oText(context, 'Connect three. Claim the point. Outthink your rival.'), style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.55)),
+                      Text(x12oText(context, 'Build connected networks, unleash six forces and outplay your rival.'), style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.55)),
                     ])),
                     const SizedBox(width: 4),
-                    const _TacticalBoard(),
+                    const _NexusBoardPreview(),
                   ]),
                   const SizedBox(height: 19),
                   Container(height: 1, color: Colors.white.withValues(alpha: .11)),
@@ -315,7 +316,7 @@ class _MainArenaCard extends StatelessWidget {
                     const SizedBox(width: 7),
                     Text(x12oText(context, 'CHOOSE YOUR BATTLE'), style: const TextStyle(color: Palette.lime, fontWeight: FontWeight.w900, fontSize: 9, letterSpacing: 1.5)),
                     const Spacer(),
-                    Text('144 CELLS  /  4 AXES', style: TextStyle(color: Colors.white.withValues(alpha: .5), fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: .8)),
+                    Text('37 CELLS  /  7 RELAYS', style: TextStyle(color: Colors.white.withValues(alpha: .5), fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: .8)),
                   ]),
                 ]),
               ),
@@ -327,39 +328,95 @@ class _MainArenaCard extends StatelessWidget {
   }
 }
 
-class _TacticalBoard extends StatelessWidget {
-  const _TacticalBoard();
+class _NexusBoardPreview extends StatelessWidget {
+  const _NexusBoardPreview();
 
   @override
-  Widget build(BuildContext context) {
-    const marks = <String>['X', '', 'O', '', 'X', '', '', 'O', 'X', '', 'O', '', '', 'X', '', 'O', '', '', 'O', '', 'X', '', '', 'X', '', 'O', '', 'X', '', 'O', '', '', 'X', '', 'O', ''];
-    return Container(
-      width: 124,
-      height: 124,
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(color: Colors.black.withValues(alpha: .24), borderRadius: BorderRadius.circular(18), border: Border.all(color: Palette.cyan.withValues(alpha: .28)), boxShadow: [BoxShadow(color: Palette.cyan.withValues(alpha: .12), blurRadius: 22)]),
-      child: GridView.builder(
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: marks.length,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 6, crossAxisSpacing: 4, mainAxisSpacing: 4),
-        itemBuilder: (_, i) {
-          final mark = marks[i];
-          final color = mark == 'X' ? Palette.cyan : Palette.coral;
-          final featured = i == 14 || i == 21;
-          return AnimatedContainer(
-            duration: const Duration(milliseconds: 500),
-            decoration: BoxDecoration(
-              color: featured ? Palette.gold.withValues(alpha: .13) : Colors.white.withValues(alpha: .045),
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: featured ? Palette.gold.withValues(alpha: .65) : Colors.white.withValues(alpha: .045)),
-              boxShadow: featured ? [BoxShadow(color: Palette.gold.withValues(alpha: .18), blurRadius: 8)] : null,
-            ),
-            child: Center(child: mark.isEmpty ? null : Text(mark, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.w900, shadows: [Shadow(color: color.withValues(alpha: .85), blurRadius: 8)]))),
+  Widget build(BuildContext context) => Container(
+    width: 124,
+    height: 124,
+    decoration: BoxDecoration(
+      color: Colors.black.withValues(alpha: .24),
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: Palette.violet.withValues(alpha: .34)),
+      boxShadow: [
+        BoxShadow(color: Palette.violet.withValues(alpha: .16), blurRadius: 22),
+      ],
+    ),
+    child: const CustomPaint(painter: _NexusBoardPreviewPainter()),
+  );
+}
+
+class _NexusBoardPreviewPainter extends CustomPainter {
+  const _NexusBoardPreviewPainter();
+
+  static const _relays = <(int, int)>[
+    (0, 0), (2, 0), (0, 2), (-2, 2), (-2, 0), (0, -2), (2, -2),
+  ];
+  static const _alpha = <(int, int)>[(3, -1), (2, -1)];
+  static const _beta = <(int, int)>[(-3, 1), (-2, 1)];
+
+  Offset _center(int q, int r, Offset origin) => Offset(
+    origin.dx + math.sqrt(3) * (q + r / 2) * 10,
+    origin.dy + r * 15,
+  );
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final origin = Offset(size.width / 2, size.height / 2);
+    final fill = Paint()..style = PaintingStyle.fill;
+    final outline = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .8
+      ..color = Colors.white.withValues(alpha: .12);
+
+    for (var q = -3; q <= 3; q++) {
+      for (var r = -3; r <= 3; r++) {
+        if (q.abs() > 3 || r.abs() > 3 || (q + r).abs() > 3) continue;
+        final center = _center(q, r, origin);
+        final isRelay = _relays.contains((q, r));
+        fill.color = isRelay
+            ? Palette.gold.withValues(alpha: .13)
+            : Colors.white.withValues(alpha: .035);
+        final path = Path();
+        for (var corner = 0; corner < 6; corner++) {
+          final angle = corner * math.pi / 3;
+          final point = Offset(
+            center.dx + math.cos(angle) * 6.2,
+            center.dy + math.sin(angle) * 6.2,
           );
-        },
-      ),
-    );
+          if (corner == 0) {
+            path.moveTo(point.dx, point.dy);
+          } else {
+            path.lineTo(point.dx, point.dy);
+          }
+        }
+        path.close();
+        canvas.drawPath(path, fill);
+        canvas.drawPath(path, outline);
+        if (isRelay) {
+          canvas.drawCircle(center, q == 0 && r == 0 ? 3.2 : 2.2,
+            Paint()..color = Palette.gold.withValues(alpha: .95));
+        }
+      }
+    }
+
+    for (final (q, r) in _alpha) {
+      canvas.drawCircle(_center(q, r, origin), 3.2,
+        Paint()..color = Palette.cyan);
+    }
+    for (final (q, r) in _beta) {
+      canvas.drawCircle(_center(q, r, origin), 3.2,
+        Paint()..color = Palette.coral);
+    }
+    canvas.drawCircle(_center(3, 0, origin), 2.5,
+      Paint()..color = Palette.cyan.withValues(alpha: .65));
+    canvas.drawCircle(_center(-3, 0, origin), 2.5,
+      Paint()..color = Palette.coral.withValues(alpha: .65));
   }
+
+  @override
+  bool shouldRepaint(covariant _NexusBoardPreviewPainter oldDelegate) => false;
 }
 
 class _DailyMissionCard extends StatelessWidget {
