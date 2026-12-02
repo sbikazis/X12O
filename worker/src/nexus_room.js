@@ -5,7 +5,7 @@ import {
 } from "./nexus_rules.js";
 import {
   NEXUS_FORMATS, createNexusClock, beginRoundClock, accrueNexusClock,
-  judgeNexusRound, compareNexusTotals,
+  judgeNexusRound, compareNexusTotals, reconnectGraceExpired,
 } from "./nexus_clock.js";
 
 const ROOM_TTL = 24 * 60 * 60 * 1000;
@@ -382,7 +382,7 @@ export class NexusRoom extends DurableObject {
       const active = room.state.active;
       if (room.clock.rounds > 0 && room.clock.roundRemainingMs <= 0) {
         this.finishRound(room, now);
-      } else if (room.disconnectedAt?.[active] != null && now >= room.disconnectedAt[active] + NEXUS_FORMATS[room.format].reconnectGraceMs) {
+      } else if (room.disconnectedAt?.[active] != null && reconnectGraceExpired(room.disconnectedAt[active], now, NEXUS_FORMATS[room.format].reconnectGraceMs)) {
         this.finishByForfeit(room, active, "disconnect_forfeit");
       } else if (room.clock.banksMs[active] <= 0) {
         this.finishByForfeit(room, active, "time_forfeit");
