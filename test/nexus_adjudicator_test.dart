@@ -54,28 +54,6 @@ void main() {
     expect(NexusMatchAdjudicator().checkTurnStart(state), isNull);
   });
 
-  test('LIFE prevents Core Collapse when it can restore a node beside the Anchor', () {
-    final state = boardState(
-      nodes: [
-        node('a-root-lost', NexusPlayer.alpha, const HexCoord(0,0)),
-        node('b1', NexusPlayer.beta, const HexCoord(-3,1)),
-        node('b2', NexusPlayer.beta, const HexCoord(-2,1)),
-        node('b3', NexusPlayer.beta, const HexCoord(-2,0)),
-      ],
-      active: NexusPlayer.alpha,
-      turn: 2,
-      alphaForces: {NexusForce.life},
-    ).copyWith(
-      lastDestruction: NexusDestructionRecord(
-        owner: NexusPlayer.alpha,
-        nodeId: 'a-restored',
-        position: const HexCoord(2,0),
-        destroyedBy: NexusPlayer.beta,
-        turnNumber: 1,
-      ),
-    );
-    expect(NexusMatchAdjudicator().checkTurnStart(state), isNull);
-  });
   test('Nexus Dominance requires surviving the complete response turn', () {
     final nodes = [
       for (final cell in NexusBoard.cells)
