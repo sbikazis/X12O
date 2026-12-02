@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { applyMove, applyAbility, BOARD_CELLS } from "./rules.js";
 import { NexusRoom } from "./nexus_room.js";
+import { NEXUS_FORCES } from "./nexus_rules.js";
 import { NEXUS_FORMATS } from "./nexus_clock.js";
 export { NexusRoom };
 
@@ -313,6 +314,87 @@ export class MatchmakingQueue extends DurableObject {
   async cancel(ticket, playerId) {
     this.ctx.storage.sql.exec("DELETE FROM queue_tickets WHERE ticket = ? AND player_id = ? AND status = 'waiting'", ticket, playerId);
     return { cancelled: true };
+  }
+
+  async enqueueNexus({ name, playerId, forces, format }) {
+    if (!Array.isArray(forces) || forces.length !== 2 ||
+        new Set(forces).size !== 2 || forces.some((force) => !NEXUS_FORCES.includes(force))) {
+      throw new Error("INVALID_FORCE_SELECTION");
+    }
+    if (!NEXUS_FORMATS[format]) throw new Error("INVALID_MATCH_FORMAT");
+    const mode = "nexus:" + format;
+    const safeName = cleanName(name);
+    const now = Date.now();
+    const cutoff = now - 120_000;
+    const ownWaiting = this.ctx.storage.sql.exec(
+      "SELECT ticket FROM queue_tickets WHERE status = 'waiting' AND mode = ? AND player_id = ? AND created_at > ? ORDER BY created_at DESC LIMIT 1",
+      mode, playerId, cutoff,
+    ).toArray()[0];
+    if (ownWaiting) return { status: "waiting", ticket: ownWaiting.ticket };
+
+    const waiting = this.ctx.storage.sql.exec(
+      "SELECT ticket, name, payload, player_id FROM queue_tickets WHERE status = 'waiting' AND mode = ? AND player_id IS NOT NULL AND player_id <> ? AND created_at > ? ORDER BY created_at ASC LIMIT 1",
+      mode, playerId, cutoff,
+    ).toArray()[0];
+
+    const ticket = randomToken();
+    if (!waiting) {
+      this.ctx.storage.sql.exec(
+        "INSERT INTO queue_tickets (ticket, name, mode, status, payload, created_at, player_id) VALUES (?, ?, ?, 'waiting', ?, ?, ?)",
+        ticket, safeName, mode, JSON.stringify({ forces, format }), now, playerId,
+      );
+      return { status: "waiting", ticket };
+    }
+
+    let waitingConfig;
+    try { waitingConfig = JSON.parse(waiting.payload ?? "{}"); }
+    catch { throw new Error("QUEUE_TICKET_INVALID"); }
+    if (!Array.isArray(waitingConfig.forces) || waitingConfig.forces.length !== 2 ||
+        !NEXUS_FORMATS[waitingConfig.format]) {
+      this.ctx.storage.sql.exec("DELETE FROM queue_tickets WHERE ticket = ?", waiting.ticket);
+      throw new Error("QUEUE_TICKET_INVALID");
+    }
+
+    const roomCode = randomString(8, CODE_ALPHABET);
+    const tokenA = randomToken();
+    const tokenB = randomToken();
+    const room = this.env.NEXUS_ROOMS.getByName(roomCode);
+    try {
+      await room.createRoom({
+        code: roomCode,
+        token: tokenA,
+        player: { id: waiting.player_id, name: waiting.name },
+        forces: waitingConfig.forces,
+        format: waitingConfig.format,
+        now,
+      });
+      const state = await room.joinRoom({
+        token: tokenB,
+        player: { id: playerId, name: safeName },
+        forces,
+      });
+      const inviteUrl = "https://x12o-match.pubget.workers.dev/v2/nexus/rooms/" + roomCode;
+      const hostSession = {
+        protocol: 1, roomCode, matchId: state.matchId, seat: "A",
+        token: tokenA, inviteUrl, state: state.state,
+      };
+      const guestSession = {
+        protocol: 1, roomCode, matchId: state.matchId, seat: "B",
+        token: tokenB, inviteUrl, state: state.state,
+      };
+      this.ctx.storage.sql.exec(
+        "UPDATE queue_tickets SET status = 'matched', payload = ? WHERE ticket = ?",
+        JSON.stringify(hostSession), waiting.ticket,
+      );
+      this.ctx.storage.sql.exec(
+        "INSERT INTO queue_tickets (ticket, name, mode, status, payload, created_at, player_id) VALUES (?, ?, ?, 'matched', ?, ?, ?)",
+        ticket, safeName, mode, JSON.stringify(guestSession), now, playerId,
+      );
+      return { status: "matched", ticket, session: guestSession };
+    } catch (error) {
+      this.ctx.storage.sql.exec("DELETE FROM queue_tickets WHERE ticket = ?", waiting.ticket);
+      throw error;
+    }
   }
 }
 
@@ -799,6 +881,41 @@ export default {
       return json({ service: "X12O Match", status: "ok", protocol: 1 });
     }
 
+
+    if (path === "/v2/nexus/matchmaking/join" && request.method === "POST") {
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "INVALID_JSON" }, 400); }
+      const player = await authenticatedPlayer(request, env);
+      if (!player) return json({ error: "UNAUTHORIZED" }, 401);
+      const format = body?.format ?? "standard_nexus";
+      if (!NEXUS_FORMATS[format]) return json({ error: "INVALID_MATCH_FORMAT" }, 400);
+      if (!Array.isArray(body?.forces) || body.forces.length !== 2 ||
+          new Set(body.forces).size !== 2 || body.forces.some((force) => !NEXUS_FORCES.includes(force))) {
+        return json({ error: "INVALID_FORCE_SELECTION" }, 400);
+      }
+      try {
+        const result = await env.MATCHMAKING.getByName("global").enqueueNexus({
+          name: player.display_name, playerId: player.id, forces: body.forces, format,
+        });
+        return json(result, 200);
+      } catch (error) {
+        return json({ error: error instanceof Error ? error.message : "MATCHMAKING_UNAVAILABLE" }, 503);
+      }
+    }
+
+    const nexusQueue = path.match(/^\\/v2\\/nexus\\/matchmaking\\/([A-Za-z0-9_-]{30,64})$/);
+    if (nexusQueue && request.method === "GET") {
+      const player = await authenticatedPlayer(request, env);
+      if (!player) return json({ error: "UNAUTHORIZED" }, 401);
+      const result = await env.MATCHMAKING.getByName("global").poll(nexusQueue[1], player.id);
+      return result.status === "not_found" ? json({ error: "QUEUE_TICKET_NOT_FOUND" }, 404) : json(result);
+    }
+    if (nexusQueue && request.method === "DELETE") {
+      const player = await authenticatedPlayer(request, env);
+      if (!player) return json({ error: "UNAUTHORIZED" }, 401);
+      const result = await env.MATCHMAKING.getByName("global").cancel(nexusQueue[1], player.id);
+      return json(result);
+    }
 
     if (path === "/v1/matchmaking/join" && request.method === "POST") {
       let body;
