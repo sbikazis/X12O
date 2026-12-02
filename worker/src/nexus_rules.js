@@ -84,8 +84,11 @@ export function connectedNodeIds(state, seat) {
       const node = byPosition.get(keyOf(cell));
       if (node && !connected.has(node.id)) { connected.add(node.id); queue.push(node); }
     }
-    for (const link of state.tideLinks.filter((item) => item.owner === seat && item.nodeId === current.id)) {
-      const node = owned.find((item) => item.id === link.connectedNodeId);
+    for (const link of state.tideLinks.filter((item) => item.owner === seat)) {
+      const linkedId = link.nodeId === current.id
+        ? link.connectedNodeId
+        : link.connectedNodeId === current.id ? link.nodeId : null;
+      const node = linkedId ? owned.find((item) => item.id === linkedId) : null;
       if (node && !connected.has(node.id)) { connected.add(node.id); queue.push(node); }
     }
   }
