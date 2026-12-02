@@ -54,8 +54,64 @@ export function beginRoundClock(clock, now = Date.now()) {
   };
 }
 
+export const SUDDEN_CONVERGENCE_MS = 60_000;
+
+export function beginSuddenConvergence(clock, now = Date.now()) {
+  clock.suddenConvergence = {
+    durationMs: SUDDEN_CONVERGENCE_MS, remainingMs: SUDDEN_CONVERGENCE_MS,
+    startedAt: now, lastTickAt: now,
+    raw: { outerRelayMs: { A: 0, B: 0 }, centerRelayMs: { A: 0, B: 0 } },
+    result: null,
+  };
+  clock.status = "playing";
+  clock.lastTickAt = now;
+  clock.actionDeadlineAt = now + 25_000;
+  return clock.suddenConvergence;
+}
+
+export function judgeSuddenConvergence(clock) {
+  const raw = clock.suddenConvergence?.raw ?? {
+    outerRelayMs: { A: 0, B: 0 }, centerRelayMs: { A: 0, B: 0 },
+  };
+  let winner = "draw";
+  if (Math.abs(raw.outerRelayMs.A - raw.outerRelayMs.B) > 0.000001) {
+    winner = raw.outerRelayMs.A > raw.outerRelayMs.B ? "A" : "B";
+  } else if (Math.abs(raw.centerRelayMs.A - raw.centerRelayMs.B) > 0.000001) {
+    winner = raw.centerRelayMs.A > raw.centerRelayMs.B ? "A" : "B";
+  }
+  return { durationMs: SUDDEN_CONVERGENCE_MS, raw: structuredClone(raw), winner };
+}
+
+function accrueRelayControl(raw, state, credited) {
+  if (!raw || credited <= 0 || state.status !== "playing") return;
+  for (const owner of ["A", "B"]) {
+    const connected = connectedNodeIds(state, owner);
+    const relays = outerRelays.filter((relay) => {
+      if (state.suppressedRelays.some((cell) => keyOf(cell) === keyOf(relay))) return false;
+      const node = nodeAt(state, relay);
+      return node?.owner === owner && connected.has(node.id);
+    });
+    raw.outerRelayMs[owner] += relays.length * credited;
+    const center = nodeAt(state, [0, 0]);
+    if (center?.owner === owner && connected.has(center.id) &&
+        !state.suppressedRelays.some((cell) => keyOf(cell) === "0,0")) {
+      raw.centerRelayMs[owner] += credited;
+    }
+  }
+}
+
 export function accrueNexusClock(clock, state, now = Date.now()) {
   if (clock.status !== "playing") return 0;
+  if (clock.suddenConvergence && !clock.suddenConvergence.result) {
+    const sudden = clock.suddenConvergence;
+    const elapsed = Math.max(0, now - sudden.lastTickAt);
+    const credited = Math.min(elapsed, sudden.remainingMs);
+    accrueRelayControl(sudden.raw, state, credited);
+    sudden.remainingMs = Math.max(0, sudden.remainingMs - credited);
+    sudden.lastTickAt = now;
+    clock.lastTickAt = now;
+    return credited;
+  }
   const elapsed = Math.max(0, now - clock.lastTickAt);
   const credited = clock.rounds === 0 ? elapsed : Math.min(elapsed, clock.roundRemainingMs);
   const seat = state.active;
