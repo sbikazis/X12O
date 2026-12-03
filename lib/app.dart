@@ -15,7 +15,7 @@ abstract final class Palette {
   static const gold = Color(0xFFFFC45C);
   static const lime = Color(0xFFB8FF5C);
   static const violet = Color(0xFFB58BFF);
-  static const muted = Color(0xFF94A5BA);
+  static const muted = Color(0xFFB8C7D8);
   static const line = Color(0xFF27374D);
 }
 
@@ -50,17 +50,24 @@ class X12OApp extends StatelessWidget {
                 GlobalWidgetsLocalizations.delegate,
                 GlobalCupertinoLocalizations.delegate,
               ],
-              builder: (context, child) => MediaQuery(
-                data: MediaQuery.of(context).copyWith(
-                  textScaler: TextScaler.linear(scale),
-                  disableAnimations: reduceMotion,
-                  highContrast: X12OAccessibilityPreferences.highContrast.value,
+              builder: (context, child) => ValueListenableBuilder<bool>(
+                valueListenable: X12OAccessibilityPreferences.highContrast,
+                builder: (context, contrast, _) => MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                    textScaler: TextScaler.linear(scale),
+                    disableAnimations: reduceMotion,
+                    highContrast: contrast,
+                  ),
+                  child: child ?? const SizedBox.shrink(),
                 ),
-                child: child ?? const SizedBox.shrink(),
               ),
               theme: ThemeData(
                 useMaterial3: true,
                 brightness: Brightness.dark,
+                materialTapTargetSize: MaterialTapTargetSize.padded,
+                iconButtonTheme: IconButtonThemeData(
+                  style: IconButton.styleFrom(minimumSize: const Size(48, 48), tapTargetSize: MaterialTapTargetSize.padded),
+                ),
                 scaffoldBackgroundColor: Palette.ink,
                 colorScheme: ColorScheme.fromSeed(seedColor: Palette.cyan, brightness: Brightness.dark).copyWith(primary: Palette.cyan, secondary: Palette.coral, tertiary: Palette.gold, surface: Palette.panel),
                 appBarTheme: const AppBarTheme(backgroundColor: Palette.ink, centerTitle: true, elevation: 0, scrolledUnderElevation: 0, foregroundColor: Colors.white),
