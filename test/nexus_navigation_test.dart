@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:x12o/screens/home_screen.dart';
 import 'package:x12o/screens/match_setup_screen.dart';
 import 'package:x12o/screens/nexus_force_selection_screen.dart';
+import 'package:x12o/screens/nexus_trials_screen.dart';
 
 void main() {
   setUp(() {
@@ -75,7 +76,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: NexusTrialsScreen()));
     await tester.pumpAndSettle();
 
-    expect(find.text('PROVE YOUR\\nCOMMAND OF THE NEXUS.'), findsOneWidget);
+    expect(find.text('PROVE YOUR\nCOMMAND OF THE NEXUS.'), findsOneWidget);
     expect(find.text('FIRST CONTACT'), findsOneWidget);
     await tester.tap(find.text('FIRST CONTACT'));
     await tester.pumpAndSettle();
