@@ -64,7 +64,8 @@ abstract final class NexusAi {
     NexusAiPersona persona = NexusAiPersona.balanced,
   }) {
     final player = state.activePlayer;
-    final actions = NexusEngine.legalActions(state);
+    final actions = [...NexusEngine.legalActions(state)]
+      ..sort((a, b) => _compareActions(a, b, player));
     if (actions.isEmpty) {
       throw const NexusRuleViolation('The AI has no legal action.');
     }
@@ -102,7 +103,9 @@ abstract final class NexusAi {
     final before = _evaluate(state, player, difficulty, persona);
     NexusAbilityAction? best;
     var bestGain = difficulty.abilityThreshold;
-    for (final action in NexusAbilityEngine.legalActions(state)) {
+    final abilities = [...NexusAbilityEngine.legalActions(state)]
+      ..sort((a, b) => _compareAbilities(a, b, player));
+    for (final action in abilities) {
       final next = NexusAbilityEngine.apply(state, action);
       final score = _search(
         next,
@@ -277,6 +280,52 @@ abstract final class NexusAi {
       }
     }
     return score;
+  }
+
+
+  // Tie-breaking is expressed in the active player's coordinate frame.
+  // This keeps equivalent positions equivalent after a 180-degree rotation
+  // and player swap, instead of inheriting board-enumeration order.
+  static HexCoord _relativeCoordinate(HexCoord cell, NexusPlayer player) =>
+      player == NexusPlayer.alpha ? cell : HexCoord(-cell.q, -cell.r);
+
+  static int _compareCoordinates(
+    HexCoord? a,
+    HexCoord? b,
+    NexusPlayer player,
+  ) {
+    if (a == null) return b == null ? 0 : -1;
+    if (b == null) return 1;
+    final relativeA = _relativeCoordinate(a, player);
+    final relativeB = _relativeCoordinate(b, player);
+    final qOrder = relativeA.q.compareTo(relativeB.q);
+    return qOrder != 0 ? qOrder : relativeA.r.compareTo(relativeB.r);
+  }
+
+  static int _compareActions(
+    NexusAction a,
+    NexusAction b,
+    NexusPlayer player,
+  ) {
+    final kindOrder = a.kind.index.compareTo(b.kind.index);
+    if (kindOrder != 0) return kindOrder;
+    final sourceOrder = _compareCoordinates(a.source, b.source, player);
+    return sourceOrder != 0
+        ? sourceOrder
+        : _compareCoordinates(a.target, b.target, player);
+  }
+
+  static int _compareAbilities(
+    NexusAbilityAction a,
+    NexusAbilityAction b,
+    NexusPlayer player,
+  ) {
+    final forceOrder = a.force.index.compareTo(b.force.index);
+    if (forceOrder != 0) return forceOrder;
+    final sourceOrder = _compareCoordinates(a.source, b.source, player);
+    return sourceOrder != 0
+        ? sourceOrder
+        : _compareCoordinates(a.target, b.target, player);
   }
 
   static double _actionCost(NexusAction action) => switch (action.kind) {
