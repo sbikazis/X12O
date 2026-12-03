@@ -430,3 +430,15 @@ test("BRIDGE grants a one-use free-Energy MOVE without refunding other actions",
   assert.equal(state.bridgeMoveDiscount.A, false);
   assert.equal(state.nodes.find((node) => node.id === "a-4").position[0], 1);
 });
+
+
+test("TRIAD reward cannot be farmed again after the formation is rebuilt in the same round", () => {
+  let state = initial();
+  state.energy.A = 2;
+  state = applyNexusAction(state, "A", { type: "deploy", target: [3, -2] });
+  assert.equal(state.energy.A, 2);
+  state.nodes = state.nodes.filter((node) => !sameCell(node.position, [3, -2]));
+  state = applyNexusAction(state, "A", { type: "deploy", target: [3, -2] });
+  assert.equal(state.energy.A, 1);
+  assert.equal(state.roundFormations.A.filter((item) => item === "TRIAD").length, 1);
+});
