@@ -83,7 +83,8 @@ class _NexusTrialsScreenState extends State<NexusTrialsScreen> {
     if (trial == null) return;
     setState(() {
       _state = trial.initialState();
-      _selectedAction = trial.solution.first.kind;
+      _selectedAction = trial.isForceTrial ? null : trial.solution.first.kind;
+      _selectedForce = trial.isForceTrial ? trial.abilitySolution.first.force : null;
       _source = null;
       _solved = false;
       _solutionStep = 0;
