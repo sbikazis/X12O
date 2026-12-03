@@ -144,7 +144,7 @@ abstract final class NexusEngine {
     final source = action.source;
     final cost = switch (action.kind) {
       NexusActionKind.deploy => 1,
-      NexusActionKind.move => 1,
+      NexusActionKind.move => state.bridgeMoveDiscountReady.contains(player) ? 0 : 1,
       NexusActionKind.strike => 2,
       NexusActionKind.fortify => 1,
       NexusActionKind.wait => 0,
@@ -279,6 +279,8 @@ abstract final class NexusEngine {
             !state.nodes[target]!.shielded
         ? state.nodes[target]
         : null;
+    final bridgeDiscounts = Set<NexusPlayer>.of(state.bridgeMoveDiscountReady);
+    if (action.kind == NexusActionKind.move) bridgeDiscounts.remove(player);
     final next = state.copyWith(
       nodes: nodes,
       energy: nextEnergy,
@@ -302,9 +304,11 @@ abstract final class NexusEngine {
               destroyedBy: player,
               turnNumber: state.turnNumber,
             ),
+      bridgeMoveDiscountReady: bridgeDiscounts,
     );
 
-    return nextAp[player] == 0 ? _advanceTurn(next) : next;
+    final rewarded = applyFormationRewards(next, player);
+    return nextAp[player] == 0 ? _advanceTurn(rewarded) : rewarded;
   }
 
   /// Completes an action and advances the turn only when that action
@@ -325,6 +329,72 @@ abstract final class NexusEngine {
       throw const NexusRuleViolation('The active turn has already ended.');
     }
     return _advanceTurn(state);
+  }
+
+  /// Applies one-time-per-round TRIAD and BRIDGE rewards after every
+  /// successful action, including force abilities that change connectivity.
+  static NexusState applyFormationRewards(NexusState state, NexusPlayer player) {
+    final connected = connectedNodeIds(state, player);
+    final nodes = state.nodes.values
+        .where((node) => node.owner == player && connected.contains(node.id))
+        .toList(growable: false);
+    var hasTriad = false;
+    for (var i = 0; i < nodes.length && !hasTriad; i++) {
+      for (var j = i + 1; j < nodes.length && !hasTriad; j++) {
+        if (!NexusBoard.areAdjacent(nodes[i].position, nodes[j].position)) continue;
+        for (var k = j + 1; k < nodes.length; k++) {
+          if (NexusBoard.areAdjacent(nodes[i].position, nodes[k].position) &&
+              NexusBoard.areAdjacent(nodes[j].position, nodes[k].position)) {
+            hasTriad = true;
+            break;
+          }
+        }
+      }
+    }
+
+    var hasBridge = false;
+    final byPosition = {for (final node in nodes) node.position: node};
+    final relayNodes = nodes.where((node) => NexusBoard.isRelay(node.position)).toList();
+    for (var i = 0; i < relayNodes.length && !hasBridge; i++) {
+      for (var j = i + 1; j < relayNodes.length && !hasBridge; j++) {
+        final goal = relayNodes[j].position;
+        final queue = <(HexCoord, int)>[(relayNodes[i].position, 1)];
+        final visited = <HexCoord>{relayNodes[i].position};
+        for (var cursor = 0; cursor < queue.length; cursor++) {
+          final (position, length) = queue[cursor];
+          if (position == goal && length >= 4) {
+            hasBridge = true;
+            break;
+          }
+          for (final neighbor in position.neighbors) {
+            if (byPosition.containsKey(neighbor) && visited.add(neighbor)) {
+              queue.add((neighbor, length + 1));
+            }
+          }
+        }
+      }
+    }
+
+    final triadRewarded = Set<NexusPlayer>.of(state.triadRewarded);
+    final bridgeRewarded = Set<NexusPlayer>.of(state.bridgeRewarded);
+    final bridgeDiscounts = Set<NexusPlayer>.of(state.bridgeMoveDiscountReady);
+    final energy = Map<NexusPlayer, int>.of(state.energy);
+    if (hasTriad && triadRewarded.add(player)) {
+      energy[player] = (state.energyFor(player) + 1).clamp(0, maxEnergy).toInt();
+    }
+    if (hasBridge && bridgeRewarded.add(player)) {
+      bridgeDiscounts.add(player);
+    }
+    if (triadRewarded.length == state.triadRewarded.length &&
+        bridgeRewarded.length == state.bridgeRewarded.length) {
+      return state;
+    }
+    return state.copyWith(
+      energy: energy,
+      triadRewarded: triadRewarded,
+      bridgeRewarded: bridgeRewarded,
+      bridgeMoveDiscountReady: bridgeDiscounts,
+    );
   }
 
   static NexusState _advanceTurn(NexusState state) {
