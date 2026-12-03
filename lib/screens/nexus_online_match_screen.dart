@@ -231,12 +231,14 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
         Map<String, dynamic>.from(message['state'] as Map),
         clock,
       );
-      final hasNewAction = next.revision > _revision;
+      final incomingRevision =
+          ((message['state'] as Map)['revision'] as num?)?.toInt() ?? _revision;
+      final hasNewAction = incomingRevision > _revision;
       if (mounted) {
         setState(() {
           _state = next;
           _playerNames = _readPlayerNames(Map<String, dynamic>.from(message['state'] as Map));
-          _revision = ((message['state'] as Map)['revision'] as num?)?.toInt() ?? _revision;
+          _revision = incomingRevision;
           _clock = clock;
           _clockReceivedAt = DateTime.now();
           _connecting = false;
