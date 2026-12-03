@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:x12o/game/nexus/nexus_objectives.dart';
 import 'package:x12o/game/nexus/nexus_state.dart';
@@ -182,4 +185,41 @@ void main() {
       expect(score.betaByCategory[NexusJudgeCategory.relayControl], 40);
     });
   });
+
+  group('Shared Dart/Worker multi-round match tie-break vectors', () {
+    final fixture = jsonDecode(
+      File('test/fixtures/nexus_match_tiebreak_vectors.json').readAsStringSync(),
+    ) as Map<String, dynamic>;
+
+    for (final rawCase in fixture['cases'] as List<dynamic>) {
+      final scenario = rawCase as Map<String, dynamic>;
+      test('matches ${scenario['id']}', () {
+        final rounds = scenario['rounds'] as List<dynamic>;
+        List<NexusRoundPerformance> performances(String seat) =>
+            rounds.map((round) {
+              final raw = (round as Map<String, dynamic>)['raw'] as Map<String, dynamic>;
+              double value(String key) =>
+                  ((raw[key] as Map<String, dynamic>)[seat] as num).toDouble();
+              return NexusRoundPerformance(
+                outerRelayControlSeconds: value('outerRelayMs'),
+                connectedNodeSeconds: value('connectedNodeMs'),
+                totalOwnedNodeSeconds: value('ownedNodeMs'),
+                centralRelayControlSeconds: value('centerRelayMs'),
+                tacticalImpactUnits: value('tactical'),
+                formationPoints: 0,
+              );
+            }).toList(growable: false);
+        final totals = scenario['totals'] as Map<String, dynamic>;
+        final winner = NexusMatchTiebreaker.compare(
+          alphaPoints: (totals['A'] as num).toDouble(),
+          betaPoints: (totals['B'] as num).toDouble(),
+          alphaRounds: performances('A'),
+          betaRounds: performances('B'),
+        );
+        expect(winner?.shortCode ?? 'draw', scenario['expected']);
+      });
+    }
+  });
+
+
 }
