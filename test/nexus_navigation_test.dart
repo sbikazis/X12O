@@ -13,6 +13,9 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     X12OAccessibilityPreferences.textScale.value = 1.0;
     X12OAccessibilityPreferences.reduceMotion.value = false;
+    X12OAccessibilityPreferences.highContrast.value = false;
+    X12OAccessibilityPreferences.soundEnabled.value = true;
+    X12OAccessibilityPreferences.hapticsEnabled.value = true;
   });
 
   testWidgets('NEXUS home entry reaches the NEXUS mode through setup',
@@ -94,7 +97,7 @@ void main() {
     expect(find.textContaining('INTEL:'), findsOneWidget);
   });
 
-  testWidgets('accessibility settings persist text size and reduced motion',
+  testWidgets('accessibility settings persist display, contrast, sound and haptic preferences',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(
       home: AccessibilitySettingsScreen(),
@@ -103,18 +106,25 @@ void main() {
     expect(find.text('ACCESSIBILITY & DISPLAY'), findsOneWidget);
     expect(X12OAccessibilityPreferences.textScale.value, 1.0);
     expect(X12OAccessibilityPreferences.reduceMotion.value, isFalse);
+    expect(X12OAccessibilityPreferences.highContrast.value, isFalse);
 
     await tester.tap(find.text('REDUCED MOTION'));
     await tester.pumpAndSettle();
     expect(X12OAccessibilityPreferences.reduceMotion.value, isTrue);
 
     await X12OAccessibilityPreferences.setTextScale(1.2);
+    await X12OAccessibilityPreferences.setHighContrast(true);
+    await X12OAccessibilityPreferences.setSoundEnabled(false);
+    await X12OAccessibilityPreferences.setHapticsEnabled(false);
     await tester.pump();
     expect(X12OAccessibilityPreferences.textScale.value, 1.2);
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('x12o_reduce_motion'), isTrue);
     expect(prefs.getDouble('x12o_accessibility_text_scale'), 1.2);
+    expect(prefs.getBool('x12o_high_contrast'), isTrue);
+    expect(prefs.getBool('x12o_sound_enabled'), isFalse);
+    expect(prefs.getBool('x12o_haptics_enabled'), isFalse);
   });
 
 }
