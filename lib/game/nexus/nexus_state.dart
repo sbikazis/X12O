@@ -62,6 +62,9 @@ class NexusState {
     List<NexusTideLink> tideLinks = const [],
     Set<HexCoord> suppressedRelays = const {},
     Set<HexCoord> crownWardsUsed = const {},
+    Set<NexusPlayer> triadRewarded = const {},
+    Set<NexusPlayer> bridgeRewarded = const {},
+    Set<NexusPlayer> bridgeMoveDiscountReady = const {},
     this.lastMove,
     this.lastDestruction,
   })  : nodes = Map.unmodifiable(nodes),
@@ -88,7 +91,10 @@ class NexusState {
         }),
         tideLinks = List.unmodifiable(tideLinks),
         suppressedRelays = Set.unmodifiable(suppressedRelays),
-        crownWardsUsed = Set.unmodifiable(crownWardsUsed);
+        crownWardsUsed = Set.unmodifiable(crownWardsUsed),
+        triadRewarded = Set.unmodifiable(triadRewarded),
+        bridgeRewarded = Set.unmodifiable(bridgeRewarded),
+        bridgeMoveDiscountReady = Set.unmodifiable(bridgeMoveDiscountReady);
 
   factory NexusState.initial({
     Map<NexusPlayer, Set<NexusForce>>? selectedForces,
@@ -138,6 +144,9 @@ class NexusState {
   final List<NexusTideLink> tideLinks;
   final Set<HexCoord> suppressedRelays;
   final Set<HexCoord> crownWardsUsed;
+  final Set<NexusPlayer> triadRewarded;
+  final Set<NexusPlayer> bridgeRewarded;
+  final Set<NexusPlayer> bridgeMoveDiscountReady;
   final NexusMoveRecord? lastMove;
   final NexusDestructionRecord? lastDestruction;
 
@@ -167,6 +176,9 @@ class NexusState {
     List<NexusTideLink>? tideLinks,
     Set<HexCoord>? suppressedRelays,
     Set<HexCoord>? crownWardsUsed,
+    Set<NexusPlayer>? triadRewarded,
+    Set<NexusPlayer>? bridgeRewarded,
+    Set<NexusPlayer>? bridgeMoveDiscountReady,
     NexusMoveRecord? lastMove,
     bool clearLastMove = false,
     NexusDestructionRecord? lastDestruction,
@@ -189,6 +201,9 @@ class NexusState {
         tideLinks: tideLinks ?? this.tideLinks,
         suppressedRelays: suppressedRelays ?? this.suppressedRelays,
         crownWardsUsed: crownWardsUsed ?? this.crownWardsUsed,
+        triadRewarded: triadRewarded ?? this.triadRewarded,
+        bridgeRewarded: bridgeRewarded ?? this.bridgeRewarded,
+        bridgeMoveDiscountReady: bridgeMoveDiscountReady ?? this.bridgeMoveDiscountReady,
         lastMove: clearLastMove ? null : lastMove ?? this.lastMove,
         lastDestruction: clearLastDestruction
             ? null
