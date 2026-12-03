@@ -174,7 +174,7 @@ void main() {
         final raw = scenario['raw'] as Map<String, dynamic>;
         NexusRoundPerformance performance(String seat) {
           double value(String key) =>
-              (raw[key] as Map<String, dynamic>)[seat] as num.toDouble();
+              ((raw[key] as Map<String, dynamic>)[seat] as num).toDouble();
           return NexusRoundPerformance(
             outerRelayControlSeconds: value('outerRelayMs'),
             connectedNodeSeconds: value('connectedNodeMs'),
