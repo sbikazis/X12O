@@ -3,7 +3,9 @@
 **Audit date:** 2026-12-03  
 **Source of truth:** `game/X12O_THE_NEXUS_GDD.md`  
 **Scope:** default branch `main`; repository tree, Flutter/Dart implementation, Worker/DO implementation, tests, and release workflow.  
-**Status rule:** “Implemented” means code exists; it does not imply complete product QA or two-device validation.
+**Status rule:** “Implemented” means code exists; it does not imply complete product QA or two-device validation.  
+**Source map:** See [X12O Source-to-Spec Traceability](X12O_SOURCE_TRACEABILITY.md) for the audited file/test mapping.  
+**Benchmark note:** Earlier audit entries reporting 2,250 persona matches / 12 decisions are historical and superseded by the current test source, which configures 4,500 persona matches / 24 decisions. The newer run is still only a turn-step proxy and is not accepted balance proof.
 
 ## Executive finding
 
@@ -102,3 +104,16 @@ This is a source-tree and implementation audit, not a complete runtime QA report
 - Documentation commits: `43935130bd28514e9a85238c06761aeaca5d72af` (Master Specification), `1278b93c66408573d6b2ecffa76a02098327bd95` (Feature Matrix), `146987890dc1f067d9b3f15fe92458f91e21770d` (README links).
 - The corrected 4,500-match persona tournament emitted by Flutter CI `47168628980` is now recorded as preliminary evidence, not accepted balance proof. Against BALANCED, CONQUEROR won 790/900 (87.8%), ARCHITECT and WARDEN each won 383/900 (42.6%), and DISRUPTOR won 450/900 (50%). The force-pair splits show the largest underperformance in LIFE-containing pairs for ARCHITECT/WARDEN. However, the seat metric is still strongly skewed in the benchmark itself: 780/900 first-seat wins for BALANCED and DISRUPTOR mirror baselines, and 713/900 for ARCHITECT/WARDEN; CONQUEROR is 504/900. This indicates a serious first-seat/simulation-horizon effect in the benchmark or match dynamics. Do not change production force rules or declare persona balance from these results. The benchmark methodology must be audited and seat effects isolated before persona weights are tuned.
 - These are 24-decision offline turn-step simulations, not wall-clock/round-format simulations. No production Worker deployment or physical-device validation was performed by the documentation commits.
+
+
+## 2026-12-03 — source-to-spec traceability
+
+- Added `game/X12O_SOURCE_TRACEABILITY.md`, mapping CORE, FORCE, FORM, VICTORY, CLOCK, AI, TRIALS, UI, ONLINE, QUEUE, REPLAY, PROFILE, SOCIAL, LOCALIZATION, ACCESSIBILITY, PROGRESSION and RELEASE requirements to checked-in implementation paths and automated tests.
+- Verified Dart domain source: `nexus_types.dart`, `nexus_state.dart`, `nexus_engine.dart`, `nexus_abilities.dart`, `nexus_objectives.dart`, `nexus_adjudicator.dart`, `nexus_clock.dart`, `nexus_ai.dart`, `nexus_replay_engine.dart`, `nexus_trials.dart`.
+- Verified Worker source: `nexus_rules.js`, `nexus_clock.js`, `nexus_room.js`, `index.js`, protocol documentation, and four forward-only D1 migrations.
+- Verified dedicated tests for engine, abilities, objectives, adjudication, clocks, AI, Trials, shared Dart/Worker parity, scorecard parity, replay and online client behavior; Worker CI includes npm tests, bundle dry-run and local Durable Object smoke.
+- Identified a significant coverage gap: no dedicated widget-test suites were found for the main NEXUS Home/Setup/Match/Result, Online Lobby/Match, Trials and Replay journeys. Engine tests do not verify screen controls or user journeys.
+- Confirmed that existing Friends and Daily Challenge screens are not proof of NEXUS-native social safety or a shared deterministic Daily Anomaly. Email/Google authentication, Ranked, seasons/cosmetic inventory, and a complete settings/accessibility/audio system were not found as NEXUS-complete implementations.
+- The current `test/nexus_balance_simulation_test.dart` defines 900 matches per persona, 4,500 total, and 24 decisions per match. The old 2,250 / 12-decision entry remains in the historical log only; it must not be used to describe the current test configuration.
+- Updated README, Master Specification and Feature Completion Matrix to link the traceability document.
+- This pass changed documentation only. No game rules, player data, production D1, Worker deployment or Durable Object namespaces were modified.
