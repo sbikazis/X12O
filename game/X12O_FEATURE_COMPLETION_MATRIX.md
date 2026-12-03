@@ -16,10 +16,10 @@ This is an execution tracker, not a claim that every item is finished. Status is
 | Priority | Domain | Status | Work required | Verification / exit condition |
 |---|---|---|---|---|
 | P0 | Documentation/source parity | In progress | Map every GDD/master requirement to source paths, tests and audit evidence; resolve contradictions | Every requirement has owner paths, tests and truthful status |
-| P0 | AI benchmark integrity | Blocked by corrected rerun | Finish validated 4,500-match tournament; inspect seat skew and force/persona splits; tune narrowly; rerun same config | Before/after report; seat-balanced methodology; deterministic tests |
+| P0 | AI benchmark integrity | Measured imbalance; tuning and validation open | 4,500-match / 32-decision rerun completed. Investigate 55.6% first-seat wins, CONQUEROR 82.7% wins, DISRUPTOR 39.3%; tune narrowly and repeat identical configuration | Before/after report; seat-balanced methodology; deterministic tests; no real-time balance claim from turn-step proxy |
 | P0 | Dart/Worker rules parity | Implemented core | Add generated edge cases and full replay equivalence | Shared vectors pass both runtimes |
 | P0 | Online physical QA | Blocked by gate | Two-device private match, reconnect, timeout, round break and replay | AND-01 through AND-07 completed on same candidate APK |
-| P1 | NEXUS-first navigation | Partial | Replace legacy-first experience; audit every visible route/control | Screen inventory and no dead controls |
+| P1 | NEXUS-first navigation | Partial; widget acceptance coverage added, CI pending | Cover Home → opponent → NEXUS mode → force selection and Trials catalogue/hint flow; continue online, result and visible-control coverage | Green widget tests for each primary journey; screen inventory and no dead controls |
 | P1 | Audio, haptics, motion | Partial / unverified | Implement preference persistence and action feedback; reduced-motion path | Settings tests + Android device QA |
 | P1 | Accessibility | Partial | Semantics, text scaling, contrast, touch targets, focus and reduced motion | Accessibility audit on compact devices |
 | P1 | Localization | Partial | Complete all six locales, missing-key CI, Arabic RTL and layout QA | No missing keys; visual QA per locale |
