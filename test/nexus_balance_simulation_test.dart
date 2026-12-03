@@ -202,7 +202,7 @@ void main() {
     final pairs = _allForcePairs();
     final personaReport = <String, Map<String, Object>>{};
     var totalMatches = 0;
-    const decisionsPerMatch = 24;
+    const decisionsPerMatch = 32;
 
     for (final persona in NexusAiPersona.values) {
       var challengerWins = 0;
