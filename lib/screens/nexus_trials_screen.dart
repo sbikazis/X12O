@@ -145,18 +145,17 @@ class _NexusTrialsScreenState extends State<NexusTrialsScreen> {
     }
 
     _attempts++;
-    if (!trial.isSolution(action)) {
+    final next = NexusEngine.apply(state, action);
+    final complete = trial.isComplete(next);
+    if (!complete) {
       setState(() {
         _state = trial.initialState();
         _source = null;
         _selectedAction = trial.solution.first.kind;
-        _feedback = 'NOT THE REQUIRED LINE · BOARD RESET';
+        _feedback = 'OBJECTIVE NOT SECURED · REASSESS THE BOARD';
       });
       return;
     }
-
-    final next = NexusEngine.apply(state, action);
-    final complete = trial.isComplete(next);
     setState(() {
       _state = next;
       _source = null;
@@ -296,8 +295,8 @@ class _NexusTrialsScreenState extends State<NexusTrialsScreen> {
             children: [
               Expanded(child: Text(tier.title,
                 style: const TextStyle(color: Palette.gold, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.7))),
-              Text(tier.subtitle,
-                style: const TextStyle(color: Palette.muted, fontSize: 9)),
+              Expanded(child: Text(tier.subtitle, textAlign: TextAlign.right,
+                style: const TextStyle(color: Palette.muted, fontSize: 9))),
             ],
           ),
           const SizedBox(height: 10),
@@ -379,7 +378,11 @@ class _NexusTrialsScreenState extends State<NexusTrialsScreen> {
 
   Widget _trialBoard(NexusTrial trial) {
     final state = _state!;
-    final kinds = NexusEngine.legalActions(state).map((action) => action.kind).toSet().toList();
+    final kinds = NexusEngine.legalActions(state)
+        .map((action) => action.kind)
+        .where((kind) => kind != NexusActionKind.wait)
+        .toSet()
+        .toList();
     final completeStars = _progress.starsFor(trial.id);
     return Column(
       children: [
