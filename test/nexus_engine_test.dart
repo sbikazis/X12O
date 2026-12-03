@@ -250,6 +250,7 @@ void main() {
       final state = initial.copyWith(
         nodes: nodes,
         energy: const {NexusPlayer.alpha: 0, NexusPlayer.beta: 3},
+        suppressedRelays: const {HexCoord(2, 0)},
       );
 
       final formed = NexusEngine.apply(state, NexusAction.wait());
