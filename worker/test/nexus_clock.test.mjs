@@ -113,6 +113,17 @@ test("multi-round judge ties use tactical impact after network integrity", () =>
   assert.equal(compareNexusTotals({ A: 150, B: 150 }, [makeCard(1, 3)]), "B");
   assert.equal(compareNexusTotals({ A: 150, B: 150 }, [makeCard(2, 2)]), "draw");
 });
+
+test("judge scorecard treats sub-micro-point differences as a draw", () => {
+  const clock = createNexusClock("quick_rift", 0);
+  beginRoundClock(clock, 0);
+  clock.raw.outerRelayMs.A = 1_000_000;
+  clock.raw.outerRelayMs.B = 1_000_000.00001;
+  const card = judgeNexusRound(clock);
+  assert.ok(Math.abs(card.scores.A - card.scores.B) < 0.000001);
+  assert.equal(card.winner, "draw");
+});
+
 test("empty categories are split evenly rather than creating a scoring bias", () => {
   const clock = createNexusClock("quick_rift", 0);
   beginRoundClock(clock, 0);
