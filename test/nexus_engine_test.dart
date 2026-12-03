@@ -221,4 +221,50 @@ void main() {
       expect(state.actionPointsFor(NexusPlayer.alpha), 2);
     });
   });
+
+  group('NEXUS constellation rewards', () {
+    test('TRIAD grants exactly one Energy when first completed in a round', () {
+      final state = NexusEngine.initialState().copyWith(
+        energy: const {NexusPlayer.alpha: 2, NexusPlayer.beta: 3},
+      );
+      final next = NexusEngine.apply(
+        state,
+        NexusAction.deploy(const HexCoord(2, -2)),
+      );
+
+      expect(next.energyFor(NexusPlayer.alpha), 2);
+      expect(next.triadRewarded, contains(NexusPlayer.alpha));
+    });
+
+    test('BRIDGE grants one free MOVE and exposes it even at zero Energy', () {
+      final initial = NexusEngine.initialState();
+      final nodes = Map<HexCoord, NexusNode>.of(initial.nodes);
+      final first = nodes.remove(const HexCoord(3, -1))!;
+      final second = nodes.remove(const HexCoord(2, -1))!;
+      nodes[const HexCoord(2, 0)] = first.copyWith(position: const HexCoord(2, 0));
+      nodes[const HexCoord(1, 0)] = second.copyWith(position: const HexCoord(1, 0));
+      nodes[const HexCoord(0, 1)] = const NexusNode(
+        id: 'a-3', owner: NexusPlayer.alpha, position: HexCoord(0, 1));
+      nodes[const HexCoord(0, 2)] = const NexusNode(
+        id: 'a-4', owner: NexusPlayer.alpha, position: HexCoord(0, 2));
+      final state = initial.copyWith(
+        nodes: nodes,
+        energy: const {NexusPlayer.alpha: 0, NexusPlayer.beta: 3},
+      );
+
+      final formed = NexusEngine.apply(state, NexusAction.wait());
+      expect(formed.bridgeRewarded, contains(NexusPlayer.alpha));
+      expect(formed.bridgeMoveDiscountReady, contains(NexusPlayer.alpha));
+      final move = NexusEngine.legalActions(formed).firstWhere(
+        (action) => action.kind == NexusActionKind.move &&
+            action.source == const HexCoord(0, 2) &&
+            action.target == const HexCoord(1, 2),
+      );
+      final moved = NexusEngine.apply(formed, move);
+      expect(moved.energyFor(NexusPlayer.alpha), 0);
+      expect(moved.bridgeMoveDiscountReady, isNot(contains(NexusPlayer.alpha)));
+      expect(moved.nodes[const HexCoord(1, 2)]?.id, 'a-4');
+    });
+  });
+
 }
