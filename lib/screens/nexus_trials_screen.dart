@@ -5,7 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app.dart';
 import '../game/nexus/nexus_engine.dart';
-import '../game/nexus/nexus_objectives.dart';
 import '../game/nexus/nexus_state.dart';
 import '../game/nexus/nexus_trials.dart';
 import '../game/nexus/nexus_types.dart';
@@ -381,7 +380,7 @@ class _NexusTrialsScreenState extends State<NexusTrialsScreen> {
   Widget _trialBoard(NexusTrial trial) {
     final state = _state!;
     final actions = _actions;
-    final kinds = actions.map((action) => action.kind).toSet().toList();
+    final kinds = NexusEngine.legalActions(state).map((action) => action.kind).toSet().toList();
     final completeStars = _progress.starsFor(trial.id);
     return Column(
       children: [
