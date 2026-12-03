@@ -130,6 +130,28 @@ void main() {
       expect(score.winner, NexusPlayer.alpha);
     });
 
+    test('treats sub-micro-point differences as a judge draw', () {
+      final score = NexusJudgeScorecard.score(
+        alpha: const NexusRoundPerformance(
+          outerRelayControlSeconds: 1000000,
+          connectedNodeSeconds: 0,
+          centralRelayControlSeconds: 0,
+          tacticalImpactUnits: 0,
+          formationPoints: 0,
+        ),
+        beta: const NexusRoundPerformance(
+          outerRelayControlSeconds: 1000000.00001,
+          connectedNodeSeconds: 0,
+          centralRelayControlSeconds: 0,
+          tacticalImpactUnits: 0,
+          formationPoints: 0,
+        ),
+      );
+
+      expect(score.alphaTotal - score.betaTotal, lessThan(0.000001));
+      expect(score.winner, isNull);
+    });
+
     test('splits an unearned category evenly instead of inventing an edge', () {
       final score = NexusJudgeScorecard.score(alpha: zero, beta: zero);
 
