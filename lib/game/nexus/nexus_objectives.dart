@@ -266,6 +266,67 @@ class NexusJudgeScorecard {
   }
 }
 
+
+/// Deterministic multi-round match tie-breaker shared with the Worker.
+///
+/// Network integrity is aggregated from total connected-node-seconds divided
+/// by total owned-node-seconds; averaging per-round ratios would overweight
+/// short rounds and rounds with very few owned nodes.
+abstract final class NexusMatchTiebreaker {
+  static const double tieEpsilon = 0.000001;
+
+  static NexusPlayer? compare({
+    required double alphaPoints,
+    required double betaPoints,
+    required List<NexusRoundPerformance> alphaRounds,
+    required List<NexusRoundPerformance> betaRounds,
+  }) {
+    int compareRaw(double a, double b) {
+      final safeA = a.isFinite ? a.clamp(0, double.infinity).toDouble() : 0.0;
+      final safeB = b.isFinite ? b.clamp(0, double.infinity).toDouble() : 0.0;
+      if (safeA - safeB > tieEpsilon) return 1;
+      if (safeB - safeA > tieEpsilon) return -1;
+      return 0;
+    }
+
+    final points = compareRaw(alphaPoints, betaPoints);
+    if (points != 0) return points > 0 ? NexusPlayer.alpha : NexusPlayer.beta;
+
+    double sum(List<NexusRoundPerformance> rounds,
+            double Function(NexusRoundPerformance) read) =>
+        rounds.fold<double>(0, (total, round) {
+          final value = read(round);
+          return total + (value.isFinite ? value.clamp(0, double.infinity) : 0);
+        });
+
+    final alphaOuter = sum(alphaRounds, (round) => round.outerRelayControlSeconds);
+    final betaOuter = sum(betaRounds, (round) => round.outerRelayControlSeconds);
+    var comparison = compareRaw(alphaOuter, betaOuter);
+    if (comparison != 0) return comparison > 0 ? NexusPlayer.alpha : NexusPlayer.beta;
+
+    final alphaCenter = sum(alphaRounds, (round) => round.centralRelayControlSeconds);
+    final betaCenter = sum(betaRounds, (round) => round.centralRelayControlSeconds);
+    comparison = compareRaw(alphaCenter, betaCenter);
+    if (comparison != 0) return comparison > 0 ? NexusPlayer.alpha : NexusPlayer.beta;
+
+    final alphaOwned = sum(alphaRounds, (round) => round.totalOwnedNodeSeconds);
+    final betaOwned = sum(betaRounds, (round) => round.totalOwnedNodeSeconds);
+    final alphaConnected = sum(alphaRounds, (round) => round.connectedNodeSeconds);
+    final betaConnected = sum(betaRounds, (round) => round.connectedNodeSeconds);
+    final alphaIntegrity = alphaOwned > 0 ? alphaConnected / alphaOwned : alphaConnected;
+    final betaIntegrity = betaOwned > 0 ? betaConnected / betaOwned : betaConnected;
+    comparison = compareRaw(alphaIntegrity, betaIntegrity);
+    if (comparison != 0) return comparison > 0 ? NexusPlayer.alpha : NexusPlayer.beta;
+
+    final alphaTactical = sum(alphaRounds, (round) => round.tacticalImpactUnits);
+    final betaTactical = sum(betaRounds, (round) => round.tacticalImpactUnits);
+    comparison = compareRaw(alphaTactical, betaTactical);
+    if (comparison != 0) return comparison > 0 ? NexusPlayer.alpha : NexusPlayer.beta;
+
+    return null;
+  }
+}
+
 /// Accumulates deterministic, time-integrated round evidence. Call [sample]
 /// from the authoritative one-second match clock, never from a render frame.
 class NexusRoundAccumulator {
