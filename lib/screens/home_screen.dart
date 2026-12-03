@@ -13,6 +13,7 @@ import 'profile_screen.dart';
 import 'rules_screen.dart';
 import 'match_setup_screen.dart';
 import 'nexus_trials_screen.dart';
+import 'accessibility_settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -82,6 +83,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         profile: _profile,
                         onProfile: () => _open(const ProfileScreen()),
                         onLanguage: X12OApp.setLocale,
+                        onSettings: () => _open(const AccessibilitySettingsScreen()),
                       ),
                       const SizedBox(height: 30),
                       Row(
@@ -197,10 +199,11 @@ class _FriendsPortal extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.profile, required this.onProfile, required this.onLanguage});
+  const _Header({required this.profile, required this.onProfile, required this.onLanguage, required this.onSettings});
   final X12OPlayerProfile profile;
   final VoidCallback onProfile;
   final ValueChanged<String> onLanguage;
+  final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -246,6 +249,11 @@ class _Header extends StatelessWidget {
               ]),
             ),
           ),
+        ),
+        IconButton(
+          tooltip: x12oText(context, 'ACCESSIBILITY & DISPLAY'),
+          onPressed: onSettings,
+          icon: const Icon(Icons.accessibility_new_rounded, color: Palette.cyan, size: 20),
         ),
         const SizedBox(width: 2),
         PopupMenuButton<String>(
@@ -314,9 +322,9 @@ class _MainArenaCard extends StatelessWidget {
                   Row(children: [
                     const Icon(Icons.play_circle_fill_rounded, color: Palette.lime, size: 20),
                     const SizedBox(width: 7),
-                    Text(x12oText(context, 'CHOOSE YOUR BATTLE'), style: const TextStyle(color: Palette.lime, fontWeight: FontWeight.w900, fontSize: 9, letterSpacing: 1.5)),
-                    const Spacer(),
-                    Text('37 CELLS  /  7 RELAYS', style: TextStyle(color: Colors.white.withValues(alpha: .5), fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: .8)),
+                    Expanded(child: Text(x12oText(context, 'CHOOSE YOUR BATTLE'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Palette.lime, fontWeight: FontWeight.w900, fontSize: 9, letterSpacing: 1.5))),
+                    const SizedBox(width: 8),
+                    Flexible(child: Text('37 CELLS  /  7 RELAYS', maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end, style: TextStyle(color: Colors.white.withValues(alpha: .5), fontSize: 8, fontWeight: FontWeight.w900, letterSpacing: .8))),
                   ]),
                 ]),
               ),
