@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:country_picker/country_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/translations.dart';
+import 'accessibility_preferences.dart';
 import 'screens/entry_gate.dart';
 
 abstract final class Palette {
