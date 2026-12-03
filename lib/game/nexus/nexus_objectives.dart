@@ -296,7 +296,7 @@ abstract final class NexusMatchTiebreaker {
             double Function(NexusRoundPerformance) read) =>
         rounds.fold<double>(0, (total, round) {
           final value = read(round);
-          return total + (value.isFinite ? value.clamp(0, double.infinity) : 0);
+          return total + (value.isFinite ? value.clamp(0, double.infinity).toDouble() : 0.0);
         });
 
     final alphaOuter = sum(alphaRounds, (round) => round.outerRelayControlSeconds);
