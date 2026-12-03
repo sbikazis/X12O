@@ -204,12 +204,11 @@ function formationTypes(state, seat) {
       }
     }
   }
-  const controlled = RELAYS.filter((relay) => {
-    if (state.suppressedRelays.some((cell) => sameCell(cell, relay))) return false;
-    const node = nodeAt(state, relay);
-    return node?.owner === seat && connected.has(node.id);
-  });
-  const relayNodes = controlled.map((relay) => nodeAt(state, relay)).filter(Boolean);
+  // Formation geometry depends on connected nodes occupying Relay cells;
+  // CHAOS suppresses scoring control, not the physical formation itself.
+  const relayNodes = nodes.filter((node) =>
+    RELAYS.some((relay) => sameCell(relay, node.position)),
+  );
   let bridge = false;
   for (const start of relayNodes) {
     const queue = [{ node: start, length: 1 }];
