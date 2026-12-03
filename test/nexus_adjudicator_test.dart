@@ -77,6 +77,20 @@ void main() {
     expect(adjudicator.observeAfterAction(afterResponse)?.winner, NexusPlayer.alpha);
   });
 
+
+  test('claims dominance created for the non-active player by the last action', () {
+    final nodes = [
+      for (final cell in NexusBoard.cells)
+        if (!NexusBoard.isAnchor(cell))
+          node('b-${cell.q}-${cell.r}', NexusPlayer.beta, cell),
+    ];
+    final state = boardState(nodes: nodes, active: NexusPlayer.alpha, turn: 8);
+    final adjudicator = NexusMatchAdjudicator();
+
+    expect(adjudicator.observeAfterAction(state), isNull);
+    expect(adjudicator.dominanceClaimant, NexusPlayer.beta);
+  });
+
   test('losing a Relay during the response window cancels Dominance', () {
     final nodes = [
       for (final cell in NexusBoard.cells)
