@@ -134,13 +134,17 @@ class NexusTrial {
       id: 'crown-protocol',
       title: 'CROWN PROTOCOL',
       brief: 'Complete a three-pronged formation around a Relay.',
-      objectiveText: 'DEPLOY at (2, 1) to complete the CROWN around Relay (2, 0).',
-      hint: 'The Relay needs friendly nodes on three alternating neighbouring hexes. Two prongs are already in place.',
+      objectiveText: 'DEPLOY at (1, 0), then (2, 1) to complete the CROWN around Relay (2, 0).',
+      hint: 'The Relay needs friendly nodes on three alternating neighbouring hexes. Build the second prong at (1, 0), then anchor the third at (2, 1).',
       debrief: 'A CROWN is a geometric control formation. It does not require the Relay itself to be occupied.',
       tier: NexusTrialTier.mastery,
       initialState: _crownState,
-      solution: [NexusAction.deploy(const HexCoord(2, 1))],
+      solution: [
+        NexusAction.deploy(const HexCoord(1, 0)),
+        NexusAction.deploy(const HexCoord(2, 1)),
+      ],
       objective: NexusTrialObjective.crownFormation,
+      parActions: 2,
     ),
   ]);
 
@@ -196,8 +200,6 @@ class NexusTrial {
             id: 'a-1', owner: NexusPlayer.alpha, position: HexCoord(3, -1)),
           const HexCoord(2, -1): const NexusNode(
             id: 'a-2', owner: NexusPlayer.alpha, position: HexCoord(2, -1)),
-          const HexCoord(1, 0): const NexusNode(
-            id: 'a-3', owner: NexusPlayer.alpha, position: HexCoord(1, 0)),
           const HexCoord(-3, 1): const NexusNode(
             id: 'b-1', owner: NexusPlayer.beta, position: HexCoord(-3, 1)),
           const HexCoord(-2, 1): const NexusNode(
