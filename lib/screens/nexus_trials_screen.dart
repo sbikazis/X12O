@@ -30,6 +30,7 @@ class _NexusTrialsScreenState extends State<NexusTrialsScreen> {
   bool _hintVisible = false;
   bool _solved = false;
   int _attempts = 0;
+  int _solutionStep = 0;
   String? _feedback;
 
   @override
@@ -69,6 +70,7 @@ class _NexusTrialsScreenState extends State<NexusTrialsScreen> {
       _hintVisible = false;
       _solved = false;
       _attempts = 0;
+      _solutionStep = 0;
       _feedback = null;
     });
   }
@@ -81,6 +83,7 @@ class _NexusTrialsScreenState extends State<NexusTrialsScreen> {
       _selectedAction = trial.solution.first.kind;
       _source = null;
       _solved = false;
+      _solutionStep = 0;
       // A reset restores the board, not the player's attempt or hint history.
       _feedback = 'BOARD RESTORED · FIND THE LINE';
     });
@@ -146,10 +149,25 @@ class _NexusTrialsScreenState extends State<NexusTrialsScreen> {
     _attempts++;
     final next = NexusEngine.apply(state, action);
     final complete = trial.isComplete(next);
+    final expected = trial.solution[_solutionStep];
+    final matchesExpected = action.kind == expected.kind &&
+        action.source == expected.source &&
+        action.target == expected.target;
+    if (!complete && matchesExpected && _solutionStep + 1 < trial.solution.length) {
+      setState(() {
+        _state = next;
+        _source = null;
+        _solutionStep++;
+        _selectedAction = trial.solution[_solutionStep].kind;
+        _feedback = 'SEQUENCE CONFIRMED · EXECUTE THE NEXT STEP';
+      });
+      return;
+    }
     if (!complete) {
       setState(() {
         _state = trial.initialState();
         _source = null;
+        _solutionStep = 0;
         _selectedAction = trial.solution.first.kind;
         _feedback = 'OBJECTIVE NOT SECURED · REASSESS THE BOARD';
       });
@@ -158,12 +176,10 @@ class _NexusTrialsScreenState extends State<NexusTrialsScreen> {
     setState(() {
       _state = next;
       _source = null;
-      _solved = complete;
-      _feedback = complete
-          ? 'TRIAL CLEARED · NETWORK OBJECTIVE CONFIRMED'
-          : 'ACTION APPLIED · CONTINUE THE SEQUENCE';
+      _solved = true;
+      _feedback = 'TRIAL CLEARED · NETWORK OBJECTIVE CONFIRMED';
     });
-    if (complete) _recordClear(trial);
+    _recordClear(trial);
   }
 
   Future<void> _recordClear(NexusTrial trial) async {
