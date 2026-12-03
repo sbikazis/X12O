@@ -155,23 +155,6 @@ class NexusTrial {
       objective: NexusTrialObjective.bridgeFormation,
     ),
     NexusTrial(
-      id: 'crown-protocol',
-      title: 'CROWN PROTOCOL',
-      brief: 'Complete a three-pronged formation around a Relay.',
-      objectiveText: 'DEPLOY at (1, 0), then (2, 1) to complete the CROWN around Relay (2, 0).',
-      hint: 'The Relay needs friendly nodes on three alternating neighbouring hexes. Build the second prong at (1, 0), then anchor the third at (2, 1).',
-      debrief: 'A CROWN is a geometric control formation. It does not require the Relay itself to be occupied.',
-      tier: NexusTrialTier.mastery,
-      initialState: _crownState,
-      solution: [
-        NexusAction.deploy(const HexCoord(1, 0)),
-        NexusAction.deploy(const HexCoord(2, 1)),
-      ],
-      objective: NexusTrialObjective.crownFormation,
-      parActions: 2,
-    ),
-
-    NexusTrial(
       id: 'void-displacement',
       title: 'VOID DISPLACEMENT',
       brief: 'Bend an enemy node away from its relay lane.',
@@ -197,6 +180,23 @@ class NexusTrial {
       abilitySolution: [NexusAbilityAction(force: NexusForce.tide, source: HexCoord(-1, 0), target: HexCoord(2, 0))],
       objective: NexusTrialObjective.tideReconnection,
     ),
+    NexusTrial(
+      id: 'crown-protocol',
+      title: 'CROWN PROTOCOL',
+      brief: 'Complete a three-pronged formation around a Relay.',
+      objectiveText: 'DEPLOY at (1, 0), then (2, 1) to complete the CROWN around Relay (2, 0).',
+      hint: 'The Relay needs friendly nodes on three alternating neighbouring hexes. Build the second prong at (1, 0), then anchor the third at (2, 1).',
+      debrief: 'A CROWN is a geometric control formation. It does not require the Relay itself to be occupied.',
+      tier: NexusTrialTier.mastery,
+      initialState: _crownState,
+      solution: [
+        NexusAction.deploy(const HexCoord(1, 0)),
+        NexusAction.deploy(const HexCoord(2, 1)),
+      ],
+      objective: NexusTrialObjective.crownFormation,
+      parActions: 2,
+    ),
+
     NexusTrial(
       id: 'nova-overcharge',
       title: 'NOVA OVERCHARGE',
