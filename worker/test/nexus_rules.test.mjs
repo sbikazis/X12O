@@ -437,7 +437,7 @@ test("TRIAD reward cannot be farmed again after the formation is rebuilt in the 
   state.energy.A = 2;
   state = applyNexusAction(state, "A", { type: "deploy", target: [3, -2] });
   assert.equal(state.energy.A, 2);
-  state.nodes = state.nodes.filter((node) => !sameCell(node.position, [3, -2]));
+  state.nodes = state.nodes.filter((node) => node.position[0] !== 3 || node.position[1] !== -2);
   state = applyNexusAction(state, "A", { type: "deploy", target: [3, -2] });
   assert.equal(state.energy.A, 1);
   assert.equal(state.roundFormations.A.filter((item) => item === "TRIAD").length, 1);
