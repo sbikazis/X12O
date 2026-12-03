@@ -20,8 +20,8 @@ This is an execution tracker, not a claim that every item is finished. Status is
 | P0 | Dart/Worker rules parity | Implemented core | Add generated edge cases and full replay equivalence | Shared vectors pass both runtimes |
 | P0 | Online physical QA | Blocked by gate | Two-device private match, reconnect, timeout, round break and replay | AND-01 through AND-07 completed on same candidate APK |
 | P1 | NEXUS-first navigation | Partial; widget acceptance coverage added, CI pending | Cover Home → opponent → NEXUS mode → force selection and Trials catalogue/hint flow; continue online, result and visible-control coverage | Green widget tests for each primary journey; screen inventory and no dead controls |
-| P1 | Audio, haptics, motion | Partial / unverified | Implement preference persistence and action feedback; reduced-motion path | Settings tests + Android device QA |
-| P1 | Accessibility | Partial | Semantics, text scaling, contrast, touch targets, focus and reduced motion | Accessibility audit on compact devices |
+| P1 | Audio, haptics, motion | Partial | Reduced-motion preference now persists and applies globally; audio/haptics still need real controls and action feedback | Settings tests + Android device QA |
+| P1 | Accessibility | Partial; display controls implemented, CI pending | Text scaling (90–130%) and reduced motion persist and apply globally; add contrast, semantics, focus, touch-target and compact-screen audits | Accessibility widget tests + device audit |
 | P1 | Localization | Partial | Complete all six locales, missing-key CI, Arabic RTL and layout QA | No missing keys; visual QA per locale |
 | P1 | Guest/account lifecycle | Partial | Guest recovery/linking; email verification/reset; Google sign-in; session revocation; deletion/export | Identity integration and progress-preservation tests |
 | P1 | Profile | Partial | Cloud sync, complete stats, privacy and preferences | Cross-device profile consistency |
