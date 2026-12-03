@@ -54,6 +54,7 @@ class X12OApp extends StatelessWidget {
                 data: MediaQuery.of(context).copyWith(
                   textScaler: TextScaler.linear(scale),
                   disableAnimations: reduceMotion,
+                  highContrast: X12OAccessibilityPreferences.highContrast.value,
                 ),
                 child: child ?? const SizedBox.shrink(),
               ),
