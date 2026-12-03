@@ -399,3 +399,34 @@ for (const scenario of sharedVectors.abilityScenarios ?? []) {
     }
   });
 }
+
+
+test("TRIAD grants one Energy the first time it is completed in a round", () => {
+  let state = initial();
+  state.energy.A = 2;
+  state = applyNexusAction(state, "A", { type: "deploy", target: [2, -2] });
+  assert.equal(state.energy.A, 2, "deploy spends one Energy and TRIAD refunds one");
+  assert.ok(state.roundFormations.A.includes("TRIAD"));
+});
+
+test("BRIDGE grants a one-use free-Energy MOVE without refunding other actions", () => {
+  let state = initial();
+  const alpha = state.nodes.filter((node) => node.owner === "A");
+  alpha[0].position = [2, 0];
+  alpha[1].position = [1, 0];
+  state.nodes.push(
+    { id: "a-3", owner: "A", position: [0, 1], shielded: false, overcharged: false },
+    { id: "a-4", owner: "A", position: [0, 2], shielded: false, overcharged: false },
+  );
+
+  state = applyNexusAction(state, "A", { type: "wait" });
+  assert.ok(state.roundFormations.A.includes("BRIDGE"));
+  assert.equal(state.bridgeMoveDiscount.A, true);
+  const before = state.energy.A;
+  state = applyNexusAction(state, "A", {
+    type: "move", source: [0, 2], target: [1, 2],
+  });
+  assert.equal(state.energy.A, before);
+  assert.equal(state.bridgeMoveDiscount.A, false);
+  assert.equal(state.nodes.find((node) => node.id === "a-4").position[0], 1);
+});
