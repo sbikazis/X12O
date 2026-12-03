@@ -86,11 +86,6 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
     formationPoints: a.formationPoints + b.formationPoints,
   );
 
-  double _networkRatio(NexusRoundPerformance p) =>
-      p.totalOwnedNodeSeconds > 0
-          ? p.connectedNodeSeconds / p.totalOwnedNodeSeconds
-          : 0;
-
   String get _roundClockLabel {
     if (_clock.phase == NexusClockPhase.breakTime) {
       return 'ROUND BREAK · ${_clock.breakSecondsRemaining}s';
@@ -233,24 +228,12 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
           _clock.roundNumber >= widget.format.roundCount;
       NexusPlayer? matchWinner;
       if (finalRound) {
-        const epsilon = 0.000001;
-        var difference = _alphaMatchPoints - _betaMatchPoints;
-        if (difference.abs() <= epsilon) {
-          difference = _alphaAggregate.outerRelayControlSeconds -
-              _betaAggregate.outerRelayControlSeconds;
-        }
-        if (difference.abs() <= epsilon) {
-          difference = _alphaAggregate.centralRelayControlSeconds -
-              _betaAggregate.centralRelayControlSeconds;
-        }
-        if (difference.abs() <= epsilon) {
-          difference = _networkRatio(_alphaAggregate) - _networkRatio(_betaAggregate);
-        }
-        if (difference > epsilon) {
-          matchWinner = NexusPlayer.alpha;
-        } else if (difference < -epsilon) {
-          matchWinner = NexusPlayer.beta;
-        }
+        matchWinner = NexusMatchTiebreaker.compare(
+          alphaPoints: _alphaMatchPoints,
+          betaPoints: _betaMatchPoints,
+          alphaRounds: [_alphaAggregate],
+          betaRounds: [_betaAggregate],
+        );
       }
       _clock = NexusMatchClock.finishRound(_clock, matchWinner: matchWinner);
       if (_clock.phase == NexusClockPhase.finished) {
