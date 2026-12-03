@@ -13,6 +13,7 @@ import 'profile_screen.dart';
 import 'rules_screen.dart';
 import 'match_setup_screen.dart';
 import 'nexus_tutorial_screen.dart';
+import 'nexus_trials_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -136,7 +137,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       const SizedBox(height: 13),
                       Row(
                         children: [
-                          Expanded(child: _ModeCard(index: '01', title: 'NEXUS TUTORIAL', subtitle: 'Master the new rules', icon: Icons.hub_rounded, color: Palette.violet, tag: 'THE NEXUS', onTap: () => _open(const NexusTutorialScreen()))),
+                          Expanded(child: _ModeCard(index: '01', title: 'NEXUS TRIALS', subtitle: 'Solve tactical operations', icon: Icons.emoji_events_rounded, color: Palette.violet, tag: 'TACTICAL', onTap: () => _open(const NexusTrialsScreen()))),
                           const SizedBox(width: 11),
                           Expanded(child: _ModeCard(index: '02', title: 'CLASSIC RULEBOOK', subtitle: 'Legacy game rules', icon: Icons.auto_stories_rounded, color: Palette.gold, tag: 'CLASSIC', onTap: () => _open(const RulesScreen()))),
                         ],
