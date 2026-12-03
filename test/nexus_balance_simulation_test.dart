@@ -87,7 +87,6 @@ void main() {
           final round = NexusRoundAccumulator();
           var decisions = 0;
           while (decisions < 32) {
-            round.sample(state, seconds: 1);
             final before = state;
             final player = state.activePlayer;
             // Hold persona constant so this sweep isolates force-pair
@@ -110,6 +109,10 @@ void main() {
               state = NexusEngine.apply(state, action);
               _recordTacticalImpact(round, before, state, player, action: action);
             }
+            // One equal simulation-time interval belongs to every accepted
+            // action's resulting state, including the final action. This avoids
+            // systematically omitting the second seat's final move.
+            round.sample(state, seconds: 1);
             decisions++;
 
             expect(state.nodes.length, lessThanOrEqualTo(NexusBoard.cells.length));
@@ -246,7 +249,6 @@ void main() {
 
               final round = NexusRoundAccumulator();
               for (var decision = 0; decision < decisionsPerMatch; decision++) {
-                round.sample(state, seconds: 1);
                 final actor = state.activePlayer;
                 final actorPersona = actor == challengerPlayer
                     ? persona
@@ -273,6 +275,9 @@ void main() {
                     round, before, state, actor, action: action,
                   );
                 }
+                // Count one equal interval after every action, including the
+                // final action, so neither starting seat loses its last move.
+                round.sample(state, seconds: 1);
               }
 
               final formations = NexusObjectives.formations(state);
@@ -294,7 +299,8 @@ void main() {
               challengerScore += challengerTotal;
               baselineScore += baselineTotal;
 
-              final challengerStats = forcePairStats[_pairKey(pairs[a])]!;
+              final challengerPair = challengerIsAlpha ? pairs[a] : pairs[b];
+              final challengerStats = forcePairStats[_pairKey(challengerPair)]!;
               challengerStats['games'] = challengerStats['games']! + 1;
               challengerStats['score'] = challengerStats['score']! + challengerTotal;
 
