@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:x12o/accessibility_preferences.dart';
 import 'package:x12o/screens/home_screen.dart';
 import 'package:x12o/screens/match_setup_screen.dart';
 import 'package:x12o/screens/nexus_force_selection_screen.dart';
 import 'package:x12o/screens/nexus_trials_screen.dart';
+import 'package:x12o/screens/accessibility_settings_screen.dart';
 
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    X12OAccessibilityPreferences.textScale.value = 1.0;
+    X12OAccessibilityPreferences.reduceMotion.value = false;
   });
 
   testWidgets('NEXUS home entry reaches the NEXUS mode through setup',
@@ -19,17 +23,17 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
 
     expect(find.text('BUILD THE NEXUS.'), findsOneWidget);
-    await tester.tap(find.text('37'));
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(find.text('CHOOSE YOUR BATTLE'));
+    await tester.pumpAndSettle();
 
     expect(find.byType(MatchSetupScreen), findsOneWidget);
     expect(find.text('WHO WILL YOU FACE?'), findsOneWidget);
 
     await tester.tap(find.text('LOCAL DUEL'));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
     expect(find.text('CHOOSE YOUR GAME MODE'), findsOneWidget);
 
     await tester.tap(find.text('X12O — THE NEXUS'));
@@ -89,4 +93,28 @@ void main() {
 
     expect(find.textContaining('INTEL:'), findsOneWidget);
   });
+
+  testWidgets('accessibility settings persist text size and reduced motion',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: AccessibilitySettingsScreen(),
+    ));
+
+    expect(find.text('ACCESSIBILITY & DISPLAY'), findsOneWidget);
+    expect(X12OAccessibilityPreferences.textScale.value, 1.0);
+    expect(X12OAccessibilityPreferences.reduceMotion.value, isFalse);
+
+    await tester.tap(find.text('REDUCED MOTION'));
+    await tester.pumpAndSettle();
+    expect(X12OAccessibilityPreferences.reduceMotion.value, isTrue);
+
+    await X12OAccessibilityPreferences.setTextScale(1.2);
+    await tester.pump();
+    expect(X12OAccessibilityPreferences.textScale.value, 1.2);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool('x12o_reduce_motion'), isTrue);
+    expect(prefs.getDouble('x12o_accessibility_text_scale'), 1.2);
+  });
+
 }
