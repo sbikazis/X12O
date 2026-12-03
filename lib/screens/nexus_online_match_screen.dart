@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../app.dart';
+import '../accessibility_preferences.dart';
 import '../game/nexus/nexus_abilities.dart';
 import '../game/nexus/nexus_engine.dart';
 import '../game/nexus/nexus_state.dart';
@@ -230,6 +231,7 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
         Map<String, dynamic>.from(message['state'] as Map),
         clock,
       );
+      final hasNewAction = next.revision > _revision;
       if (mounted) {
         setState(() {
           _state = next;
@@ -245,6 +247,7 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
             _draw = true;
           }
         });
+        if (hasNewAction) X12OAccessibilityPreferences.playTap();
       }
     } else if (message['type'] == 'error' && mounted) {
       final code = message['code'] as String? ?? 'INVALID_COMMAND';
