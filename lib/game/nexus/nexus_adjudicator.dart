@@ -28,26 +28,30 @@ class NexusMatchAdjudicator {
     if (claimant != null) {
       // Any loss of the five-Relay condition during the response window
       // cancels the claim; control must be maintained continuously.
-      if (!NexusObjectives.hasNexusDominance(state, claimant)) {
-        _dominanceClaimant = null;
-        _claimTurnNumber = null;
+      if (NexusObjectives.hasNexusDominance(state, claimant)) {
+        if (state.activePlayer == claimant &&
+            state.turnNumber >= (_claimTurnNumber ?? state.turnNumber) + 2) {
+          _result = NexusVictory(
+            winner: claimant,
+            reason: NexusVictoryReason.nexusDominance,
+          );
+          return _result;
+        }
         return null;
       }
-      if (state.activePlayer == claimant &&
-          state.turnNumber >= (_claimTurnNumber ?? state.turnNumber) + 2) {
-        _result = NexusVictory(
-          winner: claimant,
-          reason: NexusVictoryReason.nexusDominance,
-        );
-        return _result;
-      }
-      return null;
+      // A claim can be cancelled by either player's action. Continue below
+      // so a newly dominant opponent is claimed in this same adjudication,
+      // matching the authoritative Worker engine.
+      _dominanceClaimant = null;
+      _claimTurnNumber = null;
     }
 
-    final active = state.activePlayer;
-    if (NexusObjectives.hasNexusDominance(state, active)) {
-      _dominanceClaimant = active;
-      _claimTurnNumber = state.turnNumber;
+    for (final player in NexusPlayer.values) {
+      if (NexusObjectives.hasNexusDominance(state, player)) {
+        _dominanceClaimant = player;
+        _claimTurnNumber = state.turnNumber;
+        break;
+      }
     }
     return null;
   }
