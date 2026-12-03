@@ -379,7 +379,6 @@ class _NexusTrialsScreenState extends State<NexusTrialsScreen> {
 
   Widget _trialBoard(NexusTrial trial) {
     final state = _state!;
-    final actions = _actions;
     final kinds = NexusEngine.legalActions(state).map((action) => action.kind).toSet().toList();
     final completeStars = _progress.starsFor(trial.id);
     return Column(
