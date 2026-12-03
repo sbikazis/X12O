@@ -344,6 +344,7 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
         _source = null;
         _syncAfterStateChange(previous);
       });
+      X12OAccessibilityPreferences.playTap();
       _scheduleAiTurn();
     } on NexusRuleViolation catch (error) {
       _message(error.message);
@@ -361,6 +362,7 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
         _selectedForce = null;
         _syncAfterStateChange(previous);
       });
+      X12OAccessibilityPreferences.playTap();
       _scheduleAiTurn();
     } on NexusRuleViolation catch (error) {
       _message(error.message);
