@@ -113,7 +113,7 @@ class AccessibilitySettingsScreen extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             value: enabled,
             activeColor: Palette.lime,
-            title: Text(title),
+            title: Text(enabled ? x12oText(context, 'ON') : x12oText(context, 'OFF')),
             onChanged: onChanged,
           ),
         ),
