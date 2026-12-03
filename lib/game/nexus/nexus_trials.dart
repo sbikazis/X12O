@@ -1,4 +1,5 @@
 import 'nexus_engine.dart';
+import 'nexus_abilities.dart';
 import 'nexus_objectives.dart';
 import 'nexus_state.dart';
 import 'nexus_types.dart';
@@ -25,6 +26,12 @@ enum NexusTrialObjective {
   bridgeFormation,
   networkDisruption,
   crownFormation,
+  voidDisplacement,
+  tideReconnection,
+  novaOvercharge,
+  lifeRestoration,
+  chaosSuppression,
+  chronosEcho,
 }
 
 class NexusTrial {
@@ -40,6 +47,7 @@ class NexusTrial {
     required this.solution,
     required this.objective,
     this.parActions = 1,
+    this.abilitySolution = const [],
   });
 
   final String id;
@@ -53,6 +61,8 @@ class NexusTrial {
   final List<NexusAction> solution;
   final NexusTrialObjective objective;
   final int parActions;
+  final List<NexusAbilityAction> abilitySolution;
+  bool get isForceTrial => abilitySolution.isNotEmpty;
 
   bool isComplete(NexusState state) => switch (objective) {
         NexusTrialObjective.relayControl =>
@@ -73,6 +83,20 @@ class NexusTrial {
           NexusObjectives.formations(state)
               .forPlayer(NexusPlayer.alpha)
               .contains(NexusFormation.crown),
+        NexusTrialObjective.voidDisplacement =>
+          state.nodes[const HexCoord(0, 0)]?.owner == NexusPlayer.beta &&
+              !state.nodes.containsKey(const HexCoord(1, 0)),
+        NexusTrialObjective.tideReconnection =>
+          NexusEngine.connectedNodeIds(state, NexusPlayer.alpha).length == 2,
+        NexusTrialObjective.novaOvercharge =>
+          state.nodes[const HexCoord(2, 0)]?.overcharged == true,
+        NexusTrialObjective.lifeRestoration =>
+          state.nodes[const HexCoord(0, 0)]?.id == 'alpha-reborn',
+        NexusTrialObjective.chaosSuppression =>
+          state.suppressedRelays.contains(const HexCoord(0, 0)),
+        NexusTrialObjective.chronosEcho =>
+          state.nodes[const HexCoord(2, 0)]?.id == 'alpha-echo' &&
+              state.lastMove == null,
       };
 
   int starsFor({required int actionsUsed, required bool hintUsed}) {
@@ -146,7 +170,138 @@ class NexusTrial {
       objective: NexusTrialObjective.crownFormation,
       parActions: 2,
     ),
+
+    NexusTrial(
+      id: 'void-displacement',
+      title: 'VOID DISPLACEMENT',
+      brief: 'Bend an enemy node away from its relay lane.',
+      objectiveText: 'Use VOID to displace the enemy from (1, 0) to (0, 0).',
+      hint: 'VOID targets an enemy node adjacent to your connected network, then relocates it to an empty neighboring cell.',
+      debrief: 'VOID relocates a threatened enemy node. It does not destroy it.',
+      tier: NexusTrialTier.tactics,
+      initialState: _voidState,
+      solution: [],
+      abilitySolution: [NexusAbilityAction(force: NexusForce.voidForce, source: HexCoord(1, 0), target: HexCoord(0, 0))],
+      objective: NexusTrialObjective.voidDisplacement,
+    ),
+    NexusTrial(
+      id: 'tide-reconnection',
+      title: 'TIDE RECONNECTION',
+      brief: 'Restore the severed node to your live network.',
+      objectiveText: 'Link the isolated node at (-1, 0) to your connected node at (2, 0).',
+      hint: 'TIDE creates a temporary network link between one disconnected friendly node and a connected node or your Anchor.',
+      debrief: 'TIDE links are temporary and are cleared at the next round boundary.',
+      tier: NexusTrialTier.tactics,
+      initialState: _tideState,
+      solution: [],
+      abilitySolution: [NexusAbilityAction(force: NexusForce.tide, source: HexCoord(-1, 0), target: HexCoord(2, 0))],
+      objective: NexusTrialObjective.tideReconnection,
+    ),
+    NexusTrial(
+      id: 'nova-overcharge',
+      title: 'NOVA OVERCHARGE',
+      brief: 'Turn a connected node into a fortified energy source.',
+      objectiveText: 'Overcharge your connected node at (2, 0).',
+      hint: 'NOVA costs 2 Energy and grants both a Shield and an Overcharge state to an unshielded connected node.',
+      debrief: 'An overcharged node absorbs a strike before it can be destroyed.',
+      tier: NexusTrialTier.mastery,
+      initialState: _novaState,
+      solution: [],
+      abilitySolution: [NexusAbilityAction(force: NexusForce.nova, target: HexCoord(2, 0))],
+      objective: NexusTrialObjective.novaOvercharge,
+    ),
+    NexusTrial(
+      id: 'life-restoration',
+      title: 'LIFE RESTORATION',
+      brief: 'Recover a node destroyed during the previous turn.',
+      objectiveText: 'Restore the fallen node at (0, 0).',
+      hint: 'LIFE is available only on your turn immediately after the opponent destroys one of your nodes. The original cell must be empty.',
+      debrief: 'LIFE restores the recorded node identity at its last position and consumes the destruction record.',
+      tier: NexusTrialTier.mastery,
+      initialState: _lifeState,
+      solution: [],
+      abilitySolution: [NexusAbilityAction(force: NexusForce.life, target: HexCoord(0, 0))],
+      objective: NexusTrialObjective.lifeRestoration,
+    ),
+    NexusTrial(
+      id: 'chaos-silence',
+      title: 'CHAOS SILENCE',
+      brief: 'Suppress an enemy-controlled Relay before it scores.',
+      objectiveText: 'Suppress the central Relay at (0, 0).',
+      hint: 'CHAOS targets a connected enemy node occupying a Relay. Suppression removes that Relay from control and scoring for this round.',
+      debrief: 'CHAOS suppression resets at the next round boundary; it does not remove the occupying node.',
+      tier: NexusTrialTier.mastery,
+      initialState: _chaosState,
+      solution: [],
+      abilitySolution: [NexusAbilityAction(force: NexusForce.chaos, target: HexCoord(0, 0))],
+      objective: NexusTrialObjective.chaosSuppression,
+    ),
+    NexusTrial(
+      id: 'chronos-echo',
+      title: 'CHRONOS ECHO',
+      brief: 'Reverse your most recent displacement.',
+      objectiveText: 'Return the node from (1, 0) to its previous cell at (2, 0).',
+      hint: 'CHRONOS is available on your next turn after a MOVE. It restores the exact previous position if that cell is still empty.',
+      debrief: 'CHRONOS consumes the move record, so the same movement cannot be echoed twice.',
+      tier: NexusTrialTier.mastery,
+      initialState: _chronosState,
+      solution: [],
+      abilitySolution: [NexusAbilityAction(force: NexusForce.chronos, source: HexCoord(1, 0), target: HexCoord(2, 0))],
+      objective: NexusTrialObjective.chronosEcho,
+    ),
   ]);
+
+  static NexusState _forceState({
+    required Map<HexCoord, NexusNode> nodes,
+    required NexusForce force,
+    int turnNumber = 1,
+    NexusMoveRecord? lastMove,
+    NexusDestructionRecord? lastDestruction,
+  }) => NexusState(
+    nodes: nodes,
+    energy: const {NexusPlayer.alpha: 3, NexusPlayer.beta: 3},
+    actionPoints: const {NexusPlayer.alpha: 2, NexusPlayer.beta: 0},
+    completedTurns: const {NexusPlayer.alpha: 1, NexusPlayer.beta: 1},
+    activePlayer: NexusPlayer.alpha,
+    turnNumber: turnNumber,
+    selectedForces: {NexusPlayer.alpha: {force}},
+    lastMove: lastMove,
+    lastDestruction: lastDestruction,
+  );
+
+  static NexusState _voidState() => _forceState(force: NexusForce.voidForce, nodes: {
+    const HexCoord(2, 0): const NexusNode(id: 'alpha-1', owner: NexusPlayer.alpha, position: HexCoord(2, 0)),
+    const HexCoord(1, 0): const NexusNode(id: 'beta-1', owner: NexusPlayer.beta, position: HexCoord(1, 0)),
+  });
+
+  static NexusState _tideState() => _forceState(force: NexusForce.tide, nodes: {
+    const HexCoord(2, 0): const NexusNode(id: 'alpha-1', owner: NexusPlayer.alpha, position: HexCoord(2, 0)),
+    const HexCoord(-1, 0): const NexusNode(id: 'alpha-2', owner: NexusPlayer.alpha, position: HexCoord(-1, 0)),
+  });
+
+  static NexusState _novaState() => _forceState(force: NexusForce.nova, nodes: {
+    const HexCoord(2, 0): const NexusNode(id: 'alpha-1', owner: NexusPlayer.alpha, position: HexCoord(2, 0)),
+  });
+
+  static NexusState _lifeState() => _forceState(force: NexusForce.life, turnNumber: 3, nodes: {
+    const HexCoord(2, 0): const NexusNode(id: 'alpha-1', owner: NexusPlayer.alpha, position: HexCoord(2, 0)),
+  }, lastDestruction: const NexusDestructionRecord(
+    owner: NexusPlayer.alpha, nodeId: 'alpha-reborn', position: HexCoord(0, 0),
+    destroyedBy: NexusPlayer.beta, turnNumber: 2,
+  ));
+
+  static NexusState _chaosState() => _forceState(force: NexusForce.chaos, nodes: {
+    const HexCoord(-2, 0): const NexusNode(id: 'beta-1', owner: NexusPlayer.beta, position: HexCoord(-2, 0)),
+    const HexCoord(-1, 0): const NexusNode(id: 'beta-2', owner: NexusPlayer.beta, position: HexCoord(-1, 0)),
+    const HexCoord(0, 0): const NexusNode(id: 'beta-3', owner: NexusPlayer.beta, position: HexCoord(0, 0)),
+  });
+
+  static NexusState _chronosState() => _forceState(force: NexusForce.chronos, turnNumber: 3, nodes: {
+    const HexCoord(1, 0): const NexusNode(id: 'alpha-echo', owner: NexusPlayer.alpha, position: HexCoord(1, 0)),
+  }, lastMove: const NexusMoveRecord(
+    owner: NexusPlayer.alpha, nodeId: 'alpha-echo', from: HexCoord(2, 0),
+    to: HexCoord(1, 0), turnNumber: 1,
+  ));
 
   static NexusState _networkCutState() => NexusState(
         nodes: {
