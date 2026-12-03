@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import '../app.dart';
 import '../accessibility_preferences.dart';
 import '../l10n/translations.dart';
