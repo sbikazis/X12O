@@ -257,9 +257,11 @@ class NexusJudgeScorecard {
     );
   }
 
+  static const double tieEpsilon = 0.000001;
+
   NexusPlayer? get winner {
-    if (alphaTotal > betaTotal) return NexusPlayer.alpha;
-    if (betaTotal > alphaTotal) return NexusPlayer.beta;
+    if (alphaTotal - betaTotal > tieEpsilon) return NexusPlayer.alpha;
+    if (betaTotal - alphaTotal > tieEpsilon) return NexusPlayer.beta;
     return null;
   }
 }
