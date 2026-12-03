@@ -208,7 +208,7 @@ abstract final class NexusAi {
       final weight = baseWeight * switch (persona) {
         NexusAiPersona.balanced => 1.0,
         NexusAiPersona.architect => isCenter ? .9 : 1.08,
-        NexusAiPersona.conqueror => isCenter ? 1.35 : 1.22,
+        NexusAiPersona.conqueror => isCenter ? 1.12 : 1.08,
         NexusAiPersona.disruptor => isCenter ? 1.12 : .96,
         NexusAiPersona.warden => isCenter ? 1.12 : 1.05,
       };
@@ -226,10 +226,10 @@ abstract final class NexusAi {
       score += ownConnected.contains(node.id)
           ? connectedWeight * switch (persona) {
               NexusAiPersona.balanced => 1.0,
-              NexusAiPersona.architect => 1.4,
+              NexusAiPersona.architect => 1.65,
               NexusAiPersona.conqueror => 1.0,
               NexusAiPersona.disruptor => .95,
-              NexusAiPersona.warden => 1.3,
+              NexusAiPersona.warden => 1.45,
             }
           : (initiate ? -.6 : -2.0);
       if (node.shielded) {
@@ -238,13 +238,13 @@ abstract final class NexusAi {
           NexusAiPersona.architect => .9,
           NexusAiPersona.conqueror => .85,
           NexusAiPersona.disruptor => .75,
-          NexusAiPersona.warden => 1.8,
+          NexusAiPersona.warden => 1.35,
         };
       }
     }
     for (final node in enemyNodes) {
       score -= (enemyConnected.contains(node.id) ? 1.5 : -.5) *
-          (persona == NexusAiPersona.disruptor ? 1.65 : 1.0);
+          (persona == NexusAiPersona.disruptor ? 2.1 : 1.0);
     }
 
     if (persona == NexusAiPersona.conqueror && ownConnected.isNotEmpty) {
@@ -257,15 +257,15 @@ abstract final class NexusAi {
             .map((position) => position.distanceTo(relay))
             .reduce((a, b) => a < b ? a : b);
         final approachValue = (4 - nearestDistance).clamp(0, 3);
-        score += approachValue * (enemyRelays.contains(relay) ? 1.2 : 1.8);
+        score += approachValue * (enemyRelays.contains(relay) ? .55 : .7);
       }
     }
 
     final formations = NexusObjectives.formations(state).forPlayer(player);
     score += formations.length * (initiate ? 1.0 : 2.2) *
-        (persona == NexusAiPersona.architect ? 1.65 : 1.0);
+        (persona == NexusAiPersona.architect ? 2.0 : 1.0);
     score += state.energyFor(player) * (initiate ? .3 : .55) *
-        (persona == NexusAiPersona.warden ? 1.12 : 1.0);
+        (persona == NexusAiPersona.warden ? 1.18 : 1.0);
 
     // Stronger levels explicitly price immediate tactical exposure.
     if (!initiate && state.activePlayer == opponent) {
