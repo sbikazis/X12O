@@ -80,9 +80,8 @@ class _NexusTrialsScreenState extends State<NexusTrialsScreen> {
       _state = trial.initialState();
       _selectedAction = trial.solution.first.kind;
       _source = null;
-      _hintVisible = false;
       _solved = false;
-      _attempts = 0;
+      // A reset restores the board, not the player's attempt or hint history.
       _feedback = 'BOARD RESTORED · FIND THE LINE';
     });
   }
