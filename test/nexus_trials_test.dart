@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:x12o/game/nexus/nexus_engine.dart';
+import 'package:x12o/game/nexus/nexus_abilities.dart';
 import 'package:x12o/game/nexus/nexus_trials.dart';
 import 'package:x12o/game/nexus/nexus_types.dart';
 
@@ -9,13 +10,25 @@ void main() {
       for (final tier in NexusTrialTier.values) {
         expect(NexusTrial.all.where((trial) => trial.tier == tier), isNotEmpty);
       }
-      expect(NexusTrial.all, hasLength(5));
-      expect(NexusTrial.all.map((trial) => trial.id).toSet(), hasLength(5));
+      expect(NexusTrial.all, hasLength(11));
+      expect(NexusTrial.all.map((trial) => trial.id).toSet(), hasLength(11));
+      expect(NexusTrial.all.where((trial) => trial.isForceTrial), hasLength(6));
     });
 
     test('every authored solution is legal and satisfies its objective', () {
       for (final trial in NexusTrial.all) {
         var state = trial.initialState();
+        for (final ability in trial.abilitySolution) {
+          expect(
+            NexusAbilityEngine.legalActions(state).any((legal) =>
+                legal.force == ability.force &&
+                legal.source == ability.source &&
+                legal.target == ability.target),
+            isTrue,
+            reason: '${trial.id}: authored force ability must be legal',
+          );
+          state = NexusAbilityEngine.apply(state, ability);
+        }
         for (final action in trial.solution) {
           expect(
             NexusEngine.legalActions(state).any((legal) =>
@@ -28,6 +41,18 @@ void main() {
           state = NexusEngine.apply(state, action);
         }
         expect(trial.isComplete(state), isTrue, reason: trial.id);
+      }
+    });
+
+    test('all six cosmic force trials execute their real ability and satisfy their objective', () {
+      final forceTrials = NexusTrial.all.where((trial) => trial.isForceTrial).toList();
+      expect(forceTrials.map((trial) => trial.abilitySolution.single.force).toSet(),
+          NexusForce.values.toSet());
+      for (final trial in forceTrials) {
+        final ability = trial.abilitySolution.single;
+        final result = NexusAbilityEngine.apply(trial.initialState(), ability);
+        expect(trial.isComplete(result), isTrue, reason: trial.id);
+        expect(result.usedForces(NexusPlayer.alpha), contains(ability.force), reason: trial.id);
       }
     });
 
