@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../app.dart';
+import '../accessibility_preferences.dart';
 import '../game/nexus/nexus_engine.dart';
 import '../game/nexus/nexus_ai.dart';
 import '../game/nexus/nexus_adjudicator.dart';
