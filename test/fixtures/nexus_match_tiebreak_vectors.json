@@ -1,0 +1,234 @@
+{
+  "schemaVersion": 1,
+  "description": "Shared multi-round match tie-break vectors for Dart and Worker.",
+  "cases": [
+    {
+      "id": "network-integrity-uses-match-wide-weighted-ratio",
+      "totals": {
+        "A": 150,
+        "B": 150
+      },
+      "rounds": [
+        {
+          "raw": {
+            "outerRelayMs": {
+              "A": 10,
+              "B": 10
+            },
+            "centerRelayMs": {
+              "A": 5,
+              "B": 5
+            },
+            "connectedNodeMs": {
+              "A": 90,
+              "B": 40
+            },
+            "ownedNodeMs": {
+              "A": 100,
+              "B": 100
+            },
+            "tactical": {
+              "A": 0,
+              "B": 0
+            }
+          }
+        },
+        {
+          "raw": {
+            "outerRelayMs": {
+              "A": 10,
+              "B": 10
+            },
+            "centerRelayMs": {
+              "A": 5,
+              "B": 5
+            },
+            "connectedNodeMs": {
+              "A": 0,
+              "B": 40
+            },
+            "ownedNodeMs": {
+              "A": 900,
+              "B": 100
+            },
+            "tactical": {
+              "A": 0,
+              "B": 0
+            }
+          }
+        }
+      ],
+      "expected": "B"
+    },
+    {
+      "id": "outer-relay-control-has-first-priority",
+      "totals": {
+        "A": 150,
+        "B": 150
+      },
+      "rounds": [
+        {
+          "raw": {
+            "outerRelayMs": {
+              "A": 18,
+              "B": 9
+            },
+            "centerRelayMs": {
+              "A": 0,
+              "B": 90
+            },
+            "connectedNodeMs": {
+              "A": 0,
+              "B": 100
+            },
+            "ownedNodeMs": {
+              "A": 0,
+              "B": 100
+            },
+            "tactical": {
+              "A": 0,
+              "B": 9
+            }
+          }
+        }
+      ],
+      "expected": "A"
+    },
+    {
+      "id": "central-relay-control-has-second-priority",
+      "totals": {
+        "A": 150,
+        "B": 150
+      },
+      "rounds": [
+        {
+          "raw": {
+            "outerRelayMs": {
+              "A": 9,
+              "B": 9
+            },
+            "centerRelayMs": {
+              "A": 10,
+              "B": 4
+            },
+            "connectedNodeMs": {
+              "A": 0,
+              "B": 100
+            },
+            "ownedNodeMs": {
+              "A": 0,
+              "B": 100
+            },
+            "tactical": {
+              "A": 0,
+              "B": 9
+            }
+          }
+        }
+      ],
+      "expected": "A"
+    },
+    {
+      "id": "network-integrity-has-third-priority",
+      "totals": {
+        "A": 150,
+        "B": 150
+      },
+      "rounds": [
+        {
+          "raw": {
+            "outerRelayMs": {
+              "A": 9,
+              "B": 9
+            },
+            "centerRelayMs": {
+              "A": 4,
+              "B": 4
+            },
+            "connectedNodeMs": {
+              "A": 80,
+              "B": 40
+            },
+            "ownedNodeMs": {
+              "A": 100,
+              "B": 100
+            },
+            "tactical": {
+              "A": 0,
+              "B": 10
+            }
+          }
+        }
+      ],
+      "expected": "A"
+    },
+    {
+      "id": "tactical-impact-has-fourth-priority",
+      "totals": {
+        "A": 150,
+        "B": 150
+      },
+      "rounds": [
+        {
+          "raw": {
+            "outerRelayMs": {
+              "A": 9,
+              "B": 9
+            },
+            "centerRelayMs": {
+              "A": 4,
+              "B": 4
+            },
+            "connectedNodeMs": {
+              "A": 80,
+              "B": 80
+            },
+            "ownedNodeMs": {
+              "A": 100,
+              "B": 100
+            },
+            "tactical": {
+              "A": 7,
+              "B": 3
+            }
+          }
+        }
+      ],
+      "expected": "A"
+    },
+    {
+      "id": "all-match-tiebreakers-equal",
+      "totals": {
+        "A": 150,
+        "B": 150
+      },
+      "rounds": [
+        {
+          "raw": {
+            "outerRelayMs": {
+              "A": 9,
+              "B": 9
+            },
+            "centerRelayMs": {
+              "A": 4,
+              "B": 4
+            },
+            "connectedNodeMs": {
+              "A": 80,
+              "B": 80
+            },
+            "ownedNodeMs": {
+              "A": 100,
+              "B": 100
+            },
+            "tactical": {
+              "A": 7,
+              "B": 7
+            }
+          }
+        }
+      ],
+      "expected": "draw"
+    }
+  ]
+}
