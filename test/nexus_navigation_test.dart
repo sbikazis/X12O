@@ -64,4 +64,28 @@ void main() {
     expect(tester.widget<FilledButton>(continueFinder).onPressed, isNotNull);
     expect(find.text('2 / 2 SELECTED'), findsOneWidget);
   });
+
+  testWidgets('Trials catalogue opens the first engine-backed operation and hint',
+      (tester) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MaterialApp(home: NexusTrialsScreen()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('PROVE YOUR\\nCOMMAND OF THE NEXUS.'), findsOneWidget);
+    expect(find.text('FIRST CONTACT'), findsOneWidget);
+    await tester.tap(find.text('FIRST CONTACT'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('FIELD OPERATION'), findsOneWidget);
+    expect(find.text('DEPLOY onto the highlighted outer Relay at (2, 0).'),
+        findsOneWidget);
+    await tester.tap(find.text('HINT'));
+    await tester.pump();
+
+    expect(find.textContaining('INTEL:'), findsOneWidget);
+  });
 }
