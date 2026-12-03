@@ -202,6 +202,7 @@ const sharedMatchTiebreaks = JSON.parse(readFileSync(
 
 for (const scenario of sharedMatchTiebreaks.cases) {
   test(`shared Dart/Worker match tie-break vector: ${scenario.id}`, () => {
+    assert.ok(scenario.rounds.length > 0, "each shared match vector must include at least one round");
     const winner = compareNexusTotals(scenario.totals, scenario.rounds);
     assert.equal(winner, scenario.expected);
   });
