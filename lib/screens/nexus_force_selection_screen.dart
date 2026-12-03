@@ -107,6 +107,7 @@ class _NexusForceSelectionScreenState extends State<NexusForceSelectionScreen> {
                     style: TextStyle(color: Palette.muted, fontSize: 11, height: 1.5)),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<NexusMatchFormat>(
+                    isExpanded: true,
                     value: _format,
                     dropdownColor: Palette.panel,
                     decoration: const InputDecoration(
@@ -127,6 +128,7 @@ class _NexusForceSelectionScreenState extends State<NexusForceSelectionScreen> {
                   if (widget.vsAi) ...[
                     const SizedBox(height: 10),
                     DropdownButtonFormField<NexusAiDifficulty>(
+                      isExpanded: true,
                       value: _aiDifficulty,
                       dropdownColor: Palette.panel,
                       decoration: const InputDecoration(
@@ -146,6 +148,7 @@ class _NexusForceSelectionScreenState extends State<NexusForceSelectionScreen> {
                     ),
                     const SizedBox(height: 8),
                     DropdownButtonFormField<NexusAiPersona>(
+                      isExpanded: true,
                       value: _aiPersona,
                       dropdownColor: Palette.panel,
                       decoration: const InputDecoration(
