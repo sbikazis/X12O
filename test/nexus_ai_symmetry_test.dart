@@ -152,4 +152,64 @@ void main() {
           state.actionPointsFor(player.opponent));
     }
   });
+
+  test('full AI matches preserve mirror symmetry across 24 decisions for every persona', () {
+    const pair = {NexusForce.voidForce, NexusForce.tide};
+    for (final persona in NexusAiPersona.values) {
+      var state = NexusEngine.initialState(
+        selectedForces: const {
+          NexusPlayer.alpha: pair,
+          NexusPlayer.beta: pair,
+        },
+      );
+      var mirrored = _mirrorAndSwap(state);
+
+      for (var decision = 0; decision < 24; decision++) {
+        final ability = NexusAi.chooseAbilityAction(
+          state,
+          difficulty: NexusAiDifficulty.strategist,
+          persona: persona,
+        );
+        final mirroredAbility = NexusAi.chooseAbilityAction(
+          mirrored,
+          difficulty: NexusAiDifficulty.strategist,
+          persona: persona,
+        );
+
+        expect(mirroredAbility == null, ability == null,
+            reason: '${persona.label}, decision $decision');
+        if (ability != null) {
+          final expected = _mirrorAbility(ability);
+          expect(mirroredAbility!.force, expected.force,
+              reason: '${persona.label}, decision $decision');
+          expect(mirroredAbility.source, expected.source,
+              reason: '${persona.label}, decision $decision');
+          expect(mirroredAbility.target, expected.target,
+              reason: '${persona.label}, decision $decision');
+          state = NexusAbilityEngine.apply(state, ability);
+          mirrored = NexusAbilityEngine.apply(mirrored, mirroredAbility);
+        } else {
+          final action = NexusAi.chooseAction(
+            state,
+            difficulty: NexusAiDifficulty.strategist,
+            persona: persona,
+          );
+          final mirroredAction = NexusAi.chooseAction(
+            mirrored,
+            difficulty: NexusAiDifficulty.strategist,
+            persona: persona,
+          );
+          final expected = _mirrorAction(action);
+          expect(mirroredAction.kind, expected.kind,
+              reason: '${persona.label}, decision $decision');
+          expect(mirroredAction.source, expected.source,
+              reason: '${persona.label}, decision $decision');
+          expect(mirroredAction.target, expected.target,
+              reason: '${persona.label}, decision $decision');
+          state = NexusEngine.apply(state, action);
+          mirrored = NexusEngine.apply(mirrored, mirroredAction);
+        }
+      }
+    }
+  });
 }
