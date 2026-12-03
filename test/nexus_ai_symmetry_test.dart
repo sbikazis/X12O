@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:x12o/game/nexus/nexus_ai.dart';
+import 'package:x12o/game/nexus/nexus_abilities.dart';
 import 'package:x12o/game/nexus/nexus_engine.dart';
 import 'package:x12o/game/nexus/nexus_state.dart';
 import 'package:x12o/game/nexus/nexus_types.dart';
@@ -96,6 +97,13 @@ NexusAction _mirrorAction(NexusAction action) => switch (action.kind) {
   NexusActionKind.fortify => NexusAction.fortify(_rotate(action.target!)),
   NexusActionKind.wait => NexusAction.wait(),
 };
+
+NexusAbilityAction _mirrorAbility(NexusAbilityAction action) =>
+    NexusAbilityAction(
+      force: action.force,
+      source: action.source == null ? null : _rotate(action.source!),
+      target: _rotate(action.target),
+    );
 
 void main() {
   test('symmetric opening positions produce mirrored strategist decisions', () {
