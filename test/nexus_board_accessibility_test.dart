@@ -6,7 +6,7 @@ import 'package:x12o/widgets/nexus_board_widget.dart';
 void main() {
   testWidgets('NEXUS board exposes a labelled 37-cell semantic surface',
       (tester) async {
-    final semantics = SemanticsTester(tester);
+    final semantics = tester.ensureSemantics();
     addTearDown(semantics.dispose);
 
     await tester.pumpWidget(MaterialApp(
@@ -25,6 +25,6 @@ void main() {
       findsOneWidget,
     );
     final node = tester.getSemantics(find.byType(NexusBoardWidget));
-    expect(node.getSemanticsData().customSemanticsActions, hasLength(37));
+    expect(node.getSemanticsData().customSemanticsActionIds, hasLength(37));
   });
 }
