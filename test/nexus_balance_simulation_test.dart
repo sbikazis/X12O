@@ -195,115 +195,177 @@ void main() {
     print('NEXUS_BALANCE_SWEEP ${jsonEncode(report)}');
   });
 
-  test('persona tournament reports reproducible force-pair and seat metrics', () {
+  test('persona challengers are measured against balanced baseline with force and seat splits', () {
     final pairs = _allForcePairs();
-    final personaReport = <String, Map<String, num>>{};
+    final personaReport = <String, Map<String, Object>>{};
     var totalMatches = 0;
+    const decisionsPerMatch = 24;
+
     for (final persona in NexusAiPersona.values) {
-      var wins = 0;
-      var losses = 0;
+      var challengerWins = 0;
+      var challengerLosses = 0;
       var draws = 0;
       var firstSeatWins = 0;
       var secondSeatWins = 0;
-      var alphaScore = 0.0;
-      var betaScore = 0.0;
-      final pairScores = <String, List<double>>{
-        for (final pair in pairs) _pairKey(pair): <double>[],
+      var challengerFirstSeatWins = 0;
+      var challengerSecondSeatWins = 0;
+      var challengerScore = 0.0;
+      var baselineScore = 0.0;
+      final forcePairStats = <String, Map<String, num>>{
+        for (final pair in pairs)
+          _pairKey(pair): {
+            'games': 0,
+            'wins': 0,
+            'losses': 0,
+            'draws': 0,
+            'score': 0,
+          },
       };
+
       for (var a = 0; a < pairs.length; a++) {
         for (var b = 0; b < pairs.length; b++) {
-          for (final alphaStarts in [true, false]) {
-            final selected = <NexusPlayer, Set<NexusForce>>{
-              NexusPlayer.alpha: pairs[a],
-              NexusPlayer.beta: pairs[b],
-            };
-            var state = NexusEngine.initialState(selectedForces: selected);
-            if (!alphaStarts) {
-              state = state.copyWith(
-                activePlayer: NexusPlayer.beta,
-                actionPoints: const {NexusPlayer.alpha: 0, NexusPlayer.beta: 2},
-              );
-            }
-            final round = NexusRoundAccumulator();
-            for (var decision = 0; decision < 12; decision++) {
-              round.sample(state, seconds: 1);
-              final actor = state.activePlayer;
-              final before = state;
-              final ability = NexusAi.chooseAbilityAction(
-                state,
-                difficulty: NexusAiDifficulty.strategist,
-                persona: persona,
-              );
-              if (ability != null) {
-                state = NexusAbilityEngine.apply(state, ability);
-                _recordTacticalImpact(round, before, state, actor, ability: ability);
-              } else {
-                final action = NexusAi.chooseAction(
+          for (final challengerIsAlpha in [true, false]) {
+            for (final alphaStarts in [true, false]) {
+              final challengerPlayer = challengerIsAlpha
+                  ? NexusPlayer.alpha
+                  : NexusPlayer.beta;
+              final selected = <NexusPlayer, Set<NexusForce>>{
+                NexusPlayer.alpha: challengerIsAlpha ? pairs[a] : pairs[b],
+                NexusPlayer.beta: challengerIsAlpha ? pairs[b] : pairs[a],
+              };
+              var state = NexusEngine.initialState(selectedForces: selected);
+              if (!alphaStarts) {
+                state = state.copyWith(
+                  activePlayer: NexusPlayer.beta,
+                  actionPoints: const {
+                    NexusPlayer.alpha: 0,
+                    NexusPlayer.beta: 2,
+                  },
+                );
+              }
+
+              final round = NexusRoundAccumulator();
+              for (var decision = 0; decision < decisionsPerMatch; decision++) {
+                round.sample(state, seconds: 1);
+                final actor = state.activePlayer;
+                final actorPersona = actor == challengerPlayer
+                    ? persona
+                    : NexusAiPersona.balanced;
+                final before = state;
+                final ability = NexusAi.chooseAbilityAction(
                   state,
                   difficulty: NexusAiDifficulty.strategist,
-                  persona: persona,
+                  persona: actorPersona,
                 );
-                state = NexusEngine.apply(state, action);
-                _recordTacticalImpact(round, before, state, actor, action: action);
+                if (ability != null) {
+                  state = NexusAbilityEngine.apply(state, ability);
+                  _recordTacticalImpact(
+                    round, before, state, actor, ability: ability,
+                  );
+                } else {
+                  final action = NexusAi.chooseAction(
+                    state,
+                    difficulty: NexusAiDifficulty.strategist,
+                    persona: actorPersona,
+                  );
+                  state = NexusEngine.apply(state, action);
+                  _recordTacticalImpact(
+                    round, before, state, actor, action: action,
+                  );
+                }
               }
-            }
-            final formations = NexusObjectives.formations(state);
-            for (final player in NexusPlayer.values) {
-              for (final formation in formations.forPlayer(player)) {
-                round.recordFormation(player, formation);
+
+              final formations = NexusObjectives.formations(state);
+              for (final player in NexusPlayer.values) {
+                for (final formation in formations.forPlayer(player)) {
+                  round.recordFormation(player, formation);
+                }
               }
-            }
-            final score = NexusJudgeScorecard.score(
-              alpha: round.performanceFor(NexusPlayer.alpha),
-              beta: round.performanceFor(NexusPlayer.beta),
-            );
-            alphaScore += score.alphaTotal;
-            betaScore += score.betaTotal;
-            pairScores[_pairKey(pairs[a])]!.add(score.alphaTotal);
-            pairScores[_pairKey(pairs[b])]!.add(score.betaTotal);
-            if (score.winner == null) {
-              draws++;
-            } else if (score.winner == NexusPlayer.alpha) {
-              wins++;
-              if (alphaStarts) {
-                firstSeatWins++;
+              final score = NexusJudgeScorecard.score(
+                alpha: round.performanceFor(NexusPlayer.alpha),
+                beta: round.performanceFor(NexusPlayer.beta),
+              );
+              final challengerTotal = score.totalFor(challengerPlayer);
+              final baselineTotal = score.totalFor(challengerPlayer.opponent);
+              challengerScore += challengerTotal;
+              baselineScore += baselineTotal;
+
+              final challengerStats = forcePairStats[_pairKey(pairs[a])]!;
+              challengerStats['games'] = challengerStats['games']! + 1;
+              challengerStats['score'] = challengerStats['score']! + challengerTotal;
+
+              final challengerIsFirstSeat = challengerIsAlpha == alphaStarts;
+              final winner = score.winner;
+              if (winner == null) {
+                draws++;
+                challengerStats['draws'] = challengerStats['draws']! + 1;
               } else {
-                secondSeatWins++;
+                if (winner == (alphaStarts
+                    ? NexusPlayer.alpha
+                    : NexusPlayer.beta)) {
+                  firstSeatWins++;
+                } else {
+                  secondSeatWins++;
+                }
+                if (winner == challengerPlayer) {
+                  challengerWins++;
+                  challengerStats['wins'] = challengerStats['wins']! + 1;
+                  if (challengerIsFirstSeat) {
+                    challengerFirstSeatWins++;
+                  } else {
+                    challengerSecondSeatWins++;
+                  }
+                } else {
+                  challengerLosses++;
+                  challengerStats['losses'] = challengerStats['losses']! + 1;
+                }
               }
-            } else {
-              losses++;
-              if (alphaStarts) {
-                secondSeatWins++;
-              } else {
-                firstSeatWins++;
-              }
+              totalMatches++;
             }
-            totalMatches++;
           }
         }
       }
-      expect(wins + losses + draws, 450, reason: persona.label);
+
+      final personaMatches = challengerWins + challengerLosses + draws;
+      expect(personaMatches, 900, reason: persona.label);
+      expect(
+        forcePairStats.values.every((stats) => stats['games'] == 60),
+        isTrue,
+        reason: persona.label,
+      );
       personaReport[persona.label] = {
-        'matches': wins + losses + draws,
-        'wins': wins,
-        'losses': losses,
+        'matches': personaMatches,
+        'challengerWins': challengerWins,
+        'challengerLosses': challengerLosses,
         'draws': draws,
         'firstSeatWins': firstSeatWins,
         'secondSeatWins': secondSeatWins,
-        'meanAlphaScore': alphaScore / 450,
-        'meanBetaScore': betaScore / 450,
-        'forcePairMeanAlphaScore': pairScores.values
-            .map((scores) => scores.isEmpty ? 0.0 : scores.reduce((a, b) => a + b) / scores.length)
-            .reduce((a, b) => a + b) / pairScores.length,
+        'challengerFirstSeatWins': challengerFirstSeatWins,
+        'challengerSecondSeatWins': challengerSecondSeatWins,
+        'meanChallengerScore': challengerScore / personaMatches,
+        'meanBalancedScore': baselineScore / personaMatches,
+        'forcePairResults': {
+          for (final entry in forcePairStats.entries)
+            entry.key: {
+              'games': entry.value['games'],
+              'wins': entry.value['wins'],
+              'losses': entry.value['losses'],
+              'draws': entry.value['draws'],
+              'meanJudgeScore':
+                  entry.value['score']! / entry.value['games']!,
+            },
+        },
       };
     }
-    expect(totalMatches, 2250);
-    // Captured in CI logs as the five-persona tournament baseline. These are
-    // measurements, not balance assertions: tuning follows observed skew.
+
+    expect(totalMatches, 4500);
+    // Captured in CI logs. Each persona is the challenger on one side only;
+    // its opponent always uses BALANCED, with side and starting seat swapped.
     // ignore: avoid_print
     print('NEXUS_PERSONA_TOURNAMENT ${jsonEncode({
       'matches': totalMatches,
-      'decisionsPerMatch': 12,
+      'decisionsPerMatch': decisionsPerMatch,
+      'opponent': 'BALANCED',
       'personas': personaReport,
     })}');
   });
