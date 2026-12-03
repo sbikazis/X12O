@@ -404,7 +404,7 @@ for (const scenario of sharedVectors.abilityScenarios ?? []) {
 test("TRIAD grants one Energy the first time it is completed in a round", () => {
   let state = initial();
   state.energy.A = 2;
-  state = applyNexusAction(state, "A", { type: "deploy", target: [2, -2] });
+  state = applyNexusAction(state, "A", { type: "deploy", target: [3, -2] });
   assert.equal(state.energy.A, 2, "deploy spends one Energy and TRIAD refunds one");
   assert.ok(state.roundFormations.A.includes("TRIAD"));
 });
