@@ -51,7 +51,10 @@ void main() {
       expect(bridgeState.bridgeMoveDiscountReady, contains(NexusPlayer.alpha));
 
       final crown = NexusTrial.all.firstWhere((item) => item.id == 'crown-protocol');
-      final crownState = NexusEngine.apply(crown.initialState(), crown.solution.single);
+      expect(crown.solution, hasLength(2));
+      final firstProng = NexusEngine.apply(crown.initialState(), crown.solution.first);
+      expect(crown.isComplete(firstProng), isFalse);
+      final crownState = NexusEngine.apply(firstProng, crown.solution.last);
       expect(crown.isComplete(crownState), isTrue);
     });
 
