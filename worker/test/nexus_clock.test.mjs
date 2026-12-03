@@ -136,6 +136,11 @@ for (const scenario of sharedScorecards.cases) {
     assert.ok(Math.abs(card.scores.B - scenario.expected.B) < 0.000001);
     assert.ok(Math.abs(card.scores.A + card.scores.B - 100) < 0.000001);
     assert.equal(card.winner, scenario.expected.winner);
+    assert.equal(
+      Object.values(card.breakdown).reduce((sum, category) => sum + category.weight, 0),
+      100,
+      "category weights must remain a complete 100-point scorecard",
+    );
   });
 }
 
