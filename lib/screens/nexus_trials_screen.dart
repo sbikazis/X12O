@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app.dart';
+import '../accessibility_preferences.dart';
 import '../game/nexus/nexus_engine.dart';
 import '../game/nexus/nexus_abilities.dart';
 import '../game/nexus/nexus_state.dart';
@@ -187,6 +188,7 @@ class _NexusTrialsScreenState extends State<NexusTrialsScreen> {
         _solved = true;
         _feedback = 'FORCE MASTERY CONFIRMED · TRIAL CLEARED';
       });
+      X12OAccessibilityPreferences.playTap();
       _recordClear(trial);
       return;
     }
@@ -233,6 +235,7 @@ class _NexusTrialsScreenState extends State<NexusTrialsScreen> {
         _selectedAction = trial.solution[_solutionStep].kind;
         _feedback = 'SEQUENCE CONFIRMED · EXECUTE THE NEXT STEP';
       });
+      X12OAccessibilityPreferences.playTap();
       return;
     }
     if (!complete) {
@@ -252,6 +255,7 @@ class _NexusTrialsScreenState extends State<NexusTrialsScreen> {
       _solved = true;
       _feedback = 'TRIAL CLEARED · NETWORK OBJECTIVE CONFIRMED';
     });
+    X12OAccessibilityPreferences.playTap();
     _recordClear(trial);
   }
 
