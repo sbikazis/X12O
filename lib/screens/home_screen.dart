@@ -12,7 +12,6 @@ import 'friends_screen.dart';
 import 'profile_screen.dart';
 import 'rules_screen.dart';
 import 'match_setup_screen.dart';
-import 'nexus_tutorial_screen.dart';
 import 'nexus_trials_screen.dart';
 
 class HomeScreen extends StatefulWidget {
