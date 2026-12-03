@@ -127,12 +127,12 @@ class NexusTrial {
       id: 'bridge-of-light',
       title: 'BRIDGE OF LIGHT',
       brief: 'Complete a connected route between two Relay sites.',
-      objectiveText: 'DEPLOY at (0, 2) to close the BRIDGE.',
-      hint: 'A BRIDGE needs a connected chain of at least four friendly nodes linking two Relay cells.',
+      objectiveText: 'DEPLOY at (-2, 0) to close the BRIDGE.',
+      hint: 'A BRIDGE needs a connected chain of at least four friendly nodes linking two Relay cells. Follow the long route across the centre.',
       debrief: 'Your first BRIDGE each round grants one MOVE with zero Energy cost. The discount is consumed by that MOVE only.',
       tier: NexusTrialTier.tactics,
       initialState: _bridgeState,
-      solution: [NexusAction.deploy(const HexCoord(0, 2))],
+      solution: [NexusAction.deploy(const HexCoord(-2, 0))],
       objective: NexusTrialObjective.bridgeFormation,
     ),
     NexusTrial(
@@ -180,8 +180,10 @@ class NexusTrial {
             id: 'a-1', owner: NexusPlayer.alpha, position: HexCoord(2, 0)),
           const HexCoord(1, 0): const NexusNode(
             id: 'a-2', owner: NexusPlayer.alpha, position: HexCoord(1, 0)),
-          const HexCoord(1, 1): const NexusNode(
-            id: 'a-3', owner: NexusPlayer.alpha, position: HexCoord(1, 1)),
+          const HexCoord(0, 0): const NexusNode(
+            id: 'a-3', owner: NexusPlayer.alpha, position: HexCoord(0, 0)),
+          const HexCoord(-1, 0): const NexusNode(
+            id: 'a-4', owner: NexusPlayer.alpha, position: HexCoord(-1, 0)),
           const HexCoord(-3, 1): const NexusNode(
             id: 'b-1', owner: NexusPlayer.beta, position: HexCoord(-3, 1)),
           const HexCoord(-2, 1): const NexusNode(
