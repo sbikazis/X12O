@@ -285,8 +285,12 @@ void main() {
                 alpha: round.performanceFor(NexusPlayer.alpha),
                 beta: round.performanceFor(NexusPlayer.beta),
               );
-              final challengerTotal = score.totalFor(challengerPlayer);
-              final baselineTotal = score.totalFor(challengerPlayer.opponent);
+              final challengerTotal = challengerPlayer == NexusPlayer.alpha
+                  ? score.alphaTotal
+                  : score.betaTotal;
+              final baselineTotal = challengerPlayer == NexusPlayer.alpha
+                  ? score.betaTotal
+                  : score.alphaTotal;
               challengerScore += challengerTotal;
               baselineScore += baselineTotal;
 
