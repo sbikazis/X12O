@@ -103,6 +103,40 @@
         "B": 50,
         "winner": "draw"
       }
+    },
+    {
+      "id": "empty-owned-denominator-and-negative-inputs",
+      "raw": {
+        "outerRelayMs": {
+          "A": -4,
+          "B": 2
+        },
+        "centerRelayMs": {
+          "A": 0,
+          "B": 0
+        },
+        "connectedNodeMs": {
+          "A": 5,
+          "B": 0
+        },
+        "ownedNodeMs": {
+          "A": 0,
+          "B": 0
+        },
+        "tactical": {
+          "A": -3,
+          "B": 1
+        },
+        "formations": {
+          "A": 1,
+          "B": 0
+        }
+      },
+      "expected": {
+        "A": 17.5,
+        "B": 62.5,
+        "winner": "B"
+      }
     }
   ]
 }
