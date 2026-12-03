@@ -62,7 +62,7 @@ class _AccessibilitySettingsScreenState
                       divisions: 8,
                       label: '${(value * 100).round()}%',
                       onChanged: (next) =>
-                          X12OAccessibilitySettings.setTextScale(next),
+                          X12OAccessibilityPreferences.setTextScale(next),
                     ),
                   ],
                 ),
@@ -70,7 +70,7 @@ class _AccessibilitySettingsScreenState
             ),
             const SizedBox(height: 14),
             ValueListenableBuilder<bool>(
-              valueListenable: X12OAccessibilitySettings.reduceMotion,
+              valueListenable: X12OAccessibilityPreferences.reduceMotion,
               builder: (context, enabled, _) => _section(
                 icon: Icons.motion_photos_off_rounded,
                 title: x12oText(context, 'REDUCE MOTION'),
@@ -83,15 +83,15 @@ class _AccessibilitySettingsScreenState
                   value: enabled,
                   activeColor: Palette.lime,
                   title: Text(x12oText(context, 'REDUCED MOTION')),
-                  onChanged: X12OAccessibilitySettings.setReduceMotion,
+                  onChanged: X12OAccessibilityPreferences.setReduceMotion,
                 ),
               ),
             ),
             const SizedBox(height: 18),
             OutlinedButton.icon(
               onPressed: () async {
-                await X12OAccessibilitySettings.setTextScale(1.0);
-                await X12OAccessibilitySettings.setReduceMotion(false);
+                await X12OAccessibilityPreferences.setTextScale(1.0);
+                await X12OAccessibilityPreferences.setReduceMotion(false);
               },
               icon: const Icon(Icons.restart_alt_rounded),
               label: Text(x12oText(context, 'RESET DISPLAY SETTINGS')),
