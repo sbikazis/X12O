@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app.dart';
 import '../game/nexus/nexus_engine.dart';
+import '../game/nexus/nexus_abilities.dart';
 import '../game/nexus/nexus_state.dart';
 import '../game/nexus/nexus_trials.dart';
 import '../game/nexus/nexus_types.dart';
@@ -25,6 +26,7 @@ class _NexusTrialsScreenState extends State<NexusTrialsScreen> {
   NexusTrial? _activeTrial;
   NexusState? _state;
   NexusActionKind? _selectedAction;
+  NexusForce? _selectedForce;
   HexCoord? _source;
   bool _loading = true;
   bool _hintVisible = false;
@@ -65,7 +67,8 @@ class _NexusTrialsScreenState extends State<NexusTrialsScreen> {
     setState(() {
       _activeTrial = trial;
       _state = trial.initialState();
-      _selectedAction = trial.solution.first.kind;
+      _selectedAction = trial.isForceTrial ? null : trial.solution.first.kind;
+      _selectedForce = trial.isForceTrial ? trial.abilitySolution.first.force : null;
       _source = null;
       _hintVisible = false;
       _solved = false;
@@ -98,7 +101,28 @@ class _NexusTrialsScreenState extends State<NexusTrialsScreen> {
         .toList(growable: false);
   }
 
+  List<NexusAbilityAction> get _abilityActions {
+    final state = _state;
+    final force = _selectedForce;
+    if (state == null || force == null || _solved) return const [];
+    return NexusAbilityEngine.legalActions(state)
+        .where((action) => action.force == force)
+        .toList(growable: false);
+  }
+
   Set<HexCoord> get _legalTargets {
+    if (_selectedForce != null) {
+      final actions = _abilityActions;
+      final needsSource = _selectedForce == NexusForce.voidForce ||
+          _selectedForce == NexusForce.tide ||
+          _selectedForce == NexusForce.chronos;
+      if (needsSource && _source == null) {
+        return actions.map((action) => action.source).whereType<HexCoord>().toSet();
+      }
+      return actions
+          .where((action) => !needsSource || action.source == _source)
+          .map((action) => action.target).toSet();
+    }
     final actions = _actions;
     if (_selectedAction == NexusActionKind.move ||
         _selectedAction == NexusActionKind.strike) {
@@ -118,6 +142,53 @@ class _NexusTrialsScreenState extends State<NexusTrialsScreen> {
     final state = _state;
     final trial = _activeTrial;
     if (state == null || trial == null || _solved) return;
+
+    if (_selectedForce != null) {
+      final candidates = _abilityActions;
+      final needsSource = _selectedForce == NexusForce.voidForce ||
+          _selectedForce == NexusForce.tide ||
+          _selectedForce == NexusForce.chronos;
+      if (needsSource && _source == null) {
+        if (candidates.any((action) => action.source == cell)) {
+          setState(() {
+            _source = cell;
+            _feedback = 'FORCE SOURCE LOCKED · SELECT TARGET';
+          });
+        } else {
+          setState(() => _feedback = 'SELECT A HIGHLIGHTED FORCE SOURCE');
+        }
+        return;
+      }
+      final chosen = candidates.where((candidate) =>
+          (!needsSource || candidate.source == _source) &&
+          candidate.target == cell).firstOrNull;
+      if (chosen == null) {
+        if (needsSource && candidates.any((candidate) => candidate.source == cell)) {
+          setState(() => _source = cell);
+        } else {
+          setState(() => _feedback = 'THAT CELL IS NOT A LEGAL FORCE TARGET');
+        }
+        return;
+      }
+      _attempts++;
+      final next = NexusAbilityEngine.apply(state, chosen);
+      if (!trial.isComplete(next)) {
+        setState(() {
+          _state = trial.initialState();
+          _source = null;
+          _feedback = 'FORCE EFFECT DID NOT SECURE THE OBJECTIVE · RETRY';
+        });
+        return;
+      }
+      setState(() {
+        _state = next;
+        _source = null;
+        _solved = true;
+        _feedback = 'FORCE MASTERY CONFIRMED · TRIAL CLEARED';
+      });
+      _recordClear(trial);
+      return;
+    }
 
     final candidates = _actions;
     final isSourceAction = _selectedAction == NexusActionKind.move ||
@@ -168,7 +239,8 @@ class _NexusTrialsScreenState extends State<NexusTrialsScreen> {
         _state = trial.initialState();
         _source = null;
         _solutionStep = 0;
-        _selectedAction = trial.solution.first.kind;
+        _selectedAction = trial.isForceTrial ? null : trial.solution.first.kind;
+        _selectedForce = trial.isForceTrial ? trial.abilitySolution.first.force : null;
         _feedback = 'OBJECTIVE NOT SECURED · REASSESS THE BOARD';
       });
       return;
@@ -282,7 +354,7 @@ class _NexusTrialsScreenState extends State<NexusTrialsScreen> {
               const Text('PROVE YOUR\nCOMMAND OF THE NEXUS.',
                 style: TextStyle(fontSize: 27, height: 1.04, fontWeight: FontWeight.w900, letterSpacing: -.7)),
               const SizedBox(height: 9),
-              const Text('Five authored operations. One evolving skill path. Every board is solved with the real NEXUS rules engine.',
+              const Text('Eleven authored operations. Master all six cosmic forces through real-engine tactical puzzles.',
                 style: TextStyle(color: Palette.muted, fontSize: 12, height: 1.55)),
               const SizedBox(height: 18),
               Row(
@@ -504,7 +576,14 @@ class _NexusTrialsScreenState extends State<NexusTrialsScreen> {
                     ),
                   ],
                 ),
-              if (!_solved)
+              if (!_solved && trial.isForceTrial)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Text('FORCE PROTOCOL · ${trial.abilitySolution.first.force.title} / ${trial.abilitySolution.first.force.abilityName}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Palette.violet, fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+                ),
+              if (!_solved && !trial.isForceTrial)
                 Wrap(
                   spacing: 7,
                   runSpacing: 7,
