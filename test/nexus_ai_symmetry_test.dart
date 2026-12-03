@@ -179,15 +179,16 @@ void main() {
         expect(mirroredAbility == null, ability == null,
             reason: '${persona.label}, decision $decision');
         if (ability != null) {
+          final counterpart = mirroredAbility!;
           final expected = _mirrorAbility(ability);
-          expect(mirroredAbility!.force, expected.force,
+          expect(counterpart.force, expected.force,
               reason: '${persona.label}, decision $decision');
-          expect(mirroredAbility.source, expected.source,
+          expect(counterpart.source, expected.source,
               reason: '${persona.label}, decision $decision');
-          expect(mirroredAbility.target, expected.target,
+          expect(counterpart.target, expected.target,
               reason: '${persona.label}, decision $decision');
           state = NexusAbilityEngine.apply(state, ability);
-          mirrored = NexusAbilityEngine.apply(mirrored, mirroredAbility);
+          mirrored = NexusAbilityEngine.apply(mirrored, counterpart);
         } else {
           final action = NexusAi.chooseAction(
             state,
