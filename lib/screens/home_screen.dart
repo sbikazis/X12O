@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../app.dart';
+import '../accessibility_preferences.dart';
 import '../game/match_repository.dart';
 import '../game/player_profile.dart';
 import '../l10n/translations.dart';
