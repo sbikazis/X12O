@@ -3,155 +3,152 @@ import '../app.dart';
 import '../accessibility_preferences.dart';
 import '../l10n/translations.dart';
 
-class AccessibilitySettingsScreen extends StatefulWidget {
+class AccessibilitySettingsScreen extends StatelessWidget {
   const AccessibilitySettingsScreen({super.key});
 
-  @override
-  State<AccessibilitySettingsScreen> createState() =>
-      _AccessibilitySettingsScreenState();
-}
-
-class _AccessibilitySettingsScreenState
-    extends State<AccessibilitySettingsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
           title: Text(
             x12oText(context, 'ACCESSIBILITY & DISPLAY'),
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 1.2,
-            ),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 1.2),
           ),
         ),
         body: ListView(
           padding: const EdgeInsets.all(20),
           children: [
             _section(
+              context,
               icon: Icons.text_fields_rounded,
               title: x12oText(context, 'TEXT SIZE'),
-              subtitle: x12oText(
-                context,
-                'Adjust interface text without changing the game board geometry.',
-              ),
+              subtitle: x12oText(context, 'Adjust interface text without changing the game board geometry.'),
               child: ValueListenableBuilder<double>(
                 valueListenable: X12OAccessibilityPreferences.textScale,
                 builder: (context, value, _) => Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        const Text('A', style: TextStyle(fontSize: 13)),
-                        const Spacer(),
-                        Text(
-                          '${(value * 100).round()}%',
-                          style: const TextStyle(
-                            color: Palette.cyan,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                        const Spacer(),
-                        const Text('A', style: TextStyle(fontSize: 22)),
-                      ],
-                    ),
+                    Row(children: [
+                      const Text('A', style: TextStyle(fontSize: 13)),
+                      const Spacer(),
+                      Text('${(value * 100).round()}%', style: const TextStyle(color: Palette.cyan, fontWeight: FontWeight.w900)),
+                      const Spacer(),
+                      const Text('A', style: TextStyle(fontSize: 22)),
+                    ]),
                     Slider(
                       value: value,
                       min: 0.9,
                       max: 1.3,
                       divisions: 8,
                       label: '${(value * 100).round()}%',
-                      onChanged: (next) =>
-                          X12OAccessibilityPreferences.setTextScale(next),
+                      onChanged: X12OAccessibilityPreferences.setTextScale,
                     ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 14),
-            ValueListenableBuilder<bool>(
-              valueListenable: X12OAccessibilityPreferences.reduceMotion,
-              builder: (context, enabled, _) => _section(
-                icon: Icons.motion_photos_off_rounded,
-                title: x12oText(context, 'REDUCE MOTION'),
-                subtitle: x12oText(
-                  context,
-                  'Reduce non-essential interface animation and transitions.',
-                ),
-                child: SwitchListTile.adaptive(
-                  contentPadding: EdgeInsets.zero,
-                  value: enabled,
-                  activeColor: Palette.lime,
-                  title: Text(x12oText(context, 'REDUCED MOTION')),
-                  onChanged: X12OAccessibilityPreferences.setReduceMotion,
-                ),
-              ),
+            const SizedBox(height: 12),
+            _toggle(
+              icon: Icons.contrast_rounded,
+              title: x12oText(context, 'HIGH CONTRAST'),
+              subtitle: x12oText(context, 'Strengthen interface contrast and system component boundaries.'),
+              value: X12OAccessibilityPreferences.highContrast,
+              onChanged: X12OAccessibilityPreferences.setHighContrast,
+            ),
+            const SizedBox(height: 12),
+            _toggle(
+              icon: Icons.motion_photos_off_rounded,
+              title: x12oText(context, 'REDUCED MOTION'),
+              subtitle: x12oText(context, 'Reduce non-essential interface animation and transitions.'),
+              value: X12OAccessibilityPreferences.reduceMotion,
+              onChanged: X12OAccessibilityPreferences.setReduceMotion,
+            ),
+            const SizedBox(height: 12),
+            _toggle(
+              icon: Icons.volume_up_rounded,
+              title: x12oText(context, 'INTERFACE SOUNDS'),
+              subtitle: x12oText(context, 'Allow short system click sounds for supported interactions.'),
+              value: X12OAccessibilityPreferences.soundEnabled,
+              onChanged: X12OAccessibilityPreferences.setSoundEnabled,
+            ),
+            const SizedBox(height: 12),
+            _toggle(
+              icon: Icons.vibration_rounded,
+              title: x12oText(context, 'HAPTIC FEEDBACK'),
+              subtitle: x12oText(context, 'Allow subtle touch feedback where the game invokes it.'),
+              value: X12OAccessibilityPreferences.hapticsEnabled,
+              onChanged: X12OAccessibilityPreferences.setHapticsEnabled,
             ),
             const SizedBox(height: 18),
             OutlinedButton.icon(
-              onPressed: () async {
-                await X12OAccessibilityPreferences.setTextScale(1.0);
-                await X12OAccessibilityPreferences.setReduceMotion(false);
-              },
+              onPressed: X12OAccessibilityPreferences.reset,
               icon: const Icon(Icons.restart_alt_rounded),
-              label: Text(x12oText(context, 'RESET DISPLAY SETTINGS')),
+              label: Text(x12oText(context, 'RESET ACCESSIBILITY SETTINGS')),
             ),
             const SizedBox(height: 20),
-            Text(
-              x12oText(
-                context,
-                'These preferences are saved privately on this device.',
+            Semantics(
+              readOnly: true,
+              child: Text(
+                x12oText(context, 'Preferences are saved privately on this device. Screen-reader support also uses the semantic labels provided by Flutter controls.'),
+                style: const TextStyle(color: Palette.muted, fontSize: 11, height: 1.5),
               ),
-              style: const TextStyle(color: Palette.muted, fontSize: 11),
             ),
           ],
         ),
       );
 
-  Widget _section({
+  Widget _toggle({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required ValueListenable<bool> value,
+    required ValueChanged<bool> onChanged,
+  }) => ValueListenableBuilder<bool>(
+        valueListenable: value,
+        builder: (context, enabled, _) => _section(
+          context,
+          icon: icon,
+          title: title,
+          subtitle: subtitle,
+          child: SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            value: enabled,
+            activeColor: Palette.lime,
+            title: Text(title),
+            onChanged: onChanged,
+          ),
+        ),
+      );
+
+  Widget _section(
+    BuildContext context, {
     required IconData icon,
     required String title,
     required String subtitle,
     required Widget child,
-  }) =>
-      Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Palette.panel,
-          borderRadius: BorderRadius.circular(17),
-          border: Border.all(color: Palette.line),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
+  }) => Semantics(
+        container: true,
+        explicitChildNodes: true,
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Palette.panel,
+            borderRadius: BorderRadius.circular(17),
+            border: Border.all(color: Palette.line),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
                 Icon(icon, color: Palette.cyan, size: 20),
                 const SizedBox(width: 9),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 1,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              subtitle,
-              style: const TextStyle(
-                color: Palette.muted,
-                fontSize: 10,
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: 10),
-            child,
-          ],
+                Expanded(child: Text(title, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1))),
+              ]),
+              const SizedBox(height: 8),
+              Text(subtitle, style: const TextStyle(color: Palette.muted, fontSize: 11, height: 1.5)),
+              const SizedBox(height: 10),
+              child,
+            ],
+          ),
         ),
       );
 }
