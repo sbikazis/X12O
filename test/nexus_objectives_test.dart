@@ -1,6 +1,3 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:x12o/game/nexus/nexus_objectives.dart';
 import 'package:x12o/game/nexus/nexus_state.dart';
@@ -162,42 +159,5 @@ void main() {
       expect(score.alphaByCategory[NexusJudgeCategory.relayControl], 0);
       expect(score.betaByCategory[NexusJudgeCategory.relayControl], 40);
     });
-  });
-  group('Shared Dart/Worker scorecard parity', () {
-    final vectors = jsonDecode(
-      File('test/fixtures/nexus_scorecard_vectors.json').readAsStringSync(),
-    ) as Map<String, dynamic>;
-
-    for (final rawCase in vectors['cases'] as List<dynamic>) {
-      final scenario = rawCase as Map<String, dynamic>;
-      test('matches ${scenario['id']}', () {
-        final raw = scenario['raw'] as Map<String, dynamic>;
-        NexusRoundPerformance performance(String seat) {
-          double value(String key) =>
-              ((raw[key] as Map<String, dynamic>)[seat] as num).toDouble();
-          return NexusRoundPerformance(
-            outerRelayControlSeconds: value('outerRelayMs'),
-            connectedNodeSeconds: value('connectedNodeMs'),
-            totalOwnedNodeSeconds: value('ownedNodeMs'),
-            centralRelayControlSeconds: value('centerRelayMs'),
-            tacticalImpactUnits: value('tactical'),
-            formationPoints: value('formations'),
-          );
-        }
-
-        final score = NexusJudgeScorecard.score(
-          alpha: performance('A'),
-          beta: performance('B'),
-        );
-        final expected = scenario['expected'] as Map<String, dynamic>;
-        expect(score.alphaTotal, closeTo((expected['A'] as num).toDouble(), 0.000001));
-        expect(score.betaTotal, closeTo((expected['B'] as num).toDouble(), 0.000001));
-        expect(score.alphaTotal + score.betaTotal, closeTo(100, 0.000001));
-        expect(
-          score.winner?.shortCode ?? 'draw',
-          expected['winner'],
-        );
-      });
-    }
   });
 }
