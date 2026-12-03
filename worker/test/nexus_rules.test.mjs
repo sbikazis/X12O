@@ -418,6 +418,8 @@ test("BRIDGE grants a one-use free-Energy MOVE without refunding other actions",
     { id: "a-3", owner: "A", position: [0, 1], shielded: false, overcharged: false },
     { id: "a-4", owner: "A", position: [0, 2], shielded: false, overcharged: false },
   );
+  // CHAOS suppression removes Relay control credit, not formation geometry.
+  state.suppressedRelays = [[2, 0]];
 
   state = applyNexusAction(state, "A", { type: "wait" });
   assert.ok(state.roundFormations.A.includes("BRIDGE"));
