@@ -150,6 +150,10 @@ export function accrueNexusClock(clock, state, now = Date.now()) {
 }
 
 function splitPoints(rawA, rawB, weight) {
+  // Match Dart NexusJudgeScorecard: invalid/negative performance never
+  // creates negative points or reverses a category result.
+  rawA = Number.isFinite(rawA) ? Math.max(0, rawA) : 0;
+  rawB = Number.isFinite(rawB) ? Math.max(0, rawB) : 0;
   if (rawA + rawB === 0) return [weight / 2, weight / 2];
   return [weight * rawA / (rawA + rawB), weight * rawB / (rawA + rawB)];
 }
@@ -161,7 +165,8 @@ export function judgeNexusRound(clock) {
     tactical: { A: 0, B: 0 }, formations: { A: 0, B: 0 },
   };
   const integrity = (seat) => raw.ownedNodeMs[seat] > 0
-    ? raw.connectedNodeMs[seat] / raw.ownedNodeMs[seat] : 0;
+    ? raw.connectedNodeMs[seat] / raw.ownedNodeMs[seat]
+    : raw.connectedNodeMs[seat];
   const categories = [
     { key: "outerRelayControl", weight: 40, values: raw.outerRelayMs },
     { key: "networkIntegrity", weight: 20, values: { A: integrity("A"), B: integrity("B") } },
