@@ -214,6 +214,29 @@ test("five outer relays without the central Relay do not trigger NEXUS DOMINANCE
   assert.equal(state.dominanceClaim, null);
   assert.equal(state.status, "playing");
 });
+
+test("claims dominance for the non-active player when the previous action creates it", () => {
+  let state = initial();
+  state.nodes = [];
+  for (let q = -3; q <= 3; q++) {
+    for (let r = -3; r <= 3; r++) {
+      const position = [q, r];
+      if (!insideBoard(position) ||
+          Object.values(ANCHORS).some((anchor) => anchor[0] === q && anchor[1] === r)) continue;
+      state.nodes.push({
+        id: `b-dominance-${q}-${r}`, owner: "B", position,
+        shielded: false, overcharged: false,
+      });
+    }
+  }
+  state.active = "A";
+  state.ap.A = 2;
+  state.ap.B = 0;
+  state = applyNexusAction(state, "A", { type: "wait" });
+  assert.equal(state.dominanceClaim?.player, "B");
+  assert.equal(state.status, "playing");
+});
+
 test("NEXUS DOMINANCE requires holding five connected relays through the opponent's full turn", () => {
   let state = initial();
   const positions = [
