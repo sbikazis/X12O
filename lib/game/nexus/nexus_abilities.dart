@@ -219,7 +219,9 @@ abstract final class NexusAbilityEngine {
       lastDestruction: lastDestruction,
       clearLastDestruction: lastDestruction == null,
     );
-    return NexusEngine.completeAction(next);
+    return NexusEngine.completeAction(
+      NexusEngine.applyFormationRewards(next, player),
+    );
   }
 
   /// Starts a new timed round: force cooldowns, suppression and temporary
@@ -229,6 +231,9 @@ abstract final class NexusAbilityEngine {
     usedAbilities: {for (final p in NexusPlayer.values) p: <NexusForce>{}},
     suppressedRelays: const {},
     crownWardsUsed: const {},
+    triadRewarded: const {},
+    bridgeRewarded: const {},
+    bridgeMoveDiscountReady: const {},
     tideLinks: const [],
   );
 }
