@@ -229,7 +229,7 @@ void main() {
       );
       final next = NexusEngine.apply(
         state,
-        NexusAction.deploy(const HexCoord(2, -2)),
+        NexusAction.deploy(const HexCoord(3, -2)),
       );
 
       expect(next.energyFor(NexusPlayer.alpha), 2);
