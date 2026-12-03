@@ -186,15 +186,35 @@ export function judgeNexusRound(clock) {
 }
 
 export function compareNexusTotals(totals, scorecards) {
-  if (Math.abs(totals.A - totals.B) > 0.000001) return totals.A > totals.B ? "A" : "B";
+  const safe = (value) => Number.isFinite(value) ? Math.max(0, value) : 0;
+  const compare = (a, b) => {
+    const left = safe(a), right = safe(b);
+    if (left - right > 0.000001) return 1;
+    if (right - left > 0.000001) return -1;
+    return 0;
+  };
+  const points = compare(totals.A, totals.B);
+  if (points !== 0) return points > 0 ? "A" : "B";
+
   const sum = (key, seat) => scorecards.reduce((value, card) =>
-    value + (key === "outerRelayMs" ? card.raw.outerRelayMs[seat] :
-      key === "centerRelayMs" ? card.raw.centerRelayMs[seat] :
-      key === "networkIntegrity" ? (card.raw.ownedNodeMs[seat] ? card.raw.connectedNodeMs[seat] / card.raw.ownedNodeMs[seat] : 0) :
-      key === "tactical" ? card.raw.tactical[seat] : 0), 0);
-  for (const key of ["outerRelayMs", "centerRelayMs", "networkIntegrity", "tactical"]) {
-    const a = sum(key, "A"), b = sum(key, "B");
-    if (Math.abs(a - b) > 0.000001) return a > b ? "A" : "B";
-  }
+    value + safe(card.raw?.[key]?.[seat] ?? 0), 0);
+  const outer = compare(sum("outerRelayMs", "A"), sum("outerRelayMs", "B"));
+  if (outer !== 0) return outer > 0 ? "A" : "B";
+
+  const center = compare(sum("centerRelayMs", "A"), sum("centerRelayMs", "B"));
+  if (center !== 0) return center > 0 ? "A" : "B";
+
+  // Aggregate the raw numerator and denominator across the entire match.
+  // Do not sum or average per-round ratios: that changes the weight of rounds.
+  const integrity = (seat) => {
+    const connected = sum("connectedNodeMs", seat);
+    const owned = sum("ownedNodeMs", seat);
+    return owned > 0 ? connected / owned : connected;
+  };
+  const network = compare(integrity("A"), integrity("B"));
+  if (network !== 0) return network > 0 ? "A" : "B";
+
+  const tactical = compare(sum("tactical", "A"), sum("tactical", "B"));
+  if (tactical !== 0) return tactical > 0 ? "A" : "B";
   return "draw";
 }
