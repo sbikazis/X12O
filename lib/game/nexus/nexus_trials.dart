@@ -75,11 +75,6 @@ class NexusTrial {
               .contains(NexusFormation.crown),
       };
 
-  bool isSolution(NexusAction action) => solution.any((candidate) =>
-      candidate.kind == action.kind &&
-      candidate.source == action.source &&
-      candidate.target == action.target);
-
   int starsFor({required int actionsUsed, required bool hintUsed}) {
     if (actionsUsed <= parActions && !hintUsed) return 3;
     if (actionsUsed <= parActions + 1) return 2;
