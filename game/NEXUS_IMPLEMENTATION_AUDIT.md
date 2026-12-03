@@ -92,3 +92,13 @@ This is a source-tree and implementation audit, not a complete runtime QA report
 - Added a reproducible five-persona offline tournament: 2,250 matches (450 per persona), all 15×15 force-pair matchups, both starting seats, and 12 decisions per match. It records judge-score, win/loss/draw, and seat metrics. Existing 450-match/32-decision force-pair baseline remains unchanged.
 - Flutter CI run `47163762635` passed `flutter analyze` and the full `flutter test` suite including the new force puzzles and persona tournament. Android Release build and APK upload are still in progress.
 - No production Worker deployment or physical-device test was performed.
+
+
+## 2026-12-03 — consolidated product specification
+
+- Added `game/X12O_MASTER_SPECIFICATION.md` as the cross-system product contract, linking the GDD's exact game rules to UX, accounts, social, online, competitive progression, localization, accessibility, security and release acceptance.
+- Added `game/X12O_FEATURE_COMPLETION_MATRIX.md` with evidence-based statuses, remaining work, priorities and verification gates. It explicitly distinguishes code presence from feature completion and CI from real-device QA.
+- Updated the repository README to link the Master Specification and Feature Completion Matrix as the documentation entry points.
+- Documentation commits: `43935130bd28514e9a85238c06761aeaca5d72af` (Master Specification), `1278b93c66408573d6b2ecffa76a02098327bd95` (Feature Matrix), `146987890dc1f067d9b3f15fe92458f91e21770d` (README links).
+- The corrected 4,500-match persona tournament emitted by Flutter CI `47168628980` is now recorded as preliminary evidence, not accepted balance proof. Against BALANCED, CONQUEROR won 790/900 (87.8%), ARCHITECT and WARDEN each won 383/900 (42.6%), and DISRUPTOR won 450/900 (50%). The force-pair splits show the largest underperformance in LIFE-containing pairs for ARCHITECT/WARDEN. However, the seat metric is still strongly skewed in the benchmark itself: 780/900 first-seat wins for BALANCED and DISRUPTOR mirror baselines, and 713/900 for ARCHITECT/WARDEN; CONQUEROR is 504/900. This indicates a serious first-seat/simulation-horizon effect in the benchmark or match dynamics. Do not change production force rules or declare persona balance from these results. The benchmark methodology must be audited and seat effects isolated before persona weights are tuned.
+- These are 24-decision offline turn-step simulations, not wall-clock/round-format simulations. No production Worker deployment or physical-device validation was performed by the documentation commits.
