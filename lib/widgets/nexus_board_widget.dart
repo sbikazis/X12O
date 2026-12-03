@@ -21,6 +21,24 @@ class NexusBoardWidget extends StatelessWidget {
   final HexCoord? selectedCell;
   final Set<HexCoord> legalTargets;
 
+  String _cellDescription(HexCoord cell) {
+    final node = state.nodes[cell];
+    final type = cell == const HexCoord(0, 0)
+        ? 'central Nexus Relay'
+        : NexusBoard.isRelay(cell)
+            ? 'Relay'
+            : NexusBoard.isAnchor(cell)
+                ? 'Anchor'
+                : 'outer cell';
+    final occupancy = node == null ? 'empty' : '${node.owner.name} node';
+    final status = legalTargets.contains(cell)
+        ? 'legal target'
+        : selectedCell == cell
+            ? 'selected source'
+            : 'not highlighted';
+    return '$type, $occupancy, $status';
+  }
+
   @override
   Widget build(BuildContext context) {
     final connected = {
@@ -34,23 +52,39 @@ class NexusBoardWidget extends StatelessWidget {
       legalTargets: legalTargets,
     );
 
-    return AspectRatio(
-      aspectRatio: 1.08,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final size = Size(constraints.maxWidth, constraints.maxHeight);
-          return GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapUp: (details) {
-              final cell = painter.cellAt(details.localPosition, size);
-              if (cell != null) onCellTap(cell);
+    final cellActions = <CustomSemanticsAction, VoidCallback>{
+      for (final cell in NexusBoard.cells)
+        CustomSemanticsAction(label: 'Select cell ${cell.q}, ${cell.r} — ${_cellDescription(cell)}'):
+            () => onCellTap(cell),
+    };
+
+    return Semantics(
+      container: true,
+      explicitChildNodes: false,
+      label: 'NEXUS strategy board. 37 hexagonal cells. ${state.nodes.length} deployed nodes. '
+          '${state.suppressedRelays.length} suppressed Relays.',
+      hint: 'Use custom accessibility actions to select a cell by coordinate.',
+      customSemanticsActions: cellActions,
+      child: ExcludeSemantics(
+        child: AspectRatio(
+          aspectRatio: 1.08,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final size = Size(constraints.maxWidth, constraints.maxHeight);
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (details) {
+                  final cell = painter.cellAt(details.localPosition, size);
+                  if (cell != null) onCellTap(cell);
+                },
+                child: CustomPaint(
+                  painter: painter,
+                  size: Size.infinite,
+                ),
+              );
             },
-            child: CustomPaint(
-              painter: painter,
-              size: Size.infinite,
-            ),
-          );
-        },
+          ),
+        ),
       ),
     );
   }
