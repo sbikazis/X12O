@@ -62,6 +62,7 @@ export function createNexusState({ players, forces, endless = false, now = Date.
     endless: endless === true, revision: 0, createdAt: now, updatedAt: now,
     dominanceClaim: null, winner: null, finishReason: null,
     roundTactical: { A: 0, B: 0 }, roundFormations: { A: [], B: [] },
+    bridgeMoveDiscount: { A: false, B: false },
   };
 }
 
@@ -240,7 +241,13 @@ function recordRoundMetrics(state, seat, enemyConnectedBefore, destroyedEnemyCou
   const enemyAfter = connectedNodeIds(state, opponent(seat)).size;
   state.roundTactical[seat] += Math.max(0, enemyConnectedBefore - enemyAfter - destroyedEnemyCount);
   for (const formation of formationTypes(state, seat)) {
-    if (!state.roundFormations[seat].includes(formation)) state.roundFormations[seat].push(formation);
+    if (state.roundFormations[seat].includes(formation)) continue;
+    state.roundFormations[seat].push(formation);
+    if (formation === "TRIAD") {
+      state.energy[seat] = Math.min(NEXUS_ENERGY_CAP, state.energy[seat] + 1);
+    } else if (formation === "BRIDGE") {
+      state.bridgeMoveDiscount[seat] = true;
+    }
   }
 }
 
@@ -262,7 +269,8 @@ export function applyNexusAction(current, seat, action) {
     const node = Array.isArray(source) ? nodeAt(state, source) : null;
     if (!node || node.owner !== seat || !connected.has(node.id)) fail("MOVE_REQUIRES_CONNECTED_NODE");
     if (!Array.isArray(target) || !adjacent(source, target) || !empty(state, target)) fail("INVALID_MOVE_TARGET");
-    spend(state, seat, 1, 1);
+    spend(state, seat, 1, state.bridgeMoveDiscount[seat] ? 0 : 1);
+    state.bridgeMoveDiscount[seat] = false;
     state.lastMove = { owner: seat, nodeId: node.id, from: source, to: target, turnNumber: state.turnNumber };
     node.position = target;
   } else if (action.type === "strike") {
@@ -403,6 +411,7 @@ export function beginNexusRound(current, firstPlayer) {
   state.dominanceClaim = null;
   state.roundTactical = { A: 0, B: 0 };
   state.roundFormations = { A: [], B: [] };
+  state.bridgeMoveDiscount = { A: false, B: false };
   state.revision++;
   state.updatedAt = Date.now();
   return state;
