@@ -2,7 +2,7 @@
 
 **Every connection changes the universe.**
 
-X12O is transitioning from its original 12×12 XO/Classic and Arena game into **THE NEXUS**, a two-player cosmic hex strategy game. The NEXUS design source of truth is [the Game Design Document](game/X12O_THE_NEXUS_GDD.md). The current implementation status and remaining work are tracked in the [NEXUS implementation audit](game/NEXUS_IMPLEMENTATION_AUDIT.md).
+X12O is transitioning from its original 12×12 XO/Classic and Arena game into **THE NEXUS**, a two-player cosmic hex strategy game. The consolidated product scope and acceptance contract is [the X12O Master Specification](game/X12O_MASTER_SPECIFICATION.md). Exact game rules are defined in the [Game Design Document](game/X12O_THE_NEXUS_GDD.md), the evidence-based [Feature Completion Matrix](game/X12O_FEATURE_COMPLETION_MATRIX.md), and the [NEXUS implementation audit](game/NEXUS_IMPLEMENTATION_AUDIT.md).
 
 ## THE NEXUS — current implementation
 
