@@ -107,7 +107,7 @@ abstract final class NexusEngine {
 
       if (!connected.contains(node.id)) continue;
 
-      if (energy >= 1) {
+      if (energy >= 1 || state.bridgeMoveDiscountReady.contains(player)) {
         for (final cell in node.position.neighbors) {
           if (empty(cell)) {
             actions.add(NexusAction.move(node.position, cell));
