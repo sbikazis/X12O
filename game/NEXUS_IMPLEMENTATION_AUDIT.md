@@ -1,6 +1,6 @@
 # X12O — THE NEXUS Implementation Audit
 
-**Audit date:** 2026-12-02  
+**Audit date:** 2026-12-03  
 **Source of truth:** `game/X12O_THE_NEXUS_GDD.md`  
 **Scope:** default branch `main`; repository tree, Flutter/Dart implementation, Worker/DO implementation, tests, and release workflow.  
 **Status rule:** “Implemented” means code exists; it does not imply complete product QA or two-device validation.
@@ -21,7 +21,7 @@ The 450-match AI sweep covers every two-force pairing, both starting seats and 3
 | Hex board / anchors / relays | Radius-3 geometry, anchors, starting nodes and seven relays are checked against the shared Dart/Worker fixture | **Parity baseline implemented** | Expand geometry property tests for all coordinates, neighbour sets, occupancy and board edges |
 | Core actions / AP / Energy / connectivity | Pure Dart and Worker engines replay the same versioned fixture at `test/fixtures/nexus_parity_vectors.json`; cases cover geometry, deployment, wait/turn cycling, energy regeneration, connectivity, fortify, shield consumption/overcharge retaliation, strike destruction and all six forces | **Core parity baseline implemented; CI passed** | Expand shared vectors to invalid commands, victory adjudication, scoring and round-clock boundaries; add generated/property tests |
 | Six forces | Shared Dart/Worker fixtures now replay all six force powers, including both TIDE-to-anchor and TIDE-to-connected-node reconnection. TIDE graph traversal now follows temporary links bidirectionally in both engines. | **Core parity baseline implemented; TIDE node-link regression fixed and covered** | Expand interaction matrix for shields/overcharge retaliation, TIDE expiry, LIFE occupied-cell fallback, CHAOS/CROWN warding, cooldown resets and invalid targets |
-| Constellations | TRIAD/BRIDGE/CROWN detection and round scoring exist | **Implemented core; needs parity proof** | Prove Dart/server equivalence and test all rotations/reflections and reward reset boundaries |
+| Constellations | TRIAD/BRIDGE/CROWN detection and round scoring exist. TRIAD now grants +1 Energy once per player per round; BRIDGE grants one next MOVE at 0 Energy cost. Both rewards are implemented in Dart and Worker, including zero-Energy move availability, per-round reset, no TRIAD farming, and BRIDGE formation across a CHAOS-suppressed Relay. Worker CI run `47110999042` passed unit tests, bundle and local Durable Object integration. | **Reward implementation added; Worker CI passed; Flutter CI pending** | Prove full Dart/server parity with shared reward vectors; test all rotations/reflections, simultaneous formations, and round reset boundaries |
 | Victory / adjudication | Dominance, collapse, surrender and scorecard code exist | **Implemented core; needs edge-case validation** | Add exhaustive adjudication tests and cross-runtime test vectors |
 | Match formats / clocks | Four formats, round clock, personal bank, action deadline and scorecards exist in client/server. Worker unit tests verify exact round-buzzer and personal-bank boundaries, ensure time is not charged beyond the buzzer, and prevent duplicate charging after wall-clock rollback. | **Clock boundary tests passed; physical-device validation pending** | Verify buzzer race, banks, break, alternating starter and action timeout on two physical devices |
 | Disconnect policy | Local Durable Object integration smoke uses two authenticated seats and independent WebSockets. It verifies same-seat reconnect recovery, then waits the full 45 seconds with the disconnected seat active and confirms the alarm awards the correct forfeit. Unit tests verify the exact millisecond grace boundary. D1 replay includes disconnect, actions, forfeit and final result. | **Automated end-to-end Worker gate passed; physical-device gate remains** | Repeat reconnect/forfeit verification on two physical devices and confirm network transitions under real mobile operating systems |
@@ -43,6 +43,15 @@ The 450-match AI sweep covers every two-force pairing, both starting seats and 3
 | Balance simulation | Existing simulation tests are for legacy Arena; NEXUS AI tests only check legality and determinism | **Not implemented** | Simulate force pairs, both starts, formats and strategy personas; publish metrics and versioned tuning decisions |
 | Android release | Flutter CI run `46976995810` passed analyze, full Flutter tests, Android release APK build and artifact upload for commit `fe6cd0c7` | **Automated gate passed; device QA pending** | Install the same candidate APK on two real devices; verify background/resume, network recovery, performance, battery, accessibility and install/update behavior |
 | Online release gate | Worker CI local Durable Object test verifies two authenticated seats, separate WebSockets, reconnect, full 45-second expiry, forfeit and persisted replay. `game/NEXUS_ANDROID_TWO_DEVICE_TEST.md` defines AND-01 through AND-07 for physical devices. | **Prepared; not cleared** | Execute AND-01 through AND-07 on two physical Android devices using the same candidate APK; do not label production-ready before it passes |
+
+## 2026-12-03 implementation delta
+
+- Implemented the GDD's previously missing TRIAD and BRIDGE gameplay rewards in both the local Dart engine and authoritative Worker rules.
+- TRIAD grants one Energy, capped at 6, only on the first formation completion per player per round.
+- BRIDGE grants exactly one subsequent MOVE with zero Energy cost; the discount remains available across turns, is consumed only by MOVE, and is cleared at the round boundary.
+- A CHAOS-suppressed Relay still participates in connected formation geometry; suppression affects Relay control/scoring, not the physical node formation.
+- Added Dart and Worker regression tests for the rewards, zero-Energy movement, repeated TRIAD prevention, and suppressed-Relay BRIDGE geometry.
+- Worker CI run `47110999042` passed, including unit tests, Worker bundle and local Durable Object integration. Flutter CI for the latest corresponding Dart changes is still pending; do not mark this slice fully verified until it passes.
 
 ## Confirmed implementation constraints
 
