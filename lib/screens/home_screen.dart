@@ -47,6 +47,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   void _open(Widget page) {
+    X12OAccessibilityPreferences.playTap();
     Navigator.of(context).push(PageRouteBuilder<void>(
       transitionDuration: const Duration(milliseconds: 480),
       pageBuilder: (_, animation, __) => page,
