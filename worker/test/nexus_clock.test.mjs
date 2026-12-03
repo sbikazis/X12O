@@ -193,3 +193,17 @@ test("Sudden Convergence alternates the first action from the final regular roun
   assert.equal(suddenConvergenceFirstPlayer("B"), "A");
   assert.throws(() => suddenConvergenceFirstPlayer("C"), /INVALID_FIRST_PLAYER/);
 });
+
+
+const sharedMatchTiebreaks = JSON.parse(readFileSync(
+  new URL("../../test/fixtures/nexus_match_tiebreak_vectors.json", import.meta.url),
+  "utf8",
+));
+
+for (const scenario of sharedMatchTiebreaks.cases) {
+  test(`shared Dart/Worker match tie-break vector: ${scenario.id}`, () => {
+    const winner = compareNexusTotals(scenario.totals, scenario.rounds);
+    assert.equal(winner, scenario.expected);
+  });
+}
+
