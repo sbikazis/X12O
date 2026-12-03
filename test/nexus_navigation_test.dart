@@ -27,13 +27,13 @@ void main() {
 
     expect(find.text('BUILD THE NEXUS.'), findsOneWidget);
     await tester.tap(find.text('CHOOSE YOUR BATTLE'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.byType(MatchSetupScreen), findsOneWidget);
     expect(find.text('WHO WILL YOU FACE?'), findsOneWidget);
 
     await tester.tap(find.text('LOCAL DUEL'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('CHOOSE YOUR GAME MODE'), findsOneWidget);
 
     await tester.tap(find.text('X12O — THE NEXUS'));
