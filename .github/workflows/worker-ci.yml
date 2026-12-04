@@ -485,11 +485,16 @@ jobs:
           assert.equal(presenceEvent.type, 'presence');
           assert.equal(presenceEvent.seat, 'B');
           assert.equal(presenceEvent.connected, false);
+          const reconnectedPresence = nextMessage(nexusHostSocket);
           nexusGuestConnection = await openNexusSocket(nexusJoined.token);
           nexusGuestSocket = nexusGuestConnection.socket;
           const reconnectedState = await nexusGuestConnection.initialState;
           assert.equal(reconnectedState.state.revision, 0);
           assert.equal(reconnectedState.seat, 'B');
+          const reconnectNotice = await reconnectedPresence;
+          assert.equal(reconnectNotice.type, 'presence');
+          assert.equal(reconnectNotice.seat, 'B');
+          assert.equal(reconnectNotice.connected, true);
 
           const nexusHostUpdate = nextMessage(nexusHostSocket);
           const nexusGuestUpdate = nextMessage(nexusGuestSocket);
