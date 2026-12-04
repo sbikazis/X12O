@@ -155,8 +155,13 @@ export class NexusRoom extends DurableObject {
     // first frame on every fresh socket remains the protocol's state message.
     server.send(JSON.stringify({ type: "state", state: publicNexusState(room.state), clock: room.clock, seat, protocol: 1 }));
     if (reconnected) {
-      // Notify the still-connected rival that this seat has returned.
-      this.broadcast({ type: "presence", seat, connected: true });
+      // Notify existing peers without placing a presence frame ahead of the
+      // reconnecting seat's initial state snapshot.
+      const encoded = JSON.stringify({ type: "presence", seat, connected: true });
+      for (const peer of this.ctx.getWebSockets()) {
+        if (peer === server || peer.readyState !== WebSocket.OPEN) continue;
+        try { peer.send(encoded); } catch { /* peer disconnected */ }
+      }
     }
     return new Response(null, { status: 101, webSocket: client });
   }
