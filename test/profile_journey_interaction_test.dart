@@ -30,12 +30,13 @@ void main() {
     ));
     await tester.tap(find.text('EDIT'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
 
     expect(find.text('EDIT PLAYER PROFILE'), findsOneWidget);
     final nameField = find.byType(TextField).first;
     await tester.enterText(nameField, 'Nexus Pilot');
     await tester.ensureVisible(find.text('SAVE PROFILE'));
+    await tester.pump();
     await tester.tap(find.text('SAVE PROFILE'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
