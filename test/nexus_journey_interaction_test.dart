@@ -22,7 +22,18 @@ void main() {
   testWidgets('NEXUS tutorial forward and back controls traverse all seven steps',
       (tester) async {
     configureTestView(tester);
-    await tester.pumpWidget(const MaterialApp(home: NexusTutorialScreen()));
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(builder: (context) => Scaffold(
+        body: Center(child: FilledButton(
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const NexusTutorialScreen(),
+          )),
+          child: const Text('OPEN GUIDE'),
+        )),
+      )),
+    ));
+    await tester.tap(find.text('OPEN GUIDE'));
+    await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('1 OF 7'), findsOneWidget);
     for (var step = 2; step <= 7; step++) {
