@@ -36,6 +36,8 @@ The current production build defaults to `https://x12o-match.pubget.workers.dev`
 | AND-08 | Create a Standard Nexus room and wait through the first 3-minute round | Both devices show the same round scorecard, enter the 30-second break, then show round 2 with the alternating starter |
 | AND-09 | During an active turn, do not act for 25 seconds | Server applies one automatic WAIT; both devices show the same revision and the action timer resets; repeated violations follow the documented forfeit policy |
 
+The online match UI now shows the rival as **OFFLINE** when the Worker broadcasts a disconnect, and clears that state on the reconnect broadcast. Confirm both transitions on Device A during AND-05.
+
 ## Evidence to record
 
 For each check, record pass/fail, Android model + OS version, app commit above, approximate local time, and a screenshot of the relevant match/result screen. For AND-05 and AND-06, record the disconnect/reconnect/forfeit messages on Device A. Redact room codes and player tokens before sharing logs.
