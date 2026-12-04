@@ -36,11 +36,19 @@ void main() {
     await tester.tap(find.text('OPEN GUIDE'));
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('1 OF 7'), findsOneWidget);
-    for (var step = 2; step <= 7; step++) {
+    expect(find.text('1 OF 6'), findsOneWidget);
+    for (var step = 2; step <= 3; step++) {
       await tester.tap(find.text('CONTINUE'));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('$step OF 7'), findsOneWidget);
+      expect(find.text('$step OF 6'), findsOneWidget);
+    }
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('2 OF 6'), findsOneWidget);
+    for (var step = 3; step <= 6; step++) {
+      await tester.tap(find.text('CONTINUE'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('$step OF 6'), findsOneWidget);
     }
 
     await tester.tap(find.text('I’M READY'));
@@ -58,8 +66,10 @@ void main() {
     final next = find.widgetWithText(FilledButton, 'NEXT: BETA FORCES');
     expect(tester.widget<FilledButton>(next).onPressed, isNull);
 
+    await tester.ensureVisible(find.text('VOID'));
     await tester.tap(find.text('VOID'));
     await tester.pump();
+    await tester.ensureVisible(find.text('TIDE'));
     await tester.tap(find.text('TIDE'));
     await tester.pump();
     expect(tester.widget<FilledButton>(next).onPressed, isNotNull);
@@ -68,8 +78,10 @@ void main() {
     await tester.pump();
     expect(find.text('BETA · SELECT TWO FORCES'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('NOVA'));
     await tester.tap(find.text('NOVA'));
     await tester.pump();
+    await tester.ensureVisible(find.text('LIFE'));
     await tester.tap(find.text('LIFE'));
     await tester.pump();
     await tester.tap(find.text('ENTER THE NEXUS'));
@@ -172,40 +184,48 @@ void main() {
   testWidgets('local Classic setup opens the Classic board', (tester) async {
     configureTestView(tester);
     await tester.pumpWidget(const MaterialApp(home: MatchSetupScreen()));
+    await tester.ensureVisible(find.text('LOCAL DUEL'));
     await tester.tap(find.text('LOCAL DUEL'));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.ensureVisible(find.text('CLASSIC'));
     await tester.tap(find.text('CLASSIC'));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 700));
     expect(find.byType(GameScreen), findsOneWidget);
   });
 
   testWidgets('local Dominion setup opens the Arena board', (tester) async {
     configureTestView(tester);
     await tester.pumpWidget(const MaterialApp(home: MatchSetupScreen()));
+    await tester.ensureVisible(find.text('LOCAL DUEL'));
     await tester.tap(find.text('LOCAL DUEL'));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.ensureVisible(find.text('DOMINION'));
     await tester.tap(find.text('DOMINION'));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 700));
     expect(find.byType(ArenaScreen), findsOneWidget);
   });
 
   testWidgets('online NEXUS setup opens the NEXUS room lobby', (tester) async {
     configureTestView(tester);
     await tester.pumpWidget(const MaterialApp(home: MatchSetupScreen()));
+    await tester.ensureVisible(find.text('ONLINE RIVAL'));
     await tester.tap(find.text('ONLINE RIVAL'));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.ensureVisible(find.text('X12O — THE NEXUS'));
     await tester.tap(find.text('X12O — THE NEXUS'));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 700));
     expect(find.byType(NexusOnlineLobbyScreen), findsOneWidget);
   });
 
   testWidgets('online Classic setup opens the legacy room lobby', (tester) async {
     configureTestView(tester);
     await tester.pumpWidget(const MaterialApp(home: MatchSetupScreen()));
+    await tester.ensureVisible(find.text('ONLINE RIVAL'));
     await tester.tap(find.text('ONLINE RIVAL'));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.ensureVisible(find.text('CLASSIC'));
     await tester.tap(find.text('CLASSIC'));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 700));
     expect(find.byType(OnlineLobbyScreen), findsOneWidget);
   });
 
@@ -216,8 +236,8 @@ void main() {
       home: NexusForceSelectionScreen(vsAi: true),
     ));
     await tester.tap(find.text('HOW TO PLAY'));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(NexusTutorialScreen), findsOneWidget);
-    expect(find.text('1 OF 7'), findsOneWidget);
+    expect(find.text('1 OF 6'), findsOneWidget);
   });
 }
