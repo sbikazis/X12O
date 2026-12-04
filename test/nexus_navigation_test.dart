@@ -31,9 +31,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.text('BUILD THE NEXUS.'), findsOneWidget);
-    await tester.ensureVisible(find.text('CHOOSE YOUR BATTLE'));
-    await tester.tap(find.text('CHOOSE YOUR BATTLE'));
-    await tester.pump(const Duration(milliseconds: 700));
+    final battleLabel = find.text('CHOOSE YOUR BATTLE');
+    await tester.ensureVisible(battleLabel);
+    final battleTapTarget = find.ancestor(of: battleLabel, matching: find.byType(InkWell)).first;
+    await tester.tap(battleTapTarget);
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.byType(MatchSetupScreen), findsOneWidget);
     expect(find.text('WHO WILL YOU FACE?'), findsOneWidget);
@@ -161,8 +163,8 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
     await tester.pump(const Duration(milliseconds: 600));
 
-    await tester.tap(find.byTooltip('ACCESSIBILITY & DISPLAY'));
-    await tester.pump(const Duration(milliseconds: 700));
+    await tester.tap(find.byIcon(Icons.accessibility_new_rounded));
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(AccessibilitySettingsScreen), findsOneWidget);
     await tester.pageBack();
     await tester.pump(const Duration(milliseconds: 500));
