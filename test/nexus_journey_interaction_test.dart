@@ -103,8 +103,12 @@ void main() {
     await tester.ensureVisible(find.text('LIFE'));
     await tapCardText(tester, 'LIFE');
     await tester.pump();
-    await tester.tap(find.text('ENTER THE NEXUS'));
-    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('2 / 2 SELECTED'), findsOneWidget);
+    final enterNexus = find.widgetWithText(FilledButton, 'ENTER THE NEXUS');
+    expect(tester.widget<FilledButton>(enterNexus).onPressed, isNotNull);
+    await tester.tap(enterNexus);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.byType(NexusMatchScreen), findsOneWidget);
     expect(find.byType(NexusBoardWidget), findsOneWidget);
