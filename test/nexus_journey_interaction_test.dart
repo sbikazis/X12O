@@ -40,12 +40,12 @@ void main() {
       )),
     ));
     await tester.tap(find.text('OPEN GUIDE'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.text('1 OF 6'), findsOneWidget);
     for (var step = 2; step <= 3; step++) {
       await tester.tap(find.text('CONTINUE'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 600));
       expect(find.text('$step OF 6'), findsOneWidget);
     }
     await tester.tap(find.byIcon(Icons.arrow_back_rounded));
@@ -58,7 +58,7 @@ void main() {
     }
 
     await tester.tap(find.text('I’M READY'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(NexusTutorialScreen), findsNothing);
   });
 
@@ -77,11 +77,11 @@ void main() {
     await tester.pump();
     await tester.ensureVisible(find.text('TIDE'));
     await tapCardText(tester, 'TIDE');
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(tester.widget<FilledButton>(next).onPressed, isNotNull);
 
     await tester.tap(next);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('BETA · SELECT TWO FORCES'), findsOneWidget);
 
     await tester.ensureVisible(find.text('NOVA'));
@@ -192,10 +192,10 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: MatchSetupScreen()));
     await tester.ensureVisible(find.text('LOCAL DUEL'));
     await tapCardText(tester, 'LOCAL DUEL');
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.ensureVisible(find.text('CLASSIC'));
     await tapCardText(tester, 'CLASSIC');
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(GameScreen), findsOneWidget);
   });
 
@@ -216,7 +216,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: MatchSetupScreen()));
     await tester.ensureVisible(find.text('ONLINE RIVAL'));
     await tapCardText(tester, 'ONLINE RIVAL');
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.ensureVisible(find.text('X12O — THE NEXUS'));
     await tapCardText(tester, 'X12O — THE NEXUS');
     await tester.pump(const Duration(milliseconds: 700));
@@ -228,7 +228,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: MatchSetupScreen()));
     await tester.ensureVisible(find.text('ONLINE RIVAL'));
     await tester.tap(find.text('ONLINE RIVAL'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.ensureVisible(find.text('CLASSIC'));
     await tester.tap(find.text('CLASSIC'));
     await tester.pump(const Duration(milliseconds: 700));

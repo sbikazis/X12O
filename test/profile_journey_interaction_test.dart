@@ -47,9 +47,9 @@ void main() {
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.tap(find.text('SAVE PROFILE'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('x12o_profile_name'), 'Nexus Pilot');
