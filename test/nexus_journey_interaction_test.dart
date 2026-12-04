@@ -215,8 +215,7 @@ void main() {
     configureTestView(tester);
     await tester.pumpWidget(const MaterialApp(home: MatchSetupScreen()));
     await tester.ensureVisible(find.text('LOCAL DUEL'));
-    await tester.tap(find.text('LOCAL DUEL'));
-    await tester.pump(const Duration(milliseconds: 600));
+    await tapCardText(tester, 'LOCAL DUEL');
     await tester.ensureVisible(find.text('DOMINION'));
     await tapCardText(tester, 'DOMINION');
     await tester.pump(const Duration(milliseconds: 700));
@@ -239,11 +238,9 @@ void main() {
     configureTestView(tester);
     await tester.pumpWidget(const MaterialApp(home: MatchSetupScreen()));
     await tester.ensureVisible(find.text('ONLINE RIVAL'));
-    await tester.tap(find.text('ONLINE RIVAL'));
-    await tester.pump(const Duration(milliseconds: 600));
+    await tapCardText(tester, 'ONLINE RIVAL');
     await tester.ensureVisible(find.text('CLASSIC'));
-    await tester.tap(find.text('CLASSIC'));
-    await tester.pump(const Duration(milliseconds: 700));
+    await tapCardText(tester, 'CLASSIC');
     expect(find.byType(OnlineLobbyScreen), findsOneWidget);
   });
 
