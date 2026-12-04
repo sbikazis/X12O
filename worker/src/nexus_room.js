@@ -144,16 +144,20 @@ export class NexusRoom extends DurableObject {
     server.serializeAttachment({ seat });
     this.ctx.acceptWebSocket(server);
     // A reconnect restores the same authenticated seat and cancels its grace timer.
-    if (room.disconnectedAt?.[seat] != null) {
+    const reconnected = room.disconnectedAt?.[seat] != null;
+    if (reconnected) {
       room.disconnectedAt[seat] = null;
       this.recordEvent(room, "player_reconnected", seat, {}, Date.now());
       this.save(room);
       await this.scheduleAlarm(room);
-      // Notify the still-connected rival; the returning client receives the
-      // authoritative state snapshot immediately below.
+    }
+    // Send the returning seat its snapshot before presence broadcasts so the
+    // first frame on every fresh socket remains the protocol's state message.
+    server.send(JSON.stringify({ type: "state", state: publicNexusState(room.state), clock: room.clock, seat, protocol: 1 }));
+    if (reconnected) {
+      // Notify the still-connected rival that this seat has returned.
       this.broadcast({ type: "presence", seat, connected: true });
     }
-    server.send(JSON.stringify({ type: "state", state: publicNexusState(room.state), clock: room.clock, seat, protocol: 1 }));
     return new Response(null, { status: 101, webSocket: client });
   }
 
