@@ -118,11 +118,13 @@ class AccessibilitySettingsScreen extends StatelessWidget {
                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                 ),
               ),
-              Switch.adaptive(
-                value: enabled,
-                activeColor: Palette.lime,
-                onChanged: onChanged,
-                semanticLabel: title,
+              Semantics(
+                label: title,
+                child: Switch.adaptive(
+                  value: enabled,
+                  activeColor: Palette.lime,
+                  onChanged: onChanged,
+                ),
               ),
             ],
           ),
