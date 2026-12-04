@@ -26,5 +26,6 @@ void main() {
     );
     final node = tester.getSemantics(find.byType(NexusBoardWidget));
     expect(node.getSemanticsData().customSemanticsActionIds, hasLength(37));
+    semantics.dispose();
   });
 }
