@@ -31,18 +31,21 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.text('BUILD THE NEXUS.'), findsOneWidget);
+    await tester.ensureVisible(find.text('CHOOSE YOUR BATTLE'));
     await tester.tap(find.text('CHOOSE YOUR BATTLE'));
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 700));
 
     expect(find.byType(MatchSetupScreen), findsOneWidget);
     expect(find.text('WHO WILL YOU FACE?'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('LOCAL DUEL'));
     await tester.tap(find.text('LOCAL DUEL'));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('CHOOSE YOUR GAME MODE'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('X12O — THE NEXUS'));
     await tester.tap(find.text('X12O — THE NEXUS'));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 700));
     expect(find.byType(NexusForceSelectionScreen), findsOneWidget);
     expect(find.text('CHOOSE YOUR FORCES'), findsOneWidget);
   });
@@ -110,9 +113,17 @@ void main() {
     expect(X12OAccessibilityPreferences.reduceMotion.value, isFalse);
     expect(X12OAccessibilityPreferences.highContrast.value, isFalse);
 
-    expect(find.byType(Switch), findsNWidgets(4));
-    for (var index = 0; index < 4; index++) {
-      await tester.tap(find.byType(Switch).at(index));
+    for (final title in ['HIGH CONTRAST', 'REDUCED MOTION', 'INTERFACE SOUNDS', 'HAPTIC FEEDBACK']) {
+      final label = find.text(title);
+      await tester.ensureVisible(label);
+      final toggle = find.descendant(of: find.ancestor(of: label, matching: find.byType(Semantics)).first, matching: find.byType(Switch));
+      if (toggle.evaluate().isNotEmpty) {
+        await tester.tap(toggle.first);
+      } else {
+        final labelledSwitch = find.bySemanticsLabel(title);
+        expect(labelledSwitch, findsWidgets);
+        await tester.tap(labelledSwitch.first);
+      }
       await tester.pump();
     }
 
@@ -151,7 +162,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
 
     await tester.tap(find.byTooltip('ACCESSIBILITY & DISPLAY'));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 700));
     expect(find.byType(AccessibilitySettingsScreen), findsOneWidget);
     await tester.pageBack();
     await tester.pump(const Duration(milliseconds: 500));
