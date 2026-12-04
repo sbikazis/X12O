@@ -2,6 +2,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:x12o/online/nexus_online_client.dart';
 
 void main() {
+  group('NEXUS presence updates', () {
+    test('only updates the matching seat and preserves reconnect state', () {
+      expect(nexusPresenceForSeat({'type': 'presence', 'seat': 'B', 'connected': false}, 'B'), false);
+      expect(nexusPresenceForSeat({'type': 'presence', 'seat': 'B', 'connected': true}, 'B'), true);
+      expect(nexusPresenceForSeat({'type': 'presence', 'seat': 'A', 'connected': false}, 'B'), isNull);
+      expect(nexusPresenceForSeat({'type': 'state', 'seat': 'B'}, 'B'), isNull);
+    });
+  });
+
   group('NexusReplayData', () {
     test('parses versioned event streams in their authoritative order', () {
       final replay = NexusReplayData.fromJson({
