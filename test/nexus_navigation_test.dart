@@ -34,19 +34,19 @@ void main() {
     final battleLabel = find.text('CHOOSE YOUR BATTLE');
     await tester.ensureVisible(battleLabel);
     await tester.tap(battleLabel);
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.byType(MatchSetupScreen), findsOneWidget);
     expect(find.text('WHO WILL YOU FACE?'), findsOneWidget);
 
     await tester.ensureVisible(find.text('LOCAL DUEL'));
     await tester.tap(find.text('LOCAL DUEL'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('CHOOSE YOUR GAME MODE'), findsOneWidget);
 
     await tester.ensureVisible(find.text('X12O — THE NEXUS'));
     await tester.tap(find.text('X12O — THE NEXUS'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(NexusForceSelectionScreen), findsOneWidget);
     expect(find.text('CHOOSE YOUR FORCES'), findsOneWidget);
   });
@@ -87,12 +87,12 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(const MaterialApp(home: NexusTrialsScreen()));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.text('PROVE YOUR\nCOMMAND OF THE NEXUS.'), findsOneWidget);
     expect(find.text('FIRST CONTACT'), findsOneWidget);
     await tester.tap(find.text('FIRST CONTACT'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.text('FIELD OPERATION'), findsOneWidget);
     expect(find.text('DEPLOY onto the highlighted outer Relay at (2, 0).'),
@@ -144,7 +144,7 @@ void main() {
     expect(prefs.getBool('x12o_haptics_enabled'), isFalse);
 
     await tester.tap(find.text('RESET ACCESSIBILITY SETTINGS'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(X12OAccessibilityPreferences.highContrast.value, isFalse);
     expect(X12OAccessibilityPreferences.reduceMotion.value, isFalse);
     expect(X12OAccessibilityPreferences.soundEnabled.value, isTrue);
@@ -163,7 +163,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
 
     await tester.tap(find.byIcon(Icons.accessibility_new_rounded));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(AccessibilitySettingsScreen), findsOneWidget);
     await tester.pageBack();
     await tester.pump(const Duration(milliseconds: 500));
