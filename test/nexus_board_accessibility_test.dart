@@ -7,9 +7,8 @@ void main() {
   testWidgets('NEXUS board exposes a labelled 37-cell semantic surface',
       (tester) async {
     final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
-
-    await tester.pumpWidget(MaterialApp(
+    try {
+      await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: Center(
           child: NexusBoardWidget(
@@ -25,6 +24,9 @@ void main() {
       findsOneWidget,
     );
     final node = tester.getSemantics(find.byType(NexusBoardWidget));
-    expect(node.getSemanticsData().customSemanticsActionIds, hasLength(37));
+      expect(node.getSemanticsData().customSemanticsActionIds, hasLength(37));
+    } finally {
+      semantics.dispose();
+    }
   });
 }
