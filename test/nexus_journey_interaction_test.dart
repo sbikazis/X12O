@@ -109,6 +109,40 @@ void main() {
     expect(find.text('BETA'), findsWidgets);
   });
 
+
+  testWidgets('NEXUS match guide, surrender confirmation and restart controls work',
+      (tester) async {
+    configureTestView(tester);
+    await tester.pumpWidget(MaterialApp(
+      home: NexusMatchScreen(
+        selectedForces: const {
+          NexusPlayer.alpha: {NexusForce.voidForce, NexusForce.tide},
+          NexusPlayer.beta: {NexusForce.nova, NexusForce.life},
+        },
+        format: NexusMatchFormat.quickRift,
+      ),
+    ));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await tester.tap(find.byTooltip('Open field guide'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(NexusTutorialScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.byTooltip('Surrender match'));
+    await tester.pump();
+    expect(find.text('SURRENDER THIS MATCH?'), findsOneWidget);
+    await tester.tap(find.text('KEEP PLAYING'));
+    await tester.pump();
+    expect(find.text('THE NEXUS'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Restart local match'));
+    await tester.pump();
+    expect(find.text('END TURN'), findsOneWidget);
+    expect(find.text('WAIT'), findsOneWidget);
+  });
+
   testWidgets('NEXUS online lobby exposes room and public-match actions',
       (tester) async {
     configureTestView(tester);
