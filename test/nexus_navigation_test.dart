@@ -132,7 +132,7 @@ void main() {
     expect(prefs.getBool('x12o_haptics_enabled'), isFalse);
 
     await tester.tap(find.text('RESET ACCESSIBILITY SETTINGS'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(X12OAccessibilityPreferences.highContrast.value, isFalse);
     expect(X12OAccessibilityPreferences.reduceMotion.value, isFalse);
     expect(X12OAccessibilityPreferences.soundEnabled.value, isTrue);
