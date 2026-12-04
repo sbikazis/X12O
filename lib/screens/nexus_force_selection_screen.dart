@@ -36,6 +36,13 @@ class _NexusForceSelectionScreenState extends State<NexusForceSelectionScreen> {
   Set<NexusForce> get _current =>
       _selecting == NexusPlayer.alpha ? _alpha : _beta;
 
+  bool get _canContinue {
+    if (widget.vsAi) return _alpha.length == 2;
+    return _selecting == NexusPlayer.alpha
+        ? _alpha.length == 2
+        : _beta.length == 2;
+  }
+
   void _toggle(NexusForce force) {
     setState(() {
       if (_current.contains(force)) {
@@ -255,10 +262,7 @@ class _NexusForceSelectionScreenState extends State<NexusForceSelectionScreen> {
                 width: double.infinity,
                 height: 50,
                 child: FilledButton(
-                  onPressed: _alpha.length == 2 &&
-                      (widget.vsAi || (_selecting == NexusPlayer.beta && _beta.length == 2))
-                      ? _continue
-                      : null,
+                  onPressed: _canContinue ? _continue : null,
                   style: FilledButton.styleFrom(
                     backgroundColor: Palette.lime,
                     foregroundColor: Palette.ink,

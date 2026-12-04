@@ -70,6 +70,7 @@ void main() {
     }
 
     await tester.tap(find.text('I’M READY'));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(NexusTutorialScreen), findsNothing);
   });
