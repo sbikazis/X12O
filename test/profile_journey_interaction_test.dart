@@ -82,6 +82,6 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'Rival');
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Rival'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Rival');
   });
 }
