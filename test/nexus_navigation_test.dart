@@ -26,7 +26,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
 
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.text('BUILD THE NEXUS.'), findsOneWidget);
     await tester.tap(find.text('CHOOSE YOUR BATTLE'));
@@ -108,8 +108,8 @@ void main() {
     expect(X12OAccessibilityPreferences.reduceMotion.value, isFalse);
     expect(X12OAccessibilityPreferences.highContrast.value, isFalse);
 
-    await tester.tap(find.text('REDUCED MOTION'));
-    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Switch).at(1));
+    await tester.pump();
     expect(X12OAccessibilityPreferences.reduceMotion.value, isTrue);
 
     await X12OAccessibilityPreferences.setTextScale(1.2);
