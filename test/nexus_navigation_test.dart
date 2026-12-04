@@ -33,21 +33,20 @@ void main() {
     expect(find.text('BUILD THE NEXUS.'), findsOneWidget);
     final battleLabel = find.text('CHOOSE YOUR BATTLE');
     await tester.ensureVisible(battleLabel);
-    final battleTapTarget = find.ancestor(of: battleLabel, matching: find.byType(InkWell)).first;
-    await tester.tap(battleTapTarget);
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.tap(battleLabel);
+    await tester.pumpAndSettle();
 
     expect(find.byType(MatchSetupScreen), findsOneWidget);
     expect(find.text('WHO WILL YOU FACE?'), findsOneWidget);
 
     await tester.ensureVisible(find.text('LOCAL DUEL'));
     await tester.tap(find.text('LOCAL DUEL'));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
     expect(find.text('CHOOSE YOUR GAME MODE'), findsOneWidget);
 
     await tester.ensureVisible(find.text('X12O — THE NEXUS'));
     await tester.tap(find.text('X12O — THE NEXUS'));
-    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pumpAndSettle();
     expect(find.byType(NexusForceSelectionScreen), findsOneWidget);
     expect(find.text('CHOOSE YOUR FORCES'), findsOneWidget);
   });
@@ -164,7 +163,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
 
     await tester.tap(find.byIcon(Icons.accessibility_new_rounded));
-    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
     expect(find.byType(AccessibilitySettingsScreen), findsOneWidget);
     await tester.pageBack();
     await tester.pump(const Duration(milliseconds: 500));

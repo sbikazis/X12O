@@ -42,11 +42,14 @@ void main() {
     final nameField = find.byType(TextField).first;
     await tester.enterText(nameField, 'Nexus Pilot');
     final saveButton = find.byType(FilledButton).last;
-    await tester.ensureVisible(saveButton);
-    await tester.pump();
-    await tester.tap(saveButton);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.scrollUntilVisible(
+      saveButton,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('SAVE PROFILE'));
+    await tester.pumpAndSettle();
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('x12o_profile_name'), 'Nexus Pilot');
