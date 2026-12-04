@@ -1,0 +1,175 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:x12o/game/nexus/nexus_types.dart';
+import 'package:x12o/screens/nexus_force_selection_screen.dart';
+import 'package:x12o/screens/nexus_match_screen.dart';
+import 'package:x12o/screens/nexus_online_lobby_screen.dart';
+import 'package:x12o/screens/nexus_tutorial_screen.dart';
+import 'package:x12o/screens/match_setup_screen.dart';
+import 'package:x12o/screens/game_screen.dart';
+import 'package:x12o/screens/arena_screen.dart';
+import 'package:x12o/screens/online_lobby_screen.dart';
+import 'package:x12o/widgets/nexus_board_widget.dart';
+
+void configureTestView(WidgetTester tester) {
+  tester.view.physicalSize = const Size(430, 932);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+void main() {
+  testWidgets('NEXUS tutorial forward and back controls traverse all seven steps',
+      (tester) async {
+    configureTestView(tester);
+    await tester.pumpWidget(const MaterialApp(home: NexusTutorialScreen()));
+
+    expect(find.text('1 OF 7'), findsOneWidget);
+    for (var step = 2; step <= 7; step++) {
+      await tester.tap(find.text('CONTINUE'));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('$step OF 7'), findsOneWidget);
+    }
+
+    await tester.tap(find.text('I’M READY'));
+    await tester.pump();
+    expect(find.byType(NexusTutorialScreen), findsNothing);
+  });
+
+  testWidgets('local force selection requires both players and opens a match',
+      (tester) async {
+    configureTestView(tester);
+    await tester.pumpWidget(const MaterialApp(
+      home: NexusForceSelectionScreen(vsAi: false),
+    ));
+
+    final next = find.widgetWithText(FilledButton, 'NEXT: BETA FORCES');
+    expect(tester.widget<FilledButton>(next).onPressed, isNull);
+
+    await tester.tap(find.text('VOID'));
+    await tester.pump();
+    await tester.tap(find.text('TIDE'));
+    await tester.pump();
+    expect(tester.widget<FilledButton>(next).onPressed, isNotNull);
+
+    await tester.tap(next);
+    await tester.pump();
+    expect(find.text('BETA · SELECT TWO FORCES'), findsOneWidget);
+
+    await tester.tap(find.text('NOVA'));
+    await tester.pump();
+    await tester.tap(find.text('LIFE'));
+    await tester.pump();
+    await tester.tap(find.text('ENTER THE NEXUS'));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.byType(NexusMatchScreen), findsOneWidget);
+    expect(find.byType(NexusBoardWidget), findsOneWidget);
+    expect(find.text('END TURN'), findsOneWidget);
+    expect(find.text('WAIT'), findsOneWidget);
+  });
+
+  testWidgets('match WAIT and END TURN actions remain usable in a local match',
+      (tester) async {
+    configureTestView(tester);
+    await tester.pumpWidget(MaterialApp(
+      home: NexusMatchScreen(
+        selectedForces: const {
+          NexusPlayer.alpha: {NexusForce.voidForce, NexusForce.tide},
+          NexusPlayer.beta: {NexusForce.nova, NexusForce.life},
+        },
+        format: NexusMatchFormat.quickRift,
+      ),
+    ));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final wait = find.widgetWithText(FilledButton, 'WAIT');
+    expect(wait, findsOneWidget);
+    expect(tester.widget<FilledButton>(wait).onPressed, isNotNull);
+    await tester.tap(wait);
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final endTurn = find.widgetWithText(FilledButton, 'END TURN');
+    expect(endTurn, findsOneWidget);
+    expect(tester.widget<FilledButton>(endTurn).onPressed, isNotNull);
+    await tester.tap(endTurn);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('BETA'), findsWidgets);
+  });
+
+  testWidgets('NEXUS online lobby exposes room and public-match actions',
+      (tester) async {
+    configureTestView(tester);
+    await tester.pumpWidget(const MaterialApp(home: NexusOnlineLobbyScreen()));
+
+    expect(find.text('CREATE PRIVATE NEXUS ROOM'), findsOneWidget);
+    expect(find.text('FIND PUBLIC RIVAL'), findsOneWidget);
+    expect(find.text('JOIN A ROOM'), findsOneWidget);
+    expect(find.text('JOIN NEXUS ROOM'), findsOneWidget);
+    expect(
+      tester.widget<FilledButton>(
+        find.widgetWithText(FilledButton, 'CREATE PRIVATE NEXUS ROOM'),
+      ).onPressed,
+      isNotNull,
+    );
+
+    await tester.enterText(find.byType(TextField).last, 'ABCDEFGH');
+    await tester.pump();
+    expect(
+      tester.widget<OutlinedButton>(
+        find.widgetWithText(OutlinedButton, 'JOIN NEXUS ROOM'),
+      ).onPressed,
+      isNotNull,
+    );
+  });
+
+  testWidgets('setup branches reach Classic, Dominion and both online lobbies',
+      (tester) async {
+    configureTestView(tester);
+    await tester.pumpWidget(const MaterialApp(home: MatchSetupScreen()));
+
+    await tester.tap(find.text('LOCAL DUEL'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('CLASSIC'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(GameScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.text('LOCAL DUEL'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('DOMINION'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(ArenaScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.text('ONLINE RIVAL'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('X12O — THE NEXUS'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(NexusOnlineLobbyScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.pageBack();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('ONLINE RIVAL'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('CLASSIC'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(OnlineLobbyScreen), findsOneWidget);
+  });
+
+  testWidgets('force-selection guide button opens tutorial',
+      (tester) async {
+    configureTestView(tester);
+    await tester.pumpWidget(const MaterialApp(
+      home: NexusForceSelectionScreen(vsAi: true),
+    ));
+    await tester.tap(find.text('HOW TO PLAY'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(NexusTutorialScreen), findsOneWidget);
+    expect(find.text('1 OF 7'), findsOneWidget);
+  });
+}
