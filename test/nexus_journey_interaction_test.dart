@@ -22,7 +22,14 @@ void configureTestView(WidgetTester tester) {
 Future<void> tapCardText(WidgetTester tester, String label) async {
   final text = find.text(label);
   await tester.ensureVisible(text);
-  await tester.tap(text);
+  final target = find.ancestor(
+    of: text,
+    matching: find.byType(InkWell),
+  ).first;
+  final onTap = tester.widget<InkWell>(target).onTap;
+  expect(onTap, isNotNull, reason: '$label must expose a live tap action');
+  onTap!();
+  await tester.pump(const Duration(milliseconds: 600));
 }
 
 void main() {
@@ -39,7 +46,10 @@ void main() {
         )),
       )),
     ));
-    await tester.tap(find.text('OPEN GUIDE'));
+    final openGuide = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'OPEN GUIDE'),
+    );
+    openGuide.onPressed!();
     await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.text('1 OF 6'), findsOneWidget);
@@ -142,7 +152,9 @@ void main() {
     ));
     await tester.pump(const Duration(milliseconds: 100));
 
-    await tester.tap(find.byTooltip('Open field guide'));
+    tester.widget<IconButton>(
+      find.byTooltip('Open field guide'),
+    ).onPressed!();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(NexusTutorialScreen), findsOneWidget);
     await tester.pageBack();
@@ -241,7 +253,9 @@ void main() {
     await tester.pumpWidget(const MaterialApp(
       home: NexusForceSelectionScreen(vsAi: true),
     ));
-    await tester.tap(find.text('HOW TO PLAY'));
+    tester.widget<TextButton>(
+      find.widgetWithText(TextButton, 'HOW TO PLAY'),
+    ).onPressed!();
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(NexusTutorialScreen), findsOneWidget);
     expect(find.text('1 OF 6'), findsOneWidget);

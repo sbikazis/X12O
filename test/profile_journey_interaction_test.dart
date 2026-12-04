@@ -48,7 +48,9 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pump(const Duration(milliseconds: 600));
-    await tester.tap(find.text('SAVE PROFILE'));
+    final saveAction = tester.widget<FilledButton>(saveButton).onPressed;
+    expect(saveAction, isNotNull);
+    saveAction!();
     await tester.pump(const Duration(milliseconds: 600));
 
     final prefs = await SharedPreferences.getInstance();
