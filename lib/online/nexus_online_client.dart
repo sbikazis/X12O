@@ -11,7 +11,9 @@ const _nexusApiBase = 'https://x12o-match.pubget.workers.dev';
 /// Returns the connection state for [seat], or null for unrelated messages.
 bool? nexusPresenceForSeat(Map<String, dynamic> message, String seat) {
   if (message['type'] != 'presence' || message['seat'] != seat ||
-      message['connected'] is! bool) return null;
+      message['connected'] is! bool) {
+    return null;
+  }
   return message['connected'] as bool;
 }
 
