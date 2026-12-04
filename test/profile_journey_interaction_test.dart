@@ -30,7 +30,9 @@ void main() {
     ));
     await tester.tap(find.text('EDIT'));
     await tester.pump();
-    await tester.pumpAndSettle();
+    // Profile loading is asynchronous; use a bounded pump because the loading
+    // indicator animates continuously while the preference future is pending.
+    await tester.pump(const Duration(seconds: 1));
 
     expect(find.text('EDIT PLAYER PROFILE'), findsOneWidget);
     final nameField = find.byType(TextField).first;
