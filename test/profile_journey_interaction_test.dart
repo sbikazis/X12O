@@ -41,9 +41,10 @@ void main() {
     expect(find.byType(TextField), findsWidgets);
     final nameField = find.byType(TextField).first;
     await tester.enterText(nameField, 'Nexus Pilot');
-    await tester.ensureVisible(find.text('SAVE PROFILE'));
+    final saveButton = find.byType(FilledButton).last;
+    await tester.ensureVisible(saveButton);
     await tester.pump();
-    await tester.tap(find.text('SAVE PROFILE'));
+    await tester.tap(saveButton);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
 
