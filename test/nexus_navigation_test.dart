@@ -108,16 +108,19 @@ void main() {
     expect(X12OAccessibilityPreferences.reduceMotion.value, isFalse);
     expect(X12OAccessibilityPreferences.highContrast.value, isFalse);
 
-    await tester.tap(find.byType(Switch).at(1));
-    await tester.pump();
-    expect(X12OAccessibilityPreferences.reduceMotion.value, isTrue);
+    expect(find.byType(Switch), findsNWidgets(4));
+    for (var index = 0; index < 4; index++) {
+      await tester.tap(find.byType(Switch).at(index));
+      await tester.pump();
+    }
 
     await X12OAccessibilityPreferences.setTextScale(1.2);
-    await X12OAccessibilityPreferences.setHighContrast(true);
-    await X12OAccessibilityPreferences.setSoundEnabled(false);
-    await X12OAccessibilityPreferences.setHapticsEnabled(false);
     await tester.pump();
     expect(X12OAccessibilityPreferences.textScale.value, 1.2);
+    expect(X12OAccessibilityPreferences.highContrast.value, isTrue);
+    expect(X12OAccessibilityPreferences.reduceMotion.value, isTrue);
+    expect(X12OAccessibilityPreferences.soundEnabled.value, isFalse);
+    expect(X12OAccessibilityPreferences.hapticsEnabled.value, isFalse);
 
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool('x12o_reduce_motion'), isTrue);
@@ -125,6 +128,13 @@ void main() {
     expect(prefs.getBool('x12o_high_contrast'), isTrue);
     expect(prefs.getBool('x12o_sound_enabled'), isFalse);
     expect(prefs.getBool('x12o_haptics_enabled'), isFalse);
+
+    await tester.tap(find.text('RESET ACCESSIBILITY SETTINGS'));
+    await tester.pump();
+    expect(X12OAccessibilityPreferences.highContrast.value, isFalse);
+    expect(X12OAccessibilityPreferences.reduceMotion.value, isFalse);
+    expect(X12OAccessibilityPreferences.soundEnabled.value, isTrue);
+    expect(X12OAccessibilityPreferences.hapticsEnabled.value, isTrue);
   });
 
 }
