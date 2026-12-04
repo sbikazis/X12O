@@ -91,7 +91,7 @@ void main() {
     await tapCardText(tester, 'LIFE');
     await tester.pump();
     await tester.tap(find.text('ENTER THE NEXUS'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
 
     expect(find.byType(NexusMatchScreen), findsOneWidget);
     expect(find.byType(NexusBoardWidget), findsOneWidget);
@@ -143,7 +143,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
 
     await tester.tap(find.byTooltip('Open field guide'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(NexusTutorialScreen), findsOneWidget);
     await tester.pageBack();
     await tester.pump(const Duration(milliseconds: 300));
