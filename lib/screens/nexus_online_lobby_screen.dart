@@ -219,6 +219,7 @@ class _NexusOnlineLobbyScreenState extends State<NexusOnlineLobbyScreen> {
           }).toList()),
           const SizedBox(height: 20),
           DropdownButtonFormField<String>(
+            isExpanded: true,
             value: _format,
             dropdownColor: Palette.panel,
             decoration: const InputDecoration(labelText: 'MATCH FORMAT', border: OutlineInputBorder()),
