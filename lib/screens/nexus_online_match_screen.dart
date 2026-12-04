@@ -29,6 +29,7 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
   DateTime _clockReceivedAt = DateTime.now();
   Timer? _ticker;
   bool _connecting = true;
+  bool _rivalConnected = true;
   String? _connectionError;
   NexusActionKind _actionKind = NexusActionKind.deploy;
   NexusForce? _selectedForce;
@@ -223,6 +224,11 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
   }
 
   void _onMessage(Map<String, dynamic> message) {
+    final rivalPresence = nexusPresenceForSeat(message, _rival.shortCode);
+    if (rivalPresence != null) {
+      if (mounted) setState(() => _rivalConnected = rivalPresence);
+      return;
+    }
     if (message['type'] == 'state' && message['state'] is Map) {
       final clock = message['clock'] is Map
           ? Map<String, dynamic>.from(message['clock'] as Map)
@@ -472,7 +478,7 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
             child: Row(children: [
               Expanded(child: _playerCard(myName, _mySeat, _myTurn)),
               const SizedBox(width: 8),
-              Expanded(child: _playerCard(rivalName, _rival, !_myTurn && !_state.finished)),
+              Expanded(child: _playerCard(rivalName, _rival, !_myTurn && !_state.finished, connected: _rivalConnected)),
             ]),
           ),
           Padding(
@@ -592,7 +598,7 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
     );
   }
 
-  Widget _playerCard(String name, NexusPlayer player, bool active) => Container(
+  Widget _playerCard(String name, NexusPlayer player, bool active, {bool connected = true}) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
     decoration: BoxDecoration(
       color: Palette.panel,
@@ -601,9 +607,15 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
     ),
     child: Row(children: [
       Container(width: 8, height: 8, decoration: BoxDecoration(
-        color: player == NexusPlayer.alpha ? Palette.cyan : Palette.coral,
+        color: connected
+            ? (player == NexusPlayer.alpha ? Palette.cyan : Palette.coral)
+            : Palette.coral,
         shape: BoxShape.circle,
       )),
+      if (!connected) ...[
+        const SizedBox(width: 5),
+        const Text('OFFLINE', style: TextStyle(color: Palette.coral, fontSize: 7, fontWeight: FontWeight.w900)),
+      ],
       const SizedBox(width: 7),
       Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis,
         style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900))),
