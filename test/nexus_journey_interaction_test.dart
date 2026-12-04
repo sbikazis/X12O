@@ -123,37 +123,39 @@ void main() {
     );
   });
 
-  testWidgets('setup branches reach Classic, Dominion and both online lobbies',
-      (tester) async {
+  testWidgets('local Classic setup opens the Classic board', (tester) async {
     configureTestView(tester);
     await tester.pumpWidget(const MaterialApp(home: MatchSetupScreen()));
-
     await tester.tap(find.text('LOCAL DUEL'));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('CLASSIC'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(GameScreen), findsOneWidget);
-    await tester.pageBack();
-    await tester.pump(const Duration(milliseconds: 300));
+  });
 
+  testWidgets('local Dominion setup opens the Arena board', (tester) async {
+    configureTestView(tester);
+    await tester.pumpWidget(const MaterialApp(home: MatchSetupScreen()));
     await tester.tap(find.text('LOCAL DUEL'));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('DOMINION'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(ArenaScreen), findsOneWidget);
-    await tester.pageBack();
-    await tester.pump(const Duration(milliseconds: 300));
+  });
 
+  testWidgets('online NEXUS setup opens the NEXUS room lobby', (tester) async {
+    configureTestView(tester);
+    await tester.pumpWidget(const MaterialApp(home: MatchSetupScreen()));
     await tester.tap(find.text('ONLINE RIVAL'));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('X12O — THE NEXUS'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(NexusOnlineLobbyScreen), findsOneWidget);
-    await tester.pageBack();
-    await tester.pump(const Duration(milliseconds: 300));
+  });
 
-    await tester.pageBack();
-    await tester.pump(const Duration(milliseconds: 300));
+  testWidgets('online Classic setup opens the legacy room lobby', (tester) async {
+    configureTestView(tester);
+    await tester.pumpWidget(const MaterialApp(home: MatchSetupScreen()));
     await tester.tap(find.text('ONLINE RIVAL'));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('CLASSIC'));
