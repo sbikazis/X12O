@@ -1,16 +1,14 @@
 # NEXUS Android Two-Device Online Release Gate
 
-Status: **prepared; physical-device execution still required**.
+Status: **automated server/client coverage is being strengthened; physical-device execution remains an explicit release gate**.
 
 ## Candidate build
 
 - Branch: `main`
-- Commit: `fe6cd0c7cc6ecbacee148779c1ada36e910b0812`
-- CI: [Flutter CI run 46976995810](https://github.com/sbikazis/X12O/actions/runs/46976995810)
-- Artifact: `x12o-release-apk` (release APK, 28,595,102 bytes; retained until 2026-12-16)
-- Worker integration evidence: [Worker CI run 46976184144](https://github.com/sbikazis/X12O/actions/runs/46976184144)
+- Candidate commit and APK are intentionally not pinned until the latest Flutter CI run passes analysis, all tests and Android Release build.
+- Latest candidate runs: [Flutter Actions](https://github.com/sbikazis/X12O/actions) · [Worker Actions](https://github.com/sbikazis/X12O/actions)
 
-Download the APK from the Flutter CI run's **Artifacts** section. Install this exact APK on both Android devices; do not mix builds.
+After CI is green, download the `x12o-release-apk` artifact from that exact Flutter run and install the same APK on both Android devices. Do not mix builds or use an older artifact.
 
 ## Important environment note
 
@@ -28,13 +26,15 @@ The current production build defaults to `https://x12o-match.pubget.workers.dev`
 
 | ID | Action | Pass condition |
 |---|---|---|
-| AND-01 | Device A creates a private room; Device B joins using its 8-character code | Both enter the same match; seats are A and B |
-| AND-02 | A performs one legal action | Both devices receive the same authoritative board, active seat, and revision |
-| AND-03 | B performs one legal action | A receives the same new state; no duplicate or stale action is applied |
-| AND-04 | Put B in background for 10 seconds, then foreground it | Match remains usable; state is current and no duplicate move appears |
-| AND-05 | Disable B's network for less than 45 seconds, then restore it | A sees B disconnect and reconnect; B resumes the same match and latest server state |
-| AND-06 | Make B the active seat, then disable B's network and keep it offline beyond the 45-second grace | Server ends the match with `disconnect_forfeit`; A is the winner |
-| AND-07 | Open the saved NEXUS replay from the participating profile | Replay contains disconnect/reconnect where applicable, actions, forfeit, and final `match_finished` event |
+| AND-01 | Device A creates a private room; Device B joins using its 8-character code | Both enter the same match with opposite seats, correct names/forces, and the same match ID |
+| AND-02 | A performs a legal deploy; B performs a legal action on B's turn | Both devices show identical authoritative state, revision, active seat, and clock after each action |
+| AND-03 | Send a stale action by reconnecting an older client session if reproducible | Server rejects it; client resynchronizes to the current revision without duplicating a move |
+| AND-04 | Put B in background for 10 seconds, then foreground it | Match resumes with the latest board, clock, and turn; no duplicate action appears |
+| AND-05 | Disable B's network for less than 45 seconds, then restore it | A sees B go OFFLINE then return ONLINE; B resumes the same match and authoritative snapshot |
+| AND-06 | In an Endless Convergence room, make B the active seat, disable B's network and keep it offline beyond 45 seconds | Server ends with `disconnect_forfeit`; A sees the result and B's replay is saved |
+| AND-07 | Open the saved NEXUS replay from a participating profile | Replay contains ordered start/actions/disconnect/reconnect/forfeit/final events as applicable; event count and final result agree |
+| AND-08 | Create a Standard Nexus room and wait through the first 3-minute round | Both devices show the same round scorecard, enter the 30-second break, then show round 2 with the alternating starter |
+| AND-09 | During an active turn, do not act for 25 seconds | Server applies one automatic WAIT; both devices show the same revision and the action timer resets; repeated violations follow the documented forfeit policy |
 
 ## Evidence to record
 
