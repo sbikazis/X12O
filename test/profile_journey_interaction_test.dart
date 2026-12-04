@@ -18,6 +18,7 @@ void main() {
   testWidgets('profile editor saves edited local identity and returns',
       (tester) async {
     configureProfileTestView(tester);
+    await SharedPreferences.getInstance();
     await tester.pumpWidget(MaterialApp(
       home: Builder(builder: (context) => Scaffold(
         body: FilledButton(
@@ -30,11 +31,14 @@ void main() {
     ));
     await tester.tap(find.text('EDIT'));
     await tester.pump();
-    // Profile loading is asynchronous; use a bounded pump because the loading
-    // indicator animates continuously while the preference future is pending.
-    await tester.pump(const Duration(seconds: 1));
+    // Wait for the local preferences future without waiting for the repeating
+    // loading spinner to settle.
+    for (var attempt = 0; attempt < 20 && find.byType(TextField).evaluate().isEmpty; attempt++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
 
     expect(find.text('EDIT PLAYER PROFILE'), findsOneWidget);
+    expect(find.byType(TextField), findsWidgets);
     final nameField = find.byType(TextField).first;
     await tester.enterText(nameField, 'Nexus Pilot');
     await tester.ensureVisible(find.text('SAVE PROFILE'));
