@@ -156,6 +156,7 @@ void main() {
     await tester.pageBack();
     await tester.pump(const Duration(milliseconds: 500));
 
+    await tester.ensureVisible(find.text('DAILY CHALLENGE'));
     await tester.tap(find.text('DAILY CHALLENGE'));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(DailyChallengeScreen), findsOneWidget);
@@ -163,12 +164,14 @@ void main() {
     await tester.pageBack();
     await tester.pump(const Duration(milliseconds: 500));
 
+    await tester.ensureVisible(find.text('NEXUS TRIALS'));
     await tester.tap(find.text('NEXUS TRIALS'));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(NexusTrialsScreen), findsOneWidget);
     await tester.pageBack();
     await tester.pump(const Duration(milliseconds: 500));
 
+    await tester.ensureVisible(find.text('CLASSIC RULEBOOK'));
     await tester.tap(find.text('CLASSIC RULEBOOK'));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(RulesScreen), findsOneWidget);
