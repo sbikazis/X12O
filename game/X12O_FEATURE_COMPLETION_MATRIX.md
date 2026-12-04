@@ -3,7 +3,7 @@
 **Date:** 2026-12-03  
 **Source:** [Master Specification](X12O_MASTER_SPECIFICATION.md) · [GDD](X12O_THE_NEXUS_GDD.md) · [Implementation Audit](NEXUS_IMPLEMENTATION_AUDIT.md)
 
-This is an execution tracker, not a claim that every item is finished. Status is evidence-based and should be updated only after source inspection and relevant tests. Concrete implementation and test paths are mapped in [Source-to-Spec Traceability](X12O_SOURCE_TRACEABILITY.md).
+This is an execution tracker, not a claim that every item is finished. Status is evidence-based and should be updated only after source inspection and relevant tests. Concrete implementation and test paths are mapped in [Source-to-Spec Traceability](X12O_SOURCE_TRACEABILITY.md). Screen-by-screen control acceptance is tracked in [UI Interaction Acceptance](X12O_UI_INTERACTION_ACCEPTANCE.md).
 
 ## Status definitions
 - **Implemented core:** meaningful implementation exists; edge cases or runtime acceptance may remain.
