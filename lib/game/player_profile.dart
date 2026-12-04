@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
@@ -45,7 +46,7 @@ abstract final class X12OProfileStore {
     await prefs.setString(_countryKey, profile.country.trim());
     await prefs.setString(_regionKey, profile.region.trim());
     if (profile.avatarPath == null) { await prefs.remove(_avatarKey); } else { await prefs.setString(_avatarKey, profile.avatarPath!); }
-    await _syncCloudProfile(prefs, profile);
+    unawaited(_syncCloudProfile(prefs, profile));
   }
 
   static Future<String?> ensureCloudToken() async {
