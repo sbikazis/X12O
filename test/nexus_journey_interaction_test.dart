@@ -29,6 +29,7 @@ Future<void> tapCardText(WidgetTester tester, String label) async {
   final onTap = tester.widget<InkWell>(target).onTap;
   expect(onTap, isNotNull, reason: '$label must expose a live tap action');
   onTap!();
+  await tester.pump();
   await tester.pump(const Duration(milliseconds: 600));
 }
 
@@ -50,6 +51,7 @@ void main() {
       find.widgetWithText(FilledButton, 'OPEN GUIDE'),
     );
     openGuide.onPressed!();
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.text('1 OF 6'), findsOneWidget);
@@ -152,9 +154,12 @@ void main() {
     ));
     await tester.pump(const Duration(milliseconds: 100));
 
-    tester.widget<IconButton>(
-      find.byTooltip('Open field guide'),
-    ).onPressed!();
+    final fieldGuideButton = find.ancestor(
+      of: find.byTooltip('Open field guide'),
+      matching: find.byType(IconButton),
+    ).first;
+    tester.widget<IconButton>(fieldGuideButton).onPressed!();
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(NexusTutorialScreen), findsOneWidget);
     await tester.pageBack();
@@ -253,6 +258,7 @@ void main() {
     tester.widget<TextButton>(
       find.widgetWithText(TextButton, 'HOW TO PLAY'),
     ).onPressed!();
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(NexusTutorialScreen), findsOneWidget);
     expect(find.text('1 OF 6'), findsOneWidget);

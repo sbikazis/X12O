@@ -38,6 +38,7 @@ void main() {
       matching: find.byType(InkWell),
     ).first;
     tester.widget<InkWell>(battleTap).onTap!();
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
 
     expect(find.byType(MatchSetupScreen), findsOneWidget);
@@ -49,6 +50,7 @@ void main() {
       matching: find.byType(InkWell),
     ).first;
     tester.widget<InkWell>(localCard).onTap!();
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('CHOOSE YOUR GAME MODE'), findsOneWidget);
 
@@ -58,6 +60,7 @@ void main() {
       matching: find.byType(InkWell),
     ).first;
     tester.widget<InkWell>(nexusCard).onTap!();
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(NexusForceSelectionScreen), findsOneWidget);
     expect(find.text('CHOOSE YOUR FORCES'), findsOneWidget);
@@ -180,6 +183,7 @@ void main() {
         matching: find.byType(IconButton),
       ).first,
     ).onPressed!();
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(AccessibilitySettingsScreen), findsOneWidget);
     await tester.pageBack();
@@ -191,6 +195,7 @@ void main() {
       matching: find.byType(InkWell),
     ).first;
     tester.widget<InkWell>(destinationDaily).onTap!();
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(DailyChallengeScreen), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 100));
@@ -203,6 +208,7 @@ void main() {
       matching: find.byType(InkWell),
     ).first;
     tester.widget<InkWell>(destinationTrials).onTap!();
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(NexusTrialsScreen), findsOneWidget);
     await tester.pageBack();
@@ -214,6 +220,7 @@ void main() {
       matching: find.byType(InkWell),
     ).first;
     tester.widget<InkWell>(destinationRules).onTap!();
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(RulesScreen), findsOneWidget);
   });

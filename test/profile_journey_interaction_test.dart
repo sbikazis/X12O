@@ -41,16 +41,14 @@ void main() {
     expect(find.byType(TextField), findsWidgets);
     final nameField = find.byType(TextField).first;
     await tester.enterText(nameField, 'Nexus Pilot');
+    final editorList = find.byType(ListView).first;
+    await tester.drag(editorList, const Offset(0, -1800));
+    await tester.pump();
     final saveButton = find.byType(FilledButton).last;
-    await tester.scrollUntilVisible(
-      saveButton,
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pump(const Duration(milliseconds: 600));
     final saveAction = tester.widget<FilledButton>(saveButton).onPressed;
     expect(saveAction, isNotNull);
     saveAction!();
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 600));
 
     final prefs = await SharedPreferences.getInstance();
