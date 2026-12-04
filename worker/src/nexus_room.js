@@ -149,6 +149,9 @@ export class NexusRoom extends DurableObject {
       this.recordEvent(room, "player_reconnected", seat, {}, Date.now());
       this.save(room);
       await this.scheduleAlarm(room);
+      // Notify the still-connected rival; the returning client receives the
+      // authoritative state snapshot immediately below.
+      this.broadcast({ type: "presence", seat, connected: true });
     }
     server.send(JSON.stringify({ type: "state", state: publicNexusState(room.state), clock: room.clock, seat, protocol: 1 }));
     return new Response(null, { status: 101, webSocket: client });
