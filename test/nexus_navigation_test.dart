@@ -7,6 +7,8 @@ import 'package:x12o/screens/match_setup_screen.dart';
 import 'package:x12o/screens/nexus_force_selection_screen.dart';
 import 'package:x12o/screens/nexus_trials_screen.dart';
 import 'package:x12o/screens/accessibility_settings_screen.dart';
+import 'package:x12o/screens/daily_challenge_screen.dart';
+import 'package:x12o/screens/rules_screen.dart';
 
 void main() {
   setUp(() {
@@ -135,6 +137,41 @@ void main() {
     expect(X12OAccessibilityPreferences.reduceMotion.value, isFalse);
     expect(X12OAccessibilityPreferences.soundEnabled.value, isTrue);
     expect(X12OAccessibilityPreferences.hapticsEnabled.value, isTrue);
+  });
+
+
+  testWidgets('Home secondary destinations and settings open their screens',
+      (tester) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    await tester.tap(find.byTooltip('ACCESSIBILITY & DISPLAY'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(AccessibilitySettingsScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    await tester.tap(find.text('DAILY CHALLENGE'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(DailyChallengeScreen), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pageBack();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    await tester.tap(find.text('NEXUS TRIALS'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(NexusTrialsScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    await tester.tap(find.text('CLASSIC RULEBOOK'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(RulesScreen), findsOneWidget);
   });
 
 }
