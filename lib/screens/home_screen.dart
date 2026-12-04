@@ -92,9 +92,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         children: [
                           Container(width: 7, height: 7, decoration: BoxDecoration(color: Palette.lime, shape: BoxShape.circle, boxShadow: [BoxShadow(color: Palette.lime.withValues(alpha: .8), blurRadius: 12)])),
                           const SizedBox(width: 9),
-                          Text(x12oText(context, 'NEXUS PROTOCOL  /  01'), style: const TextStyle(color: Palette.lime, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 2.4)),
-                          const Spacer(),
-                          Text(x12oText(context, 'THE NEXUS FIELD'), style: TextStyle(color: Palette.muted.withValues(alpha: .65), fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1.3)),
+                          Expanded(
+                            child: Text(x12oText(context, 'NEXUS PROTOCOL  /  01'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Palette.lime, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 2.4)),
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(x12oText(context, 'THE NEXUS FIELD'), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end, style: TextStyle(color: Palette.muted.withValues(alpha: .65), fontSize: 8, fontWeight: FontWeight.w800, letterSpacing: 1.3)),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 13),
