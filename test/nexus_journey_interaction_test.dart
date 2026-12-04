@@ -19,6 +19,13 @@ void configureTestView(WidgetTester tester) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
+Future<void> tapCardText(WidgetTester tester, String label) async {
+  final text = find.text(label);
+  await tester.ensureVisible(text);
+  final target = find.ancestor(of: text, matching: find.byType(InkWell)).first;
+  await tester.tap(target);
+}
+
 void main() {
   testWidgets('NEXUS tutorial forward and back controls traverse all seven steps',
       (tester) async {
@@ -34,7 +41,7 @@ void main() {
       )),
     ));
     await tester.tap(find.text('OPEN GUIDE'));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
 
     expect(find.text('1 OF 6'), findsOneWidget);
     for (var step = 2; step <= 3; step++) {
@@ -67,10 +74,10 @@ void main() {
     expect(tester.widget<FilledButton>(next).onPressed, isNull);
 
     await tester.ensureVisible(find.text('VOID'));
-    await tester.tap(find.text('VOID'));
+    await tapCardText(tester, 'VOID');
     await tester.pump();
     await tester.ensureVisible(find.text('TIDE'));
-    await tester.tap(find.text('TIDE'));
+    await tapCardText(tester, 'TIDE');
     await tester.pump();
     expect(tester.widget<FilledButton>(next).onPressed, isNotNull);
 
@@ -79,10 +86,10 @@ void main() {
     expect(find.text('BETA · SELECT TWO FORCES'), findsOneWidget);
 
     await tester.ensureVisible(find.text('NOVA'));
-    await tester.tap(find.text('NOVA'));
+    await tapCardText(tester, 'NOVA');
     await tester.pump();
     await tester.ensureVisible(find.text('LIFE'));
-    await tester.tap(find.text('LIFE'));
+    await tapCardText(tester, 'LIFE');
     await tester.pump();
     await tester.tap(find.text('ENTER THE NEXUS'));
     await tester.pump(const Duration(milliseconds: 500));
@@ -107,9 +114,9 @@ void main() {
     ));
     await tester.pump(const Duration(milliseconds: 100));
 
-    final wait = find.widgetWithText(FilledButton, 'WAIT');
+    final wait = find.widgetWithText(OutlinedButton, 'WAIT');
     expect(wait, findsOneWidget);
-    expect(tester.widget<FilledButton>(wait).onPressed, isNotNull);
+    expect(tester.widget<OutlinedButton>(wait).onPressed, isNotNull);
     await tester.tap(wait);
     await tester.pump(const Duration(milliseconds: 100));
 
@@ -185,10 +192,10 @@ void main() {
     configureTestView(tester);
     await tester.pumpWidget(const MaterialApp(home: MatchSetupScreen()));
     await tester.ensureVisible(find.text('LOCAL DUEL'));
-    await tester.tap(find.text('LOCAL DUEL'));
+    await tapCardText(tester, 'LOCAL DUEL');
     await tester.pump(const Duration(milliseconds: 600));
     await tester.ensureVisible(find.text('CLASSIC'));
-    await tester.tap(find.text('CLASSIC'));
+    await tapCardText(tester, 'CLASSIC');
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.byType(GameScreen), findsOneWidget);
   });
@@ -200,7 +207,7 @@ void main() {
     await tester.tap(find.text('LOCAL DUEL'));
     await tester.pump(const Duration(milliseconds: 600));
     await tester.ensureVisible(find.text('DOMINION'));
-    await tester.tap(find.text('DOMINION'));
+    await tapCardText(tester, 'DOMINION');
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.byType(ArenaScreen), findsOneWidget);
   });
@@ -209,10 +216,10 @@ void main() {
     configureTestView(tester);
     await tester.pumpWidget(const MaterialApp(home: MatchSetupScreen()));
     await tester.ensureVisible(find.text('ONLINE RIVAL'));
-    await tester.tap(find.text('ONLINE RIVAL'));
+    await tapCardText(tester, 'ONLINE RIVAL');
     await tester.pump(const Duration(milliseconds: 600));
     await tester.ensureVisible(find.text('X12O — THE NEXUS'));
-    await tester.tap(find.text('X12O — THE NEXUS'));
+    await tapCardText(tester, 'X12O — THE NEXUS');
     await tester.pump(const Duration(milliseconds: 700));
     expect(find.byType(NexusOnlineLobbyScreen), findsOneWidget);
   });
