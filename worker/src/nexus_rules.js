@@ -59,7 +59,7 @@ export function createNexusState({ players, forces, endless = false, now = Date.
     usedForces: { A: [], B: [] }, lastForceTurn: { A: {}, B: {} },
     tideLinks: [], suppressedRelays: [], crownWardsUsed: [],
     crownProtectedRelays: { A: [], B: [] },
-    lastMove: null, lastDestruction: null,
+    lastMove: null, lastMoves: { A: null, B: null }, lastDestruction: null,
     endless: endless === true, revision: 0, createdAt: now, updatedAt: now,
     dominanceClaim: null, winner: null, finishReason: null,
     roundTactical: { A: 0, B: 0 }, roundFormations: { A: [], B: [] },
@@ -286,7 +286,10 @@ export function applyNexusAction(current, seat, action) {
     if (!Array.isArray(target) || !adjacent(source, target) || !empty(state, target)) fail("INVALID_MOVE_TARGET");
     spend(state, seat, 1, state.bridgeMoveDiscount[seat] ? 0 : 1);
     state.bridgeMoveDiscount[seat] = false;
-    state.lastMove = { owner: seat, nodeId: node.id, from: source, to: target, turnNumber: state.turnNumber };
+    const moveRecord = { owner: seat, nodeId: node.id, from: source, to: target, turnNumber: state.turnNumber };
+    state.lastMove = moveRecord;
+    state.lastMoves ??= { A: null, B: null };
+    state.lastMoves[seat] = moveRecord;
     node.position = target;
   } else if (action.type === "strike") {
     const attacker = Array.isArray(source) ? nodeAt(state, source) : null;
@@ -401,12 +404,21 @@ export function applyNexusAbility(current, seat, command) {
       state.suppressedRelays.push(target);
     }
   } else if (force === "CHRONOS") {
-    const record = state.lastMove;
+    const record = state.lastMoves?.[seat] ??
+      (state.lastMove?.owner === seat ? state.lastMove : null);
     const node = Array.isArray(source) ? own(source) : null;
-    if (!record || record.owner !== seat || record.turnNumber !== state.turnNumber - 2 ||
+    if (!record || record.turnNumber !== state.turnNumber - 2 ||
         !node || node.id !== record.nodeId || !Array.isArray(target) ||
         !sameCell(target, record.from) || !empty(state, target)) fail("CHRONOS_NOT_AVAILABLE");
-    markUsed(); node.position = target; state.lastMove = null;
+    markUsed();
+    node.position = target;
+    state.lastMoves ??= { A: null, B: null };
+    state.lastMoves[seat] = null;
+    if (state.lastMove?.owner === seat &&
+        state.lastMove.nodeId === record.nodeId &&
+        state.lastMove.turnNumber === record.turnNumber) {
+      state.lastMove = null;
+    }
   }
   recordRoundMetrics(state, seat, enemyConnectedBefore, 0, force === "VOID");
   state.revision++; state.updatedAt = Date.now();

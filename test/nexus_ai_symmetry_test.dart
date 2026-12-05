@@ -13,12 +13,14 @@ NexusState _mirrorAndSwap(NexusState state) {
   final nodes = <HexCoord, NexusNode>{};
   var alphaSequence = 1;
   var betaSequence = 1;
+  final mirroredIds = <String, String>{};
   for (final node in state.nodes.values) {
     final owner = _swap(node.owner);
     final id = owner == NexusPlayer.alpha
         ? 'a-${alphaSequence++}'
         : 'b-${betaSequence++}';
     final position = _rotate(node.position);
+    mirroredIds[node.id] = id;
     nodes[position] = NexusNode(
       id: id,
       owner: owner,
@@ -73,11 +75,21 @@ NexusState _mirrorAndSwap(NexusState state) {
     bridgeMoveDiscountReady: state.bridgeMoveDiscountReady.map(_swap).toSet(),
     lastMove: state.lastMove == null ? null : NexusMoveRecord(
       owner: _swap(state.lastMove!.owner),
-      nodeId: state.lastMove!.nodeId,
+      nodeId: mirroredIds[state.lastMove!.nodeId] ?? state.lastMove!.nodeId,
       from: _rotate(state.lastMove!.from),
       to: _rotate(state.lastMove!.to),
       turnNumber: state.lastMove!.turnNumber,
     ),
+    lastMovesByPlayer: {
+      for (final entry in state.lastMovesByPlayer.entries)
+        _swap(entry.key): NexusMoveRecord(
+          owner: _swap(entry.value.owner),
+          nodeId: mirroredIds[entry.value.nodeId] ?? entry.value.nodeId,
+          from: _rotate(entry.value.from),
+          to: _rotate(entry.value.to),
+          turnNumber: entry.value.turnNumber,
+        ),
+    },
     lastDestruction: state.lastDestruction == null ? null : NexusDestructionRecord(
       owner: _swap(state.lastDestruction!.owner),
       nodeId: state.lastDestruction!.nodeId,
@@ -131,6 +143,39 @@ void main() {
     expect(mirroredAction.kind, expected.kind);
     expect(mirroredAction.source, expected.source);
     expect(mirroredAction.target, expected.target);
+  });
+
+  test('all AI difficulty levels preserve opening mirror symmetry', () {
+    const pair = {NexusForce.voidForce, NexusForce.tide};
+    final state = NexusEngine.initialState(
+      selectedForces: const {
+        NexusPlayer.alpha: pair,
+        NexusPlayer.beta: pair,
+      },
+    );
+    final mirrored = _mirrorAndSwap(state);
+
+    for (final difficulty in NexusAiDifficulty.values) {
+      for (final persona in NexusAiPersona.values) {
+        final action = NexusAi.chooseAction(
+          state,
+          difficulty: difficulty,
+          persona: persona,
+        );
+        final mirroredAction = NexusAi.chooseAction(
+          mirrored,
+          difficulty: difficulty,
+          persona: persona,
+        );
+        final expected = _mirrorAction(action);
+        expect(mirroredAction.kind, expected.kind,
+            reason: '${difficulty.label}/${persona.label}');
+        expect(mirroredAction.source, expected.source,
+            reason: '${difficulty.label}/${persona.label}');
+        expect(mirroredAction.target, expected.target,
+            reason: '${difficulty.label}/${persona.label}');
+      }
+    }
   });
 
   test('mirror-and-swap preserves legal action counts and initial resources', () {

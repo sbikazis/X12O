@@ -64,6 +64,46 @@ void main() {
       expect(frames[3].state.nodes[const HexCoord(-3, 1)]?.overcharged, isTrue);
     });
 
+    test('restores per-seat CHRONOS move history from authoritative snapshots', () {
+      final snapshot = {
+        ...initialState,
+        'lastMove': {
+          'owner': 'B',
+          'nodeId': 'b-2',
+          'from': [-2, 1],
+          'to': [-3, 2],
+          'turnNumber': 2,
+        },
+        'lastMoves': {
+          'A': {
+            'owner': 'A',
+            'nodeId': 'a-1',
+            'from': [3, -1],
+            'to': [3, -2],
+            'turnNumber': 1,
+          },
+          'B': {
+            'owner': 'B',
+            'nodeId': 'b-2',
+            'from': [-2, 1],
+            'to': [-3, 2],
+            'turnNumber': 2,
+          },
+        },
+      };
+      final frames = NexusReplayEngine.reconstruct([
+        {
+          'sequence': 1,
+          'type': 'match_started',
+          'payload': {'initialState': snapshot},
+        },
+      ]);
+      final state = frames.single.state;
+      expect(state.lastMove?.owner, NexusPlayer.beta);
+      expect(state.lastMoveFor(NexusPlayer.alpha)?.nodeId, 'a-1');
+      expect(state.lastMoveFor(NexusPlayer.beta)?.nodeId, 'b-2');
+    });
+
     test('reconstructs surrender and disconnect forfeit winners', () {
       final surrendered = NexusReplayEngine.reconstruct([
         {

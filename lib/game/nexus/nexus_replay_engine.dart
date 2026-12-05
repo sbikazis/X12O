@@ -147,6 +147,21 @@ abstract final class NexusReplayEngine {
       );
     }).toList();
     final move = json['lastMove'] is Map ? _map(json['lastMove']) : null;
+    final lastMovesRaw = _map(json['lastMoves']);
+    final lastMovesByPlayer = <NexusPlayer, NexusMoveRecord>{};
+    for (final player in NexusPlayer.values) {
+      final raw = lastMovesRaw[player.shortCode];
+      if (raw is Map) {
+        final record = _map(raw);
+        lastMovesByPlayer[player] = NexusMoveRecord(
+          owner: _player(record['owner']),
+          nodeId: record['nodeId'] as String,
+          from: _required(_coord(record['from'])),
+          to: _required(_coord(record['to'])),
+          turnNumber: (record['turnNumber'] as num).toInt(),
+        );
+      }
+    }
     final destruction = json['lastDestruction'] is Map ? _map(json['lastDestruction']) : null;
     return NexusState(
       nodes: nodes,
@@ -175,6 +190,7 @@ abstract final class NexusReplayEngine {
         to: _required(_coord(move['to'])),
         turnNumber: (move['turnNumber'] as num).toInt(),
       ),
+      lastMovesByPlayer: lastMovesByPlayer,
       lastDestruction: destruction == null ? null : NexusDestructionRecord(
         owner: _player(destruction['owner']),
         nodeId: destruction['nodeId'] as String,

@@ -142,12 +142,21 @@ abstract final class NexusAi {
     if (actions.isEmpty) return _evaluate(state, perspective, difficulty, persona);
 
     final maximizing = state.activePlayer == perspective;
-    final candidates = <({NexusState next, double order})>[];
+    final candidates = <
+      ({
+        NexusState next,
+        double order,
+        NexusAction? action,
+        NexusAbilityAction? ability,
+      })
+    >[];
     for (final action in actions) {
       final next = NexusEngine.apply(state, action);
       candidates.add((
         next: next,
         order: _evaluate(next, perspective, difficulty, persona),
+        action: action,
+        ability: null,
       ));
     }
     // Commander and NEXUS search must account for the opponent's real force
@@ -158,11 +167,28 @@ abstract final class NexusAi {
       candidates.add((
         next: next,
         order: _evaluate(next, perspective, difficulty, persona),
+        action: null,
+        ability: ability,
       ));
     }
-    candidates.sort((a, b) => maximizing
-        ? b.order.compareTo(a.order)
-        : a.order.compareTo(b.order));
+    candidates.sort((a, b) {
+      final scoreOrder = maximizing
+          ? b.order.compareTo(a.order)
+          : a.order.compareTo(b.order);
+      if (scoreOrder != 0) return scoreOrder;
+
+      // A stable, player-relative tie-break is essential here. Sorting equal
+      // evaluations by board enumeration order creates a hidden seat/side bias
+      // deeper in the search tree even when root actions are mirror-safe.
+      if (a.action != null && b.action != null) {
+        return _compareActions(a.action!, b.action!, state.activePlayer, persona);
+      }
+      if (a.ability != null && b.ability != null) {
+        return _compareAbilities(a.ability!, b.ability!, state.activePlayer);
+      }
+      // Keep the action/ability class order stable across mirrored positions.
+      return a.action != null ? -1 : 1;
+    });
     final ordered = candidates.take(difficulty.beamWidth);
 
     var value = maximizing
