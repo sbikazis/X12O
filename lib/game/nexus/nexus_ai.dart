@@ -211,7 +211,7 @@ abstract final class NexusAi {
       final weight = baseWeight * switch (persona) {
         NexusAiPersona.balanced => 1.0,
         NexusAiPersona.architect => isCenter ? .9 : 1.08,
-        NexusAiPersona.conqueror => isCenter ? 1.02 : 1.01,
+        NexusAiPersona.conqueror => 1.0,
         NexusAiPersona.disruptor => isCenter ? 1.08 : 1.08,
         NexusAiPersona.warden => isCenter ? 1.12 : 1.05,
       };
@@ -239,7 +239,7 @@ abstract final class NexusAi {
         score += (initiate ? .4 : .8) * switch (persona) {
           NexusAiPersona.balanced => 1.0,
           NexusAiPersona.architect => .9,
-          NexusAiPersona.conqueror => .85,
+          NexusAiPersona.conqueror => 1.0,
           NexusAiPersona.disruptor => .75,
           NexusAiPersona.warden => 1.35,
         };
@@ -250,19 +250,6 @@ abstract final class NexusAi {
           (persona == NexusAiPersona.disruptor ? 2.0 : 1.0);
     }
 
-    if (persona == NexusAiPersona.conqueror && ownConnected.isNotEmpty) {
-      final ownPositions = state.nodes.values
-          .where((node) => ownConnected.contains(node.id))
-          .map((node) => node.position)
-          .toList(growable: false);
-      for (final relay in NexusBoard.relays.difference(ownRelays)) {
-        final nearestDistance = ownPositions
-            .map((position) => position.distanceTo(relay))
-            .reduce((a, b) => a < b ? a : b);
-        final approachValue = (4 - nearestDistance).clamp(0, 3);
-        score += approachValue * (enemyRelays.contains(relay) ? .06 : .08);
-      }
-    }
 
     final formations = NexusObjectives.formations(state).forPlayer(player);
     score += formations.length * (initiate ? 1.0 : 2.2) *
