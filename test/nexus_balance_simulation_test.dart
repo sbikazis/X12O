@@ -182,6 +182,12 @@ void main() {
     expect(decisive + draws, matches);
     expect(firstSeatWins + secondSeatWins + draws, matches);
     expect(pairStats.values.every((stats) => stats['games'] == 60), isTrue);
+    final novaUses = pairAbilityUsage.values.fold<int>(
+      0,
+      (total, usage) => total + usage[NexusForce.nova.name]!,
+    );
+    expect(novaUses, greaterThan(0),
+        reason: 'BALANCED strategist must not leave NOVA unusable in every matchup');
     expect(alphaScoreTotal + betaScoreTotal, greaterThan(0));
 
     final report = {
@@ -199,6 +205,7 @@ void main() {
             'wins': entry.value['wins'],
             'draws': entry.value['draws'],
             'losses': entry.value['losses'],
+            'winRate': entry.value['wins']! / entry.value['games']!,
             'meanJudgeScore': entry.value['score']! / entry.value['games']!,
             'abilityUsage': pairAbilityUsage[entry.key],
           },
@@ -365,6 +372,12 @@ void main() {
         'secondSeatWins': secondSeatWins,
         'challengerFirstSeatWins': challengerFirstSeatWins,
         'challengerSecondSeatWins': challengerSecondSeatWins,
+        'challengerFirstSeatGames': personaMatches ~/ 2,
+        'challengerSecondSeatGames': personaMatches ~/ 2,
+        'challengerFirstSeatWinRate':
+            challengerFirstSeatWins / (personaMatches ~/ 2),
+        'challengerSecondSeatWinRate':
+            challengerSecondSeatWins / (personaMatches ~/ 2),
         'meanChallengerScore': challengerScore / personaMatches,
         'meanBalancedScore': baselineScore / personaMatches,
         'forcePairResults': {
@@ -374,6 +387,7 @@ void main() {
               'wins': entry.value['wins'],
               'losses': entry.value['losses'],
               'draws': entry.value['draws'],
+              'winRate': entry.value['wins']! / entry.value['games']!,
               'meanJudgeScore':
                   entry.value['score']! / entry.value['games']!,
             },
@@ -402,6 +416,15 @@ void main() {
         wins / games,
         inInclusiveRange(.40, .60),
         reason: '${entry.key} must remain a fair style variation against BALANCED',
+      );
+      final firstSeatRate =
+          (entry.value['challengerFirstSeatWinRate'] as double);
+      final secondSeatRate =
+          (entry.value['challengerSecondSeatWinRate'] as double);
+      expect(
+        (firstSeatRate - secondSeatRate).abs(),
+        lessThanOrEqualTo(.22),
+        reason: '${entry.key} seat split exceeded the documented initiative tolerance',
       );
     }
   });

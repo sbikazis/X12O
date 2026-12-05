@@ -239,7 +239,7 @@ abstract final class NexusAi {
         NexusAiPersona.architect => isCenter ? .9 : 1.08,
         NexusAiPersona.conqueror => isCenter ? 1.03 : 1.02,
         NexusAiPersona.disruptor => isCenter ? 1.08 : 1.08,
-        NexusAiPersona.warden => isCenter ? 1.12 : 1.05,
+        NexusAiPersona.warden => isCenter ? 1.02 : 1.01,
       };
       if (ownRelays.contains(relay)) score += weight;
       if (enemyRelays.contains(relay)) score -= weight;
@@ -258,7 +258,7 @@ abstract final class NexusAi {
               NexusAiPersona.architect => 1.65,
               NexusAiPersona.conqueror => 1.0,
               NexusAiPersona.disruptor => 1.05,
-              NexusAiPersona.warden => 1.45,
+              NexusAiPersona.warden => .9,
             }
           : (initiate ? -.6 : -2.0);
       if (node.shielded) {
@@ -267,8 +267,25 @@ abstract final class NexusAi {
           NexusAiPersona.architect => .9,
           NexusAiPersona.conqueror => 1.0,
           NexusAiPersona.disruptor => .75,
-          NexusAiPersona.warden => 1.35,
+          NexusAiPersona.warden => .9,
         };
+      }
+      // NOVA's overcharge is not merely a second shield: striking it drains
+      // Energy from the attacker. Price that deterrent separately so the
+      // strategist does not reject NOVA after subtracting its Energy cost.
+      if (node.overcharged) {
+        final isThreatened = enemyNodes.any((enemy) =>
+            enemyConnected.contains(enemy.id) &&
+            NexusBoard.areAdjacent(node.position, enemy.position));
+        final deterrenceValue = isThreatened ? 1.5 : .15;
+        score += (initiate ? deterrenceValue * .4 : deterrenceValue) *
+            switch (persona) {
+              NexusAiPersona.balanced => 1.0,
+              NexusAiPersona.architect => 1.0,
+              NexusAiPersona.conqueror => 1.0,
+              NexusAiPersona.disruptor => 1.0,
+              NexusAiPersona.warden => .8,
+            };
       }
     }
     for (final node in enemyNodes) {
@@ -281,7 +298,7 @@ abstract final class NexusAi {
     score += formations.length * (initiate ? 1.0 : 2.2) *
         (persona == NexusAiPersona.architect ? 2.0 : 1.0);
     score += state.energyFor(player) * (initiate ? .3 : .55) *
-        (persona == NexusAiPersona.warden ? 1.18 : 1.0);
+        (persona == NexusAiPersona.warden ? 1.0 : 1.0);
 
     // Stronger levels explicitly price immediate tactical exposure.
     if (!initiate && state.activePlayer == opponent) {
