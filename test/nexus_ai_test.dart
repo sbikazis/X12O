@@ -35,6 +35,41 @@ void main() {
     );
   });
 
+  test('AI uses NOVA when a connected enemy node threatens a friendly node', () {
+    var state = NexusEngine.initialState(
+      selectedForces: const {
+        NexusPlayer.alpha: {NexusForce.nova, NexusForce.tide},
+        NexusPlayer.beta: {NexusForce.voidForce, NexusForce.life},
+      },
+    );
+    final nodes = Map<HexCoord, NexusNode>.of(state.nodes);
+    const betaChain = [
+      (id: 'b-3', cell: HexCoord(-1, 1)),
+      (id: 'b-4', cell: HexCoord(0, 1)),
+      (id: 'b-5', cell: HexCoord(1, 0)),
+      (id: 'b-threat', cell: HexCoord(1, -1)),
+    ];
+    for (final entry in betaChain) {
+      nodes[entry.cell] = NexusNode(
+        id: entry.id,
+        owner: NexusPlayer.beta,
+        position: entry.cell,
+      );
+    }
+    state = state.copyWith(nodes: nodes);
+
+    final ability = NexusAi.chooseAbilityAction(
+      state,
+      difficulty: NexusAiDifficulty.strategist,
+      persona: NexusAiPersona.balanced,
+    );
+    expect(ability, isNotNull);
+    expect(ability!.force, NexusForce.nova);
+    expect(ability.target, const HexCoord(2, -1));
+    final protected = NexusAbilityEngine.apply(state, ability);
+    expect(protected.nodes[const HexCoord(2, -1)]?.overcharged, isTrue);
+  });
+
   test('Nexus AI always selects a legal action', () {
     var state = NexusEngine.initialState();
     state = NexusEngine.endTurn(state);

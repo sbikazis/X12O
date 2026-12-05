@@ -202,6 +202,8 @@ test("CHRONOS can echo the player's move from the immediately preceding own turn
   state.forces.A = ["CHRONOS", "TIDE"];
   state = applyNexusAction(state, "A", {type: "move", source: [3, -1], target: [3, -2]});
   state = applyNexusAction(state, "A", {type: "wait"});
+  // Simulate a room snapshot written before per-seat move history existed.
+  delete state.lastMoves;
   state = applyNexusAction(state, "B", {
     type: "move", source: [-2, 1], target: [-3, 2],
   });
