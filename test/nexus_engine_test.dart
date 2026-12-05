@@ -246,26 +246,26 @@ void main() {
       expect(next.nodes[const HexCoord(2, -1)]?.overcharged, isFalse);
     });
 
-    test('opening turns alternate one action before regular two-action turns', () {
+    test('each player receives two Action Points on every turn', () {
       var state = NexusEngine.initialState();
 
+      expect(state.actionPointsFor(NexusPlayer.alpha), 2);
+      state = NexusEngine.apply(state, NexusAction.wait());
+      expect(state.activePlayer, NexusPlayer.alpha);
       expect(state.actionPointsFor(NexusPlayer.alpha), 1);
+
+      state = NexusEngine.apply(state, NexusAction.wait());
+      expect(state.activePlayer, NexusPlayer.beta);
+      expect(state.actionPointsFor(NexusPlayer.beta), 2);
+      expect(state.energyFor(NexusPlayer.beta), 3);
+
       state = NexusEngine.apply(state, NexusAction.wait());
       expect(state.activePlayer, NexusPlayer.beta);
       expect(state.actionPointsFor(NexusPlayer.beta), 1);
-      expect(state.energyFor(NexusPlayer.beta), 3);
-
       state = NexusEngine.apply(state, NexusAction.wait());
       expect(state.activePlayer, NexusPlayer.alpha);
       expect(state.actionPointsFor(NexusPlayer.alpha), 2);
       expect(state.energyFor(NexusPlayer.alpha), 5);
-
-      state = NexusEngine.apply(state, NexusAction.wait());
-      expect(state.actionPointsFor(NexusPlayer.alpha), 1);
-      state = NexusEngine.apply(state, NexusAction.wait());
-      expect(state.activePlayer, NexusPlayer.beta);
-      expect(state.actionPointsFor(NexusPlayer.beta), 2);
-      expect(state.energyFor(NexusPlayer.beta), 5);
     });
   });
 
