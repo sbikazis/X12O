@@ -269,6 +269,15 @@ abstract final class NexusAi {
           NexusAiPersona.disruptor => .75,
           NexusAiPersona.warden => 1.35,
         };
+        // NOVA's overcharge is strategically valuable when a connected enemy
+        // can immediately strike or displace this node; it also drains the
+        // attacker, unlike an ordinary Shield.
+        if (node.overcharged &&
+            enemyNodes.any((enemy) =>
+                enemyConnected.contains(enemy.id) &&
+                NexusBoard.areAdjacent(enemy.position, node.position))) {
+          score += 1.4;
+        }
       }
     }
     for (final node in enemyNodes) {
@@ -288,7 +297,13 @@ abstract final class NexusAi {
       for (final action in NexusEngine.legalActions(state)) {
         if (action.kind == NexusActionKind.strike && action.target != null) {
           final target = state.nodes[action.target];
-          if (target?.owner == player) score -= 3.2;
+          if (target != null && target.owner == player) {
+            score -= target.overcharged
+                ? .2
+                : target.shielded
+                    ? 1.2
+                    : 3.2;
+          }
         }
       }
     }

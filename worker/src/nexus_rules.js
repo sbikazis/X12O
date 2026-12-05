@@ -287,8 +287,11 @@ export function applyNexusAction(current, seat, action) {
     spend(state, seat, 1, state.bridgeMoveDiscount[seat] ? 0 : 1);
     state.bridgeMoveDiscount[seat] = false;
     const moveRecord = { owner: seat, nodeId: node.id, from: source, to: target, turnNumber: state.turnNumber };
-    state.lastMove = moveRecord;
     state.lastMoves ??= { A: null, B: null };
+    if (state.lastMove?.owner && !state.lastMoves[state.lastMove.owner]) {
+      state.lastMoves[state.lastMove.owner] = state.lastMove;
+    }
+    state.lastMove = moveRecord;
     state.lastMoves[seat] = moveRecord;
     node.position = target;
   } else if (action.type === "strike") {

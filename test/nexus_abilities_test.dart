@@ -198,6 +198,8 @@ void main() {
       NexusAction.move(const HexCoord(3, -1), const HexCoord(3, -2)),
     );
     state = NexusEngine.apply(state, NexusAction.wait());
+    // Simulate a legacy snapshot that stored only the global lastMove.
+    state = state.copyWith(lastMovesByPlayer: const {});
     state = NexusEngine.apply(
       state,
       NexusAction.move(const HexCoord(-2, 1), const HexCoord(-3, 2)),
