@@ -239,6 +239,10 @@ void main() {
             'wins': 0,
             'losses': 0,
             'draws': 0,
+            'firstSeatGames': 0,
+            'firstSeatWins': 0,
+            'secondSeatGames': 0,
+            'secondSeatWins': 0,
             'score': 0,
           },
       };
@@ -321,6 +325,9 @@ void main() {
               final challengerStats = forcePairStats[_pairKey(challengerPair)]!;
               challengerStats['games'] = challengerStats['games']! + 1;
               challengerStats['score'] = challengerStats['score']! + challengerTotal;
+              final seatKey = challengerIsFirstSeat ? 'firstSeat' : 'secondSeat';
+              challengerStats['${seatKey}Games'] =
+                  challengerStats['${seatKey}Games']! + 1;
 
               final challengerIsFirstSeat = challengerIsAlpha == alphaStarts;
               final winner = score.winner;
@@ -338,6 +345,8 @@ void main() {
                 if (winner == challengerPlayer) {
                   challengerWins++;
                   challengerStats['wins'] = challengerStats['wins']! + 1;
+                  challengerStats['${seatKey}Wins'] =
+                      challengerStats['${seatKey}Wins']! + 1;
                   if (challengerIsFirstSeat) {
                     challengerFirstSeatWins++;
                   } else {
