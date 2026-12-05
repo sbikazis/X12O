@@ -308,7 +308,11 @@ void main() {
             expect(mirroredAction.kind, expected.kind,
                 reason: '${_pairName(alphaPair)} vs ${_pairName(betaPair)} at $decision');
             expect(mirroredAction.source, expected.source);
-            expect(mirroredAction.target, expected.target);
+            expect(
+              mirroredAction.target,
+              expected.target,
+              reason: '${_pairName(alphaPair)} vs ${_pairName(betaPair)} at $decision',
+            );
             state = NexusEngine.apply(state, action);
             mirrored = NexusEngine.apply(mirrored, mirroredAction);
           }
