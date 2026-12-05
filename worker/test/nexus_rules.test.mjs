@@ -202,12 +202,18 @@ test("CHRONOS can echo the player's move from the immediately preceding own turn
   state.forces.A = ["CHRONOS", "TIDE"];
   state = applyNexusAction(state, "A", {type: "move", source: [3, -1], target: [3, -2]});
   state = applyNexusAction(state, "A", {type: "wait"});
-  state = applyNexusAction(state, "B", {type: "wait"});
+  state = applyNexusAction(state, "B", {
+    type: "move", source: [-2, 1], target: [-3, 2],
+  });
   state = applyNexusAction(state, "B", {type: "wait"});
   assert.equal(state.active, "A");
+  assert.equal(state.lastMove.owner, "B");
+  assert.equal(state.lastMoves.A.owner, "A");
   state = applyNexusAbility(state, "A", {force: "CHRONOS", source: [3, -2], target: [3, -1]});
   assert.equal(state.nodes.find((node) => node.id === "a-1").position[1], -1);
-  assert.equal(state.lastMove, null);
+  assert.equal(state.lastMove.owner, "B");
+  assert.equal(state.lastMoves.A, null);
+  assert.equal(state.lastMoves.B.owner, "B");
 });
 
 test("VOID displacement can complete the opponent TRIAD and award its Energy", () => {

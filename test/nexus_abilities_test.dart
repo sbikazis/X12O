@@ -186,18 +186,35 @@ void main() {
     expect(next.suppressedRelays, contains(const HexCoord(2,0)));
   });
 
-  test('CHRONOS returns the node moved in the previous own turn', () {
-    final state = fixture(
-      active: NexusPlayer.alpha, forces: {NexusForce.chronos}, turn: 5,
-      nodes: [n('a1', NexusPlayer.alpha, 2,-1)],
-      lastMove: const NexusMoveRecord(
-        owner: NexusPlayer.alpha, nodeId: 'a1',
-        from: HexCoord(3,-1), to: HexCoord(2,-1), turnNumber: 3),
+  test('CHRONOS retains the previous own move after the opponent moves', () {
+    var state = NexusEngine.initialState(
+      selectedForces: const {
+        NexusPlayer.alpha: {NexusForce.chronos, NexusForce.tide},
+        NexusPlayer.beta: {NexusForce.nova, NexusForce.life},
+      },
     );
-    final action = NexusAbilityEngine.legalActions(state).single;
+    state = NexusEngine.apply(
+      state,
+      NexusAction.move(const HexCoord(3, -1), const HexCoord(3, -2)),
+    );
+    state = NexusEngine.apply(state, NexusAction.wait());
+    state = NexusEngine.apply(
+      state,
+      NexusAction.move(const HexCoord(-2, 1), const HexCoord(-3, 2)),
+    );
+    state = NexusEngine.apply(state, NexusAction.wait());
+
+    expect(state.activePlayer, NexusPlayer.alpha);
+    expect(state.lastMove?.owner, NexusPlayer.beta);
+    expect(state.lastMoveFor(NexusPlayer.alpha)?.nodeId, 'a-1');
+    final action = NexusAbilityEngine.legalActions(state).singleWhere(
+      (candidate) => candidate.force == NexusForce.chronos,
+    );
     final next = NexusAbilityEngine.apply(state, action);
-    expect(next.nodes[const HexCoord(3,-1)]?.id, 'a1');
-    expect(next.nodes.containsKey(const HexCoord(2,-1)), isFalse);
+    expect(next.nodes[const HexCoord(3, -1)]?.id, 'a-1');
+    expect(next.nodes.containsKey(const HexCoord(3, -2)), isFalse);
+    expect(next.lastMove?.owner, NexusPlayer.beta);
+    expect(next.lastMoveFor(NexusPlayer.alpha), isNull);
   });
 
   test('VOID displacement can complete the opponent TRIAD and award its Energy', () {

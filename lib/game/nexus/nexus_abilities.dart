@@ -100,8 +100,8 @@ abstract final class NexusAbilityEngine {
           }
           break;
         case NexusForce.chronos:
-          final record = state.lastMove;
-          if (record != null && record.owner == player &&
+          final record = state.lastMoveFor(player);
+          if (record != null &&
               record.turnNumber == state.turnNumber - 2 &&
               state.nodes[record.to]?.id == record.nodeId && empty(record.from)) {
             actions.add(NexusAbilityAction(
@@ -153,6 +153,9 @@ abstract final class NexusAbilityEngine {
     var suppressed = Set<HexCoord>.of(state.suppressedRelays);
     var wards = Set<HexCoord>.of(state.crownWardsUsed);
     var lastMove = state.lastMove;
+    final lastMovesByPlayer = Map<NexusPlayer, NexusMoveRecord>.of(
+      state.lastMovesByPlayer,
+    );
     var lastDestruction = state.lastDestruction;
 
     switch (action.force) {
@@ -199,9 +202,15 @@ abstract final class NexusAbilityEngine {
         }
         break;
       case NexusForce.chronos:
+        final record = state.lastMoveFor(player)!;
         final moved = nodes.remove(action.source)!;
         nodes[action.target] = moved.copyWith(position: action.target);
-        lastMove = null;
+        lastMovesByPlayer.remove(player);
+        if (lastMove?.owner == player &&
+            lastMove?.nodeId == record.nodeId &&
+            lastMove?.turnNumber == record.turnNumber) {
+          lastMove = null;
+        }
         break;
     }
 
@@ -216,6 +225,7 @@ abstract final class NexusAbilityEngine {
       crownWardsUsed: wards,
       lastMove: lastMove,
       clearLastMove: lastMove == null,
+      lastMovesByPlayer: lastMovesByPlayer,
       lastDestruction: lastDestruction,
       clearLastDestruction: lastDestruction == null,
     );

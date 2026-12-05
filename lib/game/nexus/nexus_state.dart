@@ -67,8 +67,12 @@ class NexusState {
     Set<NexusPlayer> bridgeRewarded = const {},
     Set<NexusPlayer> bridgeMoveDiscountReady = const {},
     this.lastMove,
+    Map<NexusPlayer, NexusMoveRecord>? lastMovesByPlayer,
     this.lastDestruction,
-  })  : nodes = Map.unmodifiable(nodes),
+  })  : lastMovesByPlayer = Map.unmodifiable(
+          lastMovesByPlayer ?? const <NexusPlayer, NexusMoveRecord>{},
+        ),
+        nodes = Map.unmodifiable(nodes),
         energy = Map.unmodifiable(energy),
         actionPoints = Map.unmodifiable(actionPoints),
         completedTurns = Map.unmodifiable(completedTurns),
@@ -164,7 +168,12 @@ class NexusState {
   final Set<NexusPlayer> bridgeRewarded;
   final Set<NexusPlayer> bridgeMoveDiscountReady;
   final NexusMoveRecord? lastMove;
+  final Map<NexusPlayer, NexusMoveRecord> lastMovesByPlayer;
   final NexusDestructionRecord? lastDestruction;
+
+  NexusMoveRecord? lastMoveFor(NexusPlayer player) =>
+      lastMovesByPlayer[player] ??
+      (lastMove?.owner == player ? lastMove : null);
 
   int energyFor(NexusPlayer player) => energy[player] ?? 0;
   int actionPointsFor(NexusPlayer player) => actionPoints[player] ?? 0;
@@ -198,6 +207,7 @@ class NexusState {
     Set<NexusPlayer>? bridgeMoveDiscountReady,
     NexusMoveRecord? lastMove,
     bool clearLastMove = false,
+    Map<NexusPlayer, NexusMoveRecord>? lastMovesByPlayer,
     NexusDestructionRecord? lastDestruction,
     bool clearLastDestruction = false,
   }) => NexusState(
@@ -223,6 +233,7 @@ class NexusState {
         bridgeRewarded: bridgeRewarded ?? this.bridgeRewarded,
         bridgeMoveDiscountReady: bridgeMoveDiscountReady ?? this.bridgeMoveDiscountReady,
         lastMove: clearLastMove ? null : lastMove ?? this.lastMove,
+        lastMovesByPlayer: lastMovesByPlayer ?? this.lastMovesByPlayer,
         lastDestruction: clearLastDestruction
             ? null
             : lastDestruction ?? this.lastDestruction,

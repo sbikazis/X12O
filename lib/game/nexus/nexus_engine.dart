@@ -274,6 +274,19 @@ abstract final class NexusEngine {
       ..[player] = ap - 1;
 
     final movedNode = action.kind == NexusActionKind.move ? state.nodes[source] : null;
+    final moveRecord = movedNode == null
+        ? null
+        : NexusMoveRecord(
+            owner: player,
+            nodeId: movedNode.id,
+            from: source!,
+            to: target!,
+            turnNumber: state.turnNumber,
+          );
+    final lastMovesByPlayer = Map<NexusPlayer, NexusMoveRecord>.of(
+      state.lastMovesByPlayer,
+    );
+    if (moveRecord != null) lastMovesByPlayer[player] = moveRecord;
     final destroyedNode = action.kind == NexusActionKind.strike &&
             state.nodes[target] != null &&
             !state.nodes[target]!.shielded
@@ -286,15 +299,8 @@ abstract final class NexusEngine {
       energy: nextEnergy,
       actionPoints: nextAp,
       nextNodeSequence: nextNodeSequence,
-      lastMove: movedNode == null
-          ? state.lastMove
-          : NexusMoveRecord(
-              owner: player,
-              nodeId: movedNode.id,
-              from: source!,
-              to: target!,
-              turnNumber: state.turnNumber,
-            ),
+      lastMove: moveRecord ?? state.lastMove,
+      lastMovesByPlayer: lastMovesByPlayer,
       lastDestruction: destroyedNode == null
           ? state.lastDestruction
           : NexusDestructionRecord(
