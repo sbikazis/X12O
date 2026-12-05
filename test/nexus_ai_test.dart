@@ -14,7 +14,7 @@ void main() {
     nodes.remove(const HexCoord(-3, 1));
     state = state.copyWith(
       nodes: nodes,
-      suppressedRelays: const {HexCoord(2, 0)},
+      suppressedRelays: {const HexCoord(2, 0)},
     );
 
     final balanced = NexusAi.chooseAction(
