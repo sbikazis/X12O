@@ -220,7 +220,11 @@ abstract final class NexusAbilityEngine {
       clearLastDestruction: lastDestruction == null,
     );
     return NexusEngine.completeAction(
-      NexusEngine.applyFormationRewards(next, player),
+      NexusEngine.applyFormationRewards(
+        next,
+        player,
+        includeOpponent: action.force == NexusForce.voidForce,
+      ),
     );
   }
 

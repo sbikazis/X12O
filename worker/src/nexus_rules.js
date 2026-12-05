@@ -237,9 +237,13 @@ function formationTypes(state, seat) {
   return result;
 }
 
-function recordRoundMetrics(state, seat, enemyConnectedBefore, destroyedEnemyCount = 0) {
+function recordRoundMetrics(
+  state, seat, enemyConnectedBefore, destroyedEnemyCount = 0,
+  includeOpponentFormations = false,
+) {
   state.crownProtectedRelays ??= { A: [], B: [] };
-  for (const owner of ["A", "B"]) {
+  const formationSeats = includeOpponentFormations ? ["A", "B"] : [seat];
+  for (const owner of formationSeats) {
     for (const relay of RELAYS) {
       if (hasCrown(state, owner, relay) &&
           !state.crownProtectedRelays[owner].some((cell) => sameCell(cell, relay))) {
@@ -249,13 +253,15 @@ function recordRoundMetrics(state, seat, enemyConnectedBefore, destroyedEnemyCou
   }
   const enemyAfter = connectedNodeIds(state, opponent(seat)).size;
   state.roundTactical[seat] += Math.max(0, enemyConnectedBefore - enemyAfter - destroyedEnemyCount);
-  for (const formation of formationTypes(state, seat)) {
-    if (state.roundFormations[seat].includes(formation)) continue;
-    state.roundFormations[seat].push(formation);
-    if (formation === "TRIAD") {
-      state.energy[seat] = Math.min(NEXUS_ENERGY_CAP, state.energy[seat] + 1);
-    } else if (formation === "BRIDGE") {
-      state.bridgeMoveDiscount[seat] = true;
+  for (const owner of formationSeats) {
+    for (const formation of formationTypes(state, owner)) {
+      if (state.roundFormations[owner].includes(formation)) continue;
+      state.roundFormations[owner].push(formation);
+      if (formation === "TRIAD") {
+        state.energy[owner] = Math.min(NEXUS_ENERGY_CAP, state.energy[owner] + 1);
+      } else if (formation === "BRIDGE") {
+        state.bridgeMoveDiscount[owner] = true;
+      }
     }
   }
 }
@@ -402,7 +408,7 @@ export function applyNexusAbility(current, seat, command) {
         !sameCell(target, record.from) || !empty(state, target)) fail("CHRONOS_NOT_AVAILABLE");
     markUsed(); node.position = target; state.lastMove = null;
   }
-  recordRoundMetrics(state, seat, enemyConnectedBefore);
+  recordRoundMetrics(state, seat, enemyConnectedBefore, 0, force === "VOID");
   state.revision++; state.updatedAt = Date.now();
   const turnAdvanced = state.ap[seat] === 0;
   if (turnAdvanced) advanceTurn(state);

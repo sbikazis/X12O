@@ -349,52 +349,16 @@ abstract final class NexusEngine {
     });
   }
 
-  /// Applies one-time-per-round TRIAD and BRIDGE rewards and records CROWN
-  /// protection when a formation is completed. Protection persists if the
-  /// formation later breaks, until a valid CHAOS attempt consumes it or the
-  /// round ends.
-  static NexusState applyFormationRewards(NexusState state, NexusPlayer player) {
-    final connected = connectedNodeIds(state, player);
-    final nodes = state.nodes.values
-        .where((node) => node.owner == player && connected.contains(node.id))
-        .toList(growable: false);
-    var hasTriad = false;
-    for (var i = 0; i < nodes.length && !hasTriad; i++) {
-      for (var j = i + 1; j < nodes.length && !hasTriad; j++) {
-        if (!NexusBoard.areAdjacent(nodes[i].position, nodes[j].position)) continue;
-        for (var k = j + 1; k < nodes.length; k++) {
-          if (NexusBoard.areAdjacent(nodes[i].position, nodes[k].position) &&
-              NexusBoard.areAdjacent(nodes[j].position, nodes[k].position)) {
-            hasTriad = true;
-            break;
-          }
-        }
-      }
-    }
-
-    var hasBridge = false;
-    final byPosition = {for (final node in nodes) node.position: node};
-    final relayNodes = nodes.where((node) => NexusBoard.isRelay(node.position)).toList();
-    for (var i = 0; i < relayNodes.length && !hasBridge; i++) {
-      for (var j = i + 1; j < relayNodes.length && !hasBridge; j++) {
-        final goal = relayNodes[j].position;
-        final queue = <(HexCoord, int)>[(relayNodes[i].position, 1)];
-        final visited = <HexCoord>{relayNodes[i].position};
-        for (var cursor = 0; cursor < queue.length; cursor++) {
-          final (position, length) = queue[cursor];
-          if (position == goal && length >= 4) {
-            hasBridge = true;
-            break;
-          }
-          for (final neighbor in position.neighbors) {
-            if (byPosition.containsKey(neighbor) && visited.add(neighbor)) {
-              queue.add((neighbor, length + 1));
-            }
-          }
-        }
-      }
-    }
-
+  /// Detects formations after a topology-changing action. A VOID action may
+  /// complete a formation for the opponent, so callers can include both sides.
+  static NexusState applyFormationRewards(
+    NexusState state,
+    NexusPlayer player, {
+    bool includeOpponent = false,
+  }) {
+    final affectedPlayers = includeOpponent
+        ? NexusPlayer.values
+        : <NexusPlayer>[player];
     final triadRewarded = Set<NexusPlayer>.of(state.triadRewarded);
     final bridgeRewarded = Set<NexusPlayer>.of(state.bridgeRewarded);
     final bridgeDiscounts = Set<NexusPlayer>.of(state.bridgeMoveDiscountReady);
@@ -402,19 +366,57 @@ abstract final class NexusEngine {
       for (final side in NexusPlayer.values)
         side: Set<HexCoord>.of(state.crownProtectedRelays[side] ?? const {}),
     };
-    for (final side in NexusPlayer.values) {
+    final energy = Map<NexusPlayer, int>.of(state.energy);
+
+    for (final side in affectedPlayers) {
+      final connected = connectedNodeIds(state, side);
+      final nodes = state.nodes.values
+          .where((node) => node.owner == side && connected.contains(node.id))
+          .toList(growable: false);
+      var hasTriad = false;
+      for (var i = 0; i < nodes.length && !hasTriad; i++) {
+        for (var j = i + 1; j < nodes.length && !hasTriad; j++) {
+          if (!NexusBoard.areAdjacent(nodes[i].position, nodes[j].position)) continue;
+          for (var k = j + 1; k < nodes.length; k++) {
+            if (NexusBoard.areAdjacent(nodes[i].position, nodes[k].position) &&
+                NexusBoard.areAdjacent(nodes[j].position, nodes[k].position)) {
+              hasTriad = true;
+              break;
+            }
+          }
+        }
+      }
+      var hasBridge = false;
+      final byPosition = {for (final node in nodes) node.position: node};
+      final relayNodes = nodes.where((node) => NexusBoard.isRelay(node.position)).toList();
+      for (var i = 0; i < relayNodes.length && !hasBridge; i++) {
+        for (var j = i + 1; j < relayNodes.length && !hasBridge; j++) {
+          final goal = relayNodes[j].position;
+          final queue = <(HexCoord, int)>[(relayNodes[i].position, 1)];
+          final visited = <HexCoord>{relayNodes[i].position};
+          for (var cursor = 0; cursor < queue.length; cursor++) {
+            final (position, length) = queue[cursor];
+            if (position == goal && length >= 4) {
+              hasBridge = true;
+              break;
+            }
+            for (final neighbor in position.neighbors) {
+              if (byPosition.containsKey(neighbor) && visited.add(neighbor)) {
+                queue.add((neighbor, length + 1));
+              }
+            }
+          }
+        }
+      }
+      if (hasTriad && triadRewarded.add(side)) {
+        energy[side] = (state.energyFor(side) + 1).clamp(0, maxEnergy).toInt();
+      }
+      if (hasBridge && bridgeRewarded.add(side)) bridgeDiscounts.add(side);
       crownProtection[side]!.addAll(crownRelays(state, side));
     }
-    final crownProtectionChanged = NexusPlayer.values.any((side) =>
-        crownProtection[side]!.length !=
-        state.crownProtectedRelays[side]!.length);
-    final energy = Map<NexusPlayer, int>.of(state.energy);
-    if (hasTriad && triadRewarded.add(player)) {
-      energy[player] = (state.energyFor(player) + 1).clamp(0, maxEnergy).toInt();
-    }
-    if (hasBridge && bridgeRewarded.add(player)) {
-      bridgeDiscounts.add(player);
-    }
+
+    final crownProtectionChanged = affectedPlayers.any((side) =>
+        crownProtection[side]!.length != state.crownProtectedRelays[side]!.length);
     if (triadRewarded.length == state.triadRewarded.length &&
         bridgeRewarded.length == state.bridgeRewarded.length &&
         !crownProtectionChanged) {

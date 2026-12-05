@@ -164,7 +164,60 @@ void main() {
     expect(next.nodes.containsKey(const HexCoord(2,-1)), isFalse);
   });
 
-  test('CROWN protection survives formation break until CHAOS consumes it', () {
+  test('VOID displacement can complete the opponent TRIAD and award its Energy', () {
+    final state = fixture(
+      active: NexusPlayer.alpha,
+      forces: {NexusForce.voidForce},
+      alphaEnergy: 6,
+      betaEnergy: 2,
+      nodes: [
+        n('a-root', NexusPlayer.alpha, 3, -1),
+        n('b-root', NexusPlayer.beta, -3, 1),
+        n('b-chain', NexusPlayer.beta, -2, 1),
+        n('b-link', NexusPlayer.beta, -1, 1),
+        n('b-center', NexusPlayer.beta, 0, 0),
+        n('b-other', NexusPlayer.beta, 1, -1),
+        n('b-victim', NexusPlayer.beta, 2, 0),
+      ],
+    );
+    final action = NexusAbilityEngine.legalActions(state).firstWhere(
+      (candidate) => candidate.force == NexusForce.voidForce &&
+          candidate.source == const HexCoord(2, 0) &&
+          candidate.target == const HexCoord(1, 0),
+    );
+    final next = NexusAbilityEngine.apply(state, action);
+    expect(next.triadRewarded, contains(NexusPlayer.beta));
+    expect(next.energyFor(NexusPlayer.beta), 3);
+  });
+
+  test('VOID displacement can complete the opponent BRIDGE and grant its move', () {
+    final state = fixture(
+      active: NexusPlayer.alpha,
+      forces: {NexusForce.voidForce},
+      alphaEnergy: 6,
+      betaEnergy: 2,
+      nodes: [
+        n('a-root', NexusPlayer.alpha, 3, -1),
+        n('b-root', NexusPlayer.beta, -3, 1),
+        n('b-chain', NexusPlayer.beta, -2, 1),
+        n('b-link', NexusPlayer.beta, -1, 1),
+        n('b-center', NexusPlayer.beta, 0, 0),
+        n('b-chain-2', NexusPlayer.beta, 0, 1),
+        n('b-chain-3', NexusPlayer.beta, 1, 1),
+        n('b-victim', NexusPlayer.beta, 2, -1),
+      ],
+    );
+    final action = NexusAbilityEngine.legalActions(state).firstWhere(
+      (candidate) => candidate.force == NexusForce.voidForce &&
+          candidate.source == const HexCoord(2, -1) &&
+          candidate.target == const HexCoord(2, 0),
+    );
+    final next = NexusAbilityEngine.apply(state, action);
+    expect(next.bridgeRewarded, contains(NexusPlayer.beta));
+    expect(next.bridgeMoveDiscountReady, contains(NexusPlayer.beta));
+  });
+
+  test('CROWN protection survives formation break until CHAOS consumes it', {
     var state = fixture(
       active: NexusPlayer.beta,
       forces: {NexusForce.tide},

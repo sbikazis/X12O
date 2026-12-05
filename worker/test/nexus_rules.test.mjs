@@ -159,6 +159,41 @@ test("CHRONOS can echo the player's move from the immediately preceding own turn
   assert.equal(state.lastMove, null);
 });
 
+test("VOID displacement can complete the opponent TRIAD and award its Energy", () => {
+  let state = initial();
+  state.forces.A = ["VOID", "TIDE"];
+  state.energy = {A: 6, B: 2};
+  state.nodes.push(
+    {id: "b-link", owner: "B", position: [-1, 1], shielded: false, overcharged: false},
+    {id: "b-center", owner: "B", position: [0, 0], shielded: false, overcharged: false},
+    {id: "b-other", owner: "B", position: [1, -1], shielded: false, overcharged: false},
+    {id: "b-victim", owner: "B", position: [2, 0], shielded: false, overcharged: false},
+  );
+  state = applyNexusAbility(state, "A", {
+    force: "VOID", source: [2, 0], target: [1, 0],
+  });
+  assert.equal(state.energy.B, 3);
+  assert.ok(state.roundFormations.B.includes("TRIAD"));
+});
+
+test("VOID displacement can complete the opponent BRIDGE and grant its move", () => {
+  let state = initial();
+  state.forces.A = ["VOID", "TIDE"];
+  state.energy = {A: 6, B: 2};
+  state.nodes.push(
+    {id: "b-link", owner: "B", position: [-1, 1], shielded: false, overcharged: false},
+    {id: "b-center", owner: "B", position: [0, 0], shielded: false, overcharged: false},
+    {id: "b-chain-2", owner: "B", position: [0, 1], shielded: false, overcharged: false},
+    {id: "b-chain-3", owner: "B", position: [1, 1], shielded: false, overcharged: false},
+    {id: "b-victim", owner: "B", position: [2, -1], shielded: false, overcharged: false},
+  );
+  state = applyNexusAbility(state, "A", {
+    force: "VOID", source: [2, -1], target: [2, 0],
+  });
+  assert.ok(state.roundFormations.B.includes("BRIDGE"));
+  assert.equal(state.bridgeMoveDiscount.B, true);
+});
+
 test("CROWN protection survives formation break until CHAOS consumes it", () => {
   let state = initial();
   state.forces.A = ["CHAOS", "TIDE"];
