@@ -211,17 +211,48 @@ void main() {
 
   test('mirror helper preserves temporary wards, TIDE links, and restoration records', () {
     const pair = {NexusForce.tide, NexusForce.life};
-    var state = NexusEngine.initialState(
+    final initial = NexusEngine.initialState(
       selectedForces: const {
         NexusPlayer.alpha: pair,
         NexusPlayer.beta: pair,
       },
     );
+    final alphaNode = initial.nodes[const HexCoord(3, -1)]!;
+    final alphaNeighbor = initial.nodes[const HexCoord(2, -1)]!;
+    final state = initial.copyWith(
+      crownProtectedRelays: {
+        NexusPlayer.alpha: {const HexCoord(0, 0)},
+        NexusPlayer.beta: {const HexCoord(2, 0)},
+      },
+      tideLinks: [
+        NexusTideLink(
+          owner: NexusPlayer.alpha,
+          nodeId: alphaNode.id,
+          connectedNodeId: alphaNeighbor.id,
+        ),
+      ],
+      lastDestruction: NexusDestructionRecord(
+        owner: NexusPlayer.alpha,
+        nodeId: alphaNode.id,
+        position: alphaNode.position,
+        destroyedBy: NexusPlayer.beta,
+        turnNumber: 1,
+      ),
+    );
     final mirrored = _mirrorAndSwap(state);
     expect(mirrored.crownProtectedRelays[NexusPlayer.alpha],
-        state.crownProtectedRelays[NexusPlayer.beta]!.map(_rotate).toSet());
+        {const HexCoord(-2, 0)});
     expect(mirrored.crownProtectedRelays[NexusPlayer.beta],
-        state.crownProtectedRelays[NexusPlayer.alpha]!.map(_rotate).toSet());
+        {const HexCoord(0, 0)});
+    expect(mirrored.tideLinks.single.owner, NexusPlayer.beta);
+    expect(mirrored.tideLinks.single.nodeId,
+        mirrored.nodes[_rotate(alphaNode.position)]!.id);
+    expect(mirrored.tideLinks.single.connectedNodeId,
+        mirrored.nodes[_rotate(alphaNeighbor.position)]!.id);
+    expect(mirrored.lastDestruction!.owner, NexusPlayer.beta);
+    expect(mirrored.lastDestruction!.destroyedBy, NexusPlayer.alpha);
+    expect(mirrored.lastDestruction!.nodeId,
+        mirrored.nodes[_rotate(alphaNode.position)]!.id);
   });
 
   test('all force-pair matchups preserve mirror-symmetric AI decisions', () {
@@ -241,7 +272,7 @@ void main() {
           },
         );
         var mirrored = _mirrorAndSwap(state);
-        for (var decision = 0; decision < 24; decision++) {
+        for (var decision = 0; decision < 32; decision++) {
           final ability = NexusAi.chooseAbilityAction(
             state,
             difficulty: NexusAiDifficulty.strategist,
