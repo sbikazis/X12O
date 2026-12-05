@@ -86,14 +86,14 @@ void main() {
               activePlayer: NexusPlayer.beta,
               actionPoints: const {
                 NexusPlayer.alpha: 0,
-                NexusPlayer.beta: 1,
+                NexusPlayer.beta: 2,
               },
             );
           }
 
           final round = NexusRoundAccumulator();
           var decisions = 0;
-          while (decisions < 30) {
+          while (decisions < 32) {
             final before = state;
             final player = state.activePlayer;
             // Hold persona constant so this sweep isolates force-pair
@@ -132,7 +132,7 @@ void main() {
                 value >= 0 && value <= NexusEngine.actionsPerTurn), isTrue);
           }
 
-          // The 30 action samples represent exactly 30 equal time
+          // The 32 action samples represent exactly 32 equal time
           // intervals. Do not add a post-buzzer sample that would favor the
           // player who made the final move. Capture final formations without
           // awarding extra Relay/network control time.
@@ -192,7 +192,7 @@ void main() {
 
     final report = {
       'matches': matches,
-      'decisionsPerMatch': 30,
+      'decisionsPerMatch': 32,
       'firstSeatWins': firstSeatWins,
       'secondSeatWins': secondSeatWins,
       'draws': draws,
@@ -220,7 +220,7 @@ void main() {
     final pairs = _allForcePairs();
     final personaReport = <String, Map<String, Object>>{};
     var totalMatches = 0;
-    const decisionsPerMatch = 30;
+    const decisionsPerMatch = 32;
 
     for (final persona in NexusAiPersona.values) {
       var challengerWins = 0;
