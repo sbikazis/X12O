@@ -35,14 +35,31 @@ void main() {
     );
   });
 
-  test('BALANCED strategist recognizes NOVA overcharge value', () {
+  test('BALANCED strategist uses NOVA when an enemy can strike the node', () {
     const novaLife = {NexusForce.nova, NexusForce.life};
-    final state = NexusEngine.initialState(
+    final initial = NexusEngine.initialState(
       selectedForces: const {
         NexusPlayer.alpha: novaLife,
         NexusPlayer.beta: {NexusForce.voidForce, NexusForce.tide},
       },
     );
+    final nodes = Map<HexCoord, NexusNode>.of(initial.nodes);
+    const threatPath = [
+      HexCoord(-2, 0),
+      HexCoord(-1, 0),
+      HexCoord(0, 0),
+      HexCoord(1, 0),
+      HexCoord(2, 0),
+    ];
+    for (var i = 0; i < threatPath.length; i++) {
+      final position = threatPath[i];
+      nodes[position] = NexusNode(
+        id: 'b-threat-${i + 1}',
+        owner: NexusPlayer.beta,
+        position: position,
+      );
+    }
+    final state = initial.copyWith(nodes: nodes);
     final action = NexusAi.chooseAbilityAction(
       state,
       difficulty: NexusAiDifficulty.strategist,
