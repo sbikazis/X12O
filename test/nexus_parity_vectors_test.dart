@@ -302,8 +302,8 @@ void main() {
                   as Map<String, dynamic>)[seat] as List<dynamic>;
           expect(
             rewarded.crownProtectedRelays[side]!
-                .map((cell) => [cell.q, cell.r]).toSet(),
-            protected.map((cell) => (cell as List<dynamic>).cast<int>().toList()).toSet(),
+                .map((cell) => '${cell.q},${cell.r}').toSet(),
+            protected.map((cell) => '${(cell as List<dynamic>)[0]},${cell[1]}').toSet(),
             reason: 'CROWN protection for $seat',
           );
         }
