@@ -494,6 +494,12 @@ for (const scenario of sharedVectors.abilityScenarios ?? []) {
       node.position = position.position;
     }
     if (setup.turnNumber !== undefined) state.turnNumber = setup.turnNumber;
+    if (setup.crownProtectedRelays) {
+      state.crownProtectedRelays = { A: [], B: [] };
+      for (const seat of ["A", "B"]) {
+        state.crownProtectedRelays[seat] = structuredClone(setup.crownProtectedRelays[seat] ?? []);
+      }
+    }
     if (setup.lastDestruction) state.lastDestruction = structuredClone(setup.lastDestruction);
     if (setup.lastMove) state.lastMove = structuredClone(setup.lastMove);
     for (const command of scenario.abilities) {
@@ -521,6 +527,9 @@ for (const scenario of sharedVectors.abilityScenarios ?? []) {
     if (expectedNode.position) assert.deepEqual(node.position, expectedNode.position);
     if (expected.suppressedRelays) {
       assert.deepEqual(state.suppressedRelays, expected.suppressedRelays);
+    }
+    if (expected.crownWardsUsed) {
+      assert.deepEqual(state.crownWardsUsed, expected.crownWardsUsed);
     }
   });
 }
