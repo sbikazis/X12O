@@ -325,11 +325,10 @@ void main() {
               final challengerStats = forcePairStats[_pairKey(challengerPair)]!;
               challengerStats['games'] = challengerStats['games']! + 1;
               challengerStats['score'] = challengerStats['score']! + challengerTotal;
+              final challengerIsFirstSeat = challengerIsAlpha == alphaStarts;
               final seatKey = challengerIsFirstSeat ? 'firstSeat' : 'secondSeat';
               challengerStats['${seatKey}Games'] =
                   challengerStats['${seatKey}Games']! + 1;
-
-              final challengerIsFirstSeat = challengerIsAlpha == alphaStarts;
               final winner = score.winner;
               if (winner == null) {
                 draws++;
