@@ -83,7 +83,7 @@ void main() {
       expect(state.activePlayer, NexusPlayer.alpha);
       expect(state.energyFor(NexusPlayer.alpha), 3);
       expect(state.energyFor(NexusPlayer.beta), 3);
-      expect(state.actionPointsFor(NexusPlayer.alpha), 1);
+      expect(state.actionPointsFor(NexusPlayer.alpha), 2);
     });
 
     test('moving a bridge node immediately disconnects its dependent node', () {
@@ -116,9 +116,9 @@ void main() {
 
       expect(next.nodes[const HexCoord(1, -1)]?.owner, NexusPlayer.alpha);
       expect(next.energyFor(NexusPlayer.alpha), 2);
-      expect(next.actionPointsFor(NexusPlayer.alpha), 0);
-      expect(next.activePlayer, NexusPlayer.beta);
-      expect(next.actionPointsFor(NexusPlayer.beta), 1);
+      expect(next.actionPointsFor(NexusPlayer.alpha), 1);
+      expect(next.activePlayer, NexusPlayer.alpha);
+      expect(next.actionPointsFor(NexusPlayer.beta), 0);
       expect(
         NexusEngine.connectedNodeIds(next, NexusPlayer.alpha),
         contains('a-3'),
@@ -137,7 +137,7 @@ void main() {
       );
       expect(state.nodes, hasLength(4));
       expect(state.energyFor(NexusPlayer.alpha), 3);
-      expect(state.actionPointsFor(NexusPlayer.alpha), 1);
+      expect(state.actionPointsFor(NexusPlayer.alpha), 2);
     });
 
     test('Fortify grants one Shield and prevents stacking', () {
