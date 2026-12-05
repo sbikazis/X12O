@@ -92,6 +92,8 @@ void main() {
           }
 
           final round = NexusRoundAccumulator();
+          // Each accepted decision contributes one equal simulation interval.
+          // Do not count the pre-action opening board as a decision interval.
           var decisions = 0;
           while (decisions < 32) {
             final before = state;
@@ -119,11 +121,8 @@ void main() {
               state = NexusEngine.apply(state, action);
               _recordTacticalImpact(round, before, state, player, action: action);
             }
-            // One equal simulation-time interval belongs to every accepted
-            // action's resulting state, including the final action. This avoids
-            // systematically omitting the second seat's final move.
-            round.sample(state, seconds: 1);
             decisions++;
+            round.sample(state, seconds: 1);
 
             expect(state.nodes.length, lessThanOrEqualTo(NexusBoard.cells.length));
             expect(state.energy.values.every((value) =>
@@ -132,10 +131,9 @@ void main() {
                 value >= 0 && value <= NexusEngine.actionsPerTurn), isTrue);
           }
 
-          // The 32 pre-action samples represent exactly 32 equal time
-          // intervals. Do not add a post-buzzer sample that would favor the
-          // player who made the final move. Capture final formations without
-          // awarding extra Relay/network control time.
+          // Exactly one interval is credited to each of the 32 accepted
+          // decisions, including the final decision. Capture final formations
+          // separately so they do not add another Relay/network interval.
           final finalFormations = NexusObjectives.formations(state);
           for (final player in NexusPlayer.values) {
             for (final formation in finalFormations.forPlayer(player)) {
@@ -182,6 +180,12 @@ void main() {
     expect(decisive + draws, matches);
     expect(firstSeatWins + secondSeatWins + draws, matches);
     expect(pairStats.values.every((stats) => stats['games'] == 60), isTrue);
+    final novaUses = pairAbilityUsage.values.fold<int>(
+      0,
+      (total, usage) => total + usage[NexusForce.nova.name]!,
+    );
+    expect(novaUses, greaterThan(0),
+        reason: 'BALANCED strategist must not leave NOVA unusable in every matchup');
     expect(alphaScoreTotal + betaScoreTotal, greaterThan(0));
 
     final report = {
@@ -199,6 +203,7 @@ void main() {
             'wins': entry.value['wins'],
             'draws': entry.value['draws'],
             'losses': entry.value['losses'],
+            'winRate': entry.value['wins']! / entry.value['games']!,
             'meanJudgeScore': entry.value['score']! / entry.value['games']!,
             'abilityUsage': pairAbilityUsage[entry.key],
           },
@@ -225,6 +230,9 @@ void main() {
       var challengerSecondSeatWins = 0;
       var challengerScore = 0.0;
       var baselineScore = 0.0;
+      // Pair each simulation with its 180-degree board rotation and player swap.
+      // A mirrored match must produce the same challenger outcome at the same relative seat.
+      final mirrorOutcomes = <String, int>{};
       final forcePairStats = <String, Map<String, num>>{
         for (final pair in pairs)
           _pairKey(pair): {
@@ -232,6 +240,10 @@ void main() {
             'wins': 0,
             'losses': 0,
             'draws': 0,
+            'firstSeatGames': 0,
+            'firstSeatWins': 0,
+            'secondSeatGames': 0,
+            'secondSeatWins': 0,
             'score': 0,
           },
       };
@@ -259,6 +271,8 @@ void main() {
               }
 
               final round = NexusRoundAccumulator();
+              // Credit one equal simulation interval to each accepted action;
+              // the opening board is not an action and receives no interval.
               for (var decision = 0; decision < decisionsPerMatch; decision++) {
                 final actor = state.activePlayer;
                 final actorPersona = actor == challengerPlayer
@@ -286,8 +300,6 @@ void main() {
                     round, before, state, actor, action: action,
                   );
                 }
-                // Count one equal interval after every action, including the
-                // final action, so neither starting seat loses its last move.
                 round.sample(state, seconds: 1);
               }
 
@@ -301,6 +313,25 @@ void main() {
                 alpha: round.performanceFor(NexusPlayer.alpha),
                 beta: round.performanceFor(NexusPlayer.beta),
               );
+              final challengerIsFirstSeat = challengerIsAlpha == alphaStarts;
+              final challengerOutcome = score.winner == null
+                  ? 0
+                  : score.winner == challengerPlayer
+                      ? 1
+                      : -1;
+              final mirrorKey = '$a:$b:$challengerIsFirstSeat';
+              final mirroredOutcome = mirrorOutcomes.remove(mirrorKey);
+              if (mirroredOutcome == null) {
+                mirrorOutcomes[mirrorKey] = challengerOutcome;
+              } else {
+                expect(
+                  challengerOutcome,
+                  mirroredOutcome,
+                  reason: 'Mirrored outcome mismatch for ${persona.label}, '
+                      'force pairs ${_pairKey(pairs[a])}/${_pairKey(pairs[b])}, '
+                      'challenger ${challengerIsFirstSeat ? "first" : "second"}',
+                );
+              }
               final challengerTotal = challengerPlayer == NexusPlayer.alpha
                   ? score.alphaTotal
                   : score.betaTotal;
@@ -314,8 +345,9 @@ void main() {
               final challengerStats = forcePairStats[_pairKey(challengerPair)]!;
               challengerStats['games'] = challengerStats['games']! + 1;
               challengerStats['score'] = challengerStats['score']! + challengerTotal;
-
-              final challengerIsFirstSeat = challengerIsAlpha == alphaStarts;
+              final seatKey = challengerIsFirstSeat ? 'firstSeat' : 'secondSeat';
+              challengerStats['${seatKey}Games'] =
+                  challengerStats['${seatKey}Games']! + 1;
               final winner = score.winner;
               if (winner == null) {
                 draws++;
@@ -331,6 +363,8 @@ void main() {
                 if (winner == challengerPlayer) {
                   challengerWins++;
                   challengerStats['wins'] = challengerStats['wins']! + 1;
+                  challengerStats['${seatKey}Wins'] =
+                      challengerStats['${seatKey}Wins']! + 1;
                   if (challengerIsFirstSeat) {
                     challengerFirstSeatWins++;
                   } else {
@@ -347,6 +381,8 @@ void main() {
         }
       }
 
+      expect(mirrorOutcomes, isEmpty,
+          reason: '${persona.label} mirror pairing must be complete');
       final personaMatches = challengerWins + challengerLosses + draws;
       expect(personaMatches, 900, reason: persona.label);
       expect(
@@ -365,6 +401,12 @@ void main() {
         'secondSeatWins': secondSeatWins,
         'challengerFirstSeatWins': challengerFirstSeatWins,
         'challengerSecondSeatWins': challengerSecondSeatWins,
+        'challengerFirstSeatGames': personaMatches ~/ 2,
+        'challengerSecondSeatGames': personaMatches ~/ 2,
+        'challengerFirstSeatWinRate':
+            challengerFirstSeatWins / (personaMatches ~/ 2),
+        'challengerSecondSeatWinRate':
+            challengerSecondSeatWins / (personaMatches ~/ 2),
         'meanChallengerScore': challengerScore / personaMatches,
         'meanBalancedScore': baselineScore / personaMatches,
         'forcePairResults': {
@@ -374,6 +416,19 @@ void main() {
               'wins': entry.value['wins'],
               'losses': entry.value['losses'],
               'draws': entry.value['draws'],
+              'firstSeatGames': entry.value['firstSeatGames'],
+              'firstSeatWins': entry.value['firstSeatWins'],
+              'secondSeatGames': entry.value['secondSeatGames'],
+              'secondSeatWins': entry.value['secondSeatWins'],
+              'firstSeatWinRate':
+                  entry.value['firstSeatWins']! / entry.value['firstSeatGames']!,
+              'secondSeatWinRate':
+                  entry.value['secondSeatWins']! / entry.value['secondSeatGames']!,
+              'seatSplit':
+                  (entry.value['firstSeatWins']! / entry.value['firstSeatGames']! -
+                          entry.value['secondSeatWins']! / entry.value['secondSeatGames']!)
+                      .abs(),
+              'winRate': entry.value['wins']! / entry.value['games']!,
               'meanJudgeScore':
                   entry.value['score']! / entry.value['games']!,
             },
@@ -402,6 +457,15 @@ void main() {
         wins / games,
         inInclusiveRange(.40, .60),
         reason: '${entry.key} must remain a fair style variation against BALANCED',
+      );
+      final firstSeatRate =
+          (entry.value['challengerFirstSeatWinRate'] as double);
+      final secondSeatRate =
+          (entry.value['challengerSecondSeatWinRate'] as double);
+      expect(
+        (firstSeatRate - secondSeatRate).abs(),
+        lessThanOrEqualTo(.22),
+        reason: '${entry.key} seat split exceeded the documented initiative tolerance',
       );
     }
   });

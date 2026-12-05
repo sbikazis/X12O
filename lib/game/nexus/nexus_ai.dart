@@ -85,7 +85,10 @@ abstract final class NexusAi {
         difficulty,
         persona,
       ) - _actionCost(action) * .22;
-      if (score > bestScore) {
+      // Equivalent positions can accumulate the same evaluation terms in a
+      // different map iteration order after mirroring. Treat sub-nanopoint
+      // floating-point noise as a tie so the player-relative ordering decides.
+      if (_compareScores(score, bestScore) > 0) {
         bestScore = score;
         best = action;
       }
@@ -173,8 +176,8 @@ abstract final class NexusAi {
     }
     candidates.sort((a, b) {
       final scoreOrder = maximizing
-          ? b.order.compareTo(a.order)
-          : a.order.compareTo(b.order);
+          ? _compareScores(b.order, a.order)
+          : _compareScores(a.order, b.order);
       if (scoreOrder != 0) return scoreOrder;
 
       // A stable, player-relative tie-break is essential here. Sorting equal
@@ -239,7 +242,7 @@ abstract final class NexusAi {
         NexusAiPersona.architect => isCenter ? .9 : 1.08,
         NexusAiPersona.conqueror => isCenter ? 1.03 : 1.02,
         NexusAiPersona.disruptor => isCenter ? 1.08 : 1.08,
-        NexusAiPersona.warden => isCenter ? 1.04 : 1.02,
+        NexusAiPersona.warden => isCenter ? 1.0 : 1.0,
       };
       if (ownRelays.contains(relay)) score += weight;
       if (enemyRelays.contains(relay)) score -= weight;
@@ -247,8 +250,16 @@ abstract final class NexusAi {
 
     final ownConnected = NexusEngine.connectedNodeIds(state, player);
     final enemyConnected = NexusEngine.connectedNodeIds(state, opponent);
-    final ownNodes = state.nodes.values.where((n) => n.owner == player);
-    final enemyNodes = state.nodes.values.where((n) => n.owner == opponent);
+    // Stable player-relative iteration prevents mirrored maps from changing
+    // floating-point accumulation order and breaking exact decision symmetry.
+    final ownNodes = state.nodes.values
+        .where((n) => n.owner == player)
+        .toList()
+      ..sort((a, b) => _compareCoordinates(a.position, b.position, player));
+    final enemyNodes = state.nodes.values
+        .where((n) => n.owner == opponent)
+        .toList()
+      ..sort((a, b) => _compareCoordinates(a.position, b.position, player));
 
     for (final node in ownNodes) {
       final connectedWeight = initiate ? 1.2 : 2.4;
@@ -258,7 +269,7 @@ abstract final class NexusAi {
               NexusAiPersona.architect => 1.65,
               NexusAiPersona.conqueror => 1.0,
               NexusAiPersona.disruptor => 1.05,
-              NexusAiPersona.warden => 1.15,
+              NexusAiPersona.warden => .8,
             }
           : (initiate ? -.6 : -2.0);
       if (node.shielded) {
@@ -267,7 +278,7 @@ abstract final class NexusAi {
           NexusAiPersona.architect => .9,
           NexusAiPersona.conqueror => 1.0,
           NexusAiPersona.disruptor => .75,
-          NexusAiPersona.warden => 1.12,
+          NexusAiPersona.warden => .7,
         };
         // NOVA's overcharge is strategically valuable when a connected enemy
         // can immediately strike or displace this node; it also drains the
@@ -276,7 +287,8 @@ abstract final class NexusAi {
             enemyNodes.any((enemy) =>
                 enemyConnected.contains(enemy.id) &&
                 NexusBoard.areAdjacent(enemy.position, node.position))) {
-          score += 1.4;
+          score += 1.4 *
+              (persona == NexusAiPersona.warden ? .25 : 1.0);
         }
       }
     }
@@ -290,7 +302,7 @@ abstract final class NexusAi {
     score += formations.length * (initiate ? 1.0 : 2.2) *
         (persona == NexusAiPersona.architect ? 2.0 : 1.0);
     score += state.energyFor(player) * (initiate ? .3 : .55) *
-        (persona == NexusAiPersona.warden ? 1.06 : 1.0);
+        (persona == NexusAiPersona.warden ? .85 : 1.0);
 
     // Stronger levels explicitly price immediate tactical exposure.
     if (!initiate && state.activePlayer == opponent) {
@@ -310,6 +322,11 @@ abstract final class NexusAi {
     return score;
   }
 
+
+  static int _compareScores(double a, double b) {
+    final difference = a - b;
+    return difference.abs() <= 1e-9 ? 0 : difference.compareTo(0);
+  }
 
   // Tie-breaking is expressed in the active player's coordinate frame.
   // This keeps equivalent positions equivalent after a 180-degree rotation

@@ -450,9 +450,10 @@ abstract final class NexusEngine {
           .toInt();
     }
 
+    const nextActionPoints = actionsPerTurn;
     final ap = Map<NexusPlayer, int>.of(state.actionPoints)
       ..[current] = 0
-      ..[nextPlayer] = actionsPerTurn;
+      ..[nextPlayer] = nextActionPoints;
 
     return state.copyWith(
       energy: energy,

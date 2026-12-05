@@ -117,6 +117,8 @@ void main() {
       expect(next.nodes[const HexCoord(1, -1)]?.owner, NexusPlayer.alpha);
       expect(next.energyFor(NexusPlayer.alpha), 2);
       expect(next.actionPointsFor(NexusPlayer.alpha), 1);
+      expect(next.activePlayer, NexusPlayer.alpha);
+      expect(next.actionPointsFor(NexusPlayer.beta), 0);
       expect(
         NexusEngine.connectedNodeIds(next, NexusPlayer.alpha),
         contains('a-3'),
@@ -139,7 +141,9 @@ void main() {
     });
 
     test('Fortify grants one Shield and prevents stacking', () {
-      final state = NexusEngine.initialState();
+      final state = NexusEngine.initialState().copyWith(
+        actionPoints: const {NexusPlayer.alpha: 2, NexusPlayer.beta: 0},
+      );
       final fortified = NexusEngine.apply(
         state,
         NexusAction.fortify(const HexCoord(3, -1)),
@@ -242,10 +246,12 @@ void main() {
       expect(next.nodes[const HexCoord(2, -1)]?.overcharged, isFalse);
     });
 
-    test('WAIT spends AP and turn transition regenerates Energy', () {
+    test('each player receives two Action Points on every turn', () {
       var state = NexusEngine.initialState();
 
+      expect(state.actionPointsFor(NexusPlayer.alpha), 2);
       state = NexusEngine.apply(state, NexusAction.wait());
+      expect(state.activePlayer, NexusPlayer.alpha);
       expect(state.actionPointsFor(NexusPlayer.alpha), 1);
 
       state = NexusEngine.apply(state, NexusAction.wait());
@@ -254,11 +260,12 @@ void main() {
       expect(state.energyFor(NexusPlayer.beta), 3);
 
       state = NexusEngine.apply(state, NexusAction.wait());
+      expect(state.activePlayer, NexusPlayer.beta);
+      expect(state.actionPointsFor(NexusPlayer.beta), 1);
       state = NexusEngine.apply(state, NexusAction.wait());
-
       expect(state.activePlayer, NexusPlayer.alpha);
-      expect(state.energyFor(NexusPlayer.alpha), 5);
       expect(state.actionPointsFor(NexusPlayer.alpha), 2);
+      expect(state.energyFor(NexusPlayer.alpha), 5);
     });
   });
 
