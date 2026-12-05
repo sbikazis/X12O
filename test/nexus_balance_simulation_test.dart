@@ -385,6 +385,19 @@ void main() {
       'opponent': 'BALANCED',
       'personas': personaReport,
     })}');
+
+    // A persona is a strategic style, not a hidden difficulty boost.
+    for (final entry in personaReport.entries) {
+      final wins = entry.value['challengerWins'] as int;
+      final losses = entry.value['challengerLosses'] as int;
+      final draws = entry.value['draws'] as int;
+      final games = wins + losses + draws;
+      expect(
+        wins / games,
+        inInclusiveRange(.40, .60),
+        reason: '${entry.key} must remain a fair style variation against BALANCED',
+      );
+    }
   });
 
 }

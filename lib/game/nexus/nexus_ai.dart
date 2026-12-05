@@ -211,7 +211,7 @@ abstract final class NexusAi {
       final weight = baseWeight * switch (persona) {
         NexusAiPersona.balanced => 1.0,
         NexusAiPersona.architect => isCenter ? .9 : 1.08,
-        NexusAiPersona.conqueror => isCenter ? 1.12 : 1.08,
+        NexusAiPersona.conqueror => isCenter ? 1.02 : 1.01,
         NexusAiPersona.disruptor => isCenter ? 1.08 : 1.08,
         NexusAiPersona.warden => isCenter ? 1.12 : 1.05,
       };
@@ -247,7 +247,7 @@ abstract final class NexusAi {
     }
     for (final node in enemyNodes) {
       score -= (enemyConnected.contains(node.id) ? 1.5 : -.5) *
-          (persona == NexusAiPersona.disruptor ? 1.35 : 1.0);
+          (persona == NexusAiPersona.disruptor ? 2.0 : 1.0);
     }
 
     if (persona == NexusAiPersona.conqueror && ownConnected.isNotEmpty) {
@@ -260,7 +260,7 @@ abstract final class NexusAi {
             .map((position) => position.distanceTo(relay))
             .reduce((a, b) => a < b ? a : b);
         final approachValue = (4 - nearestDistance).clamp(0, 3);
-        score += approachValue * (enemyRelays.contains(relay) ? .14 : .18);
+        score += approachValue * (enemyRelays.contains(relay) ? .06 : .08);
       }
     }
 
