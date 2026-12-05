@@ -211,7 +211,7 @@ abstract final class NexusAi {
       final weight = baseWeight * switch (persona) {
         NexusAiPersona.balanced => 1.0,
         NexusAiPersona.architect => isCenter ? .9 : 1.08,
-        NexusAiPersona.conqueror => 1.0,
+        NexusAiPersona.conqueror => isCenter ? 1.03 : 1.02,
         NexusAiPersona.disruptor => isCenter ? 1.08 : 1.08,
         NexusAiPersona.warden => isCenter ? 1.12 : 1.05,
       };

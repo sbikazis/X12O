@@ -65,6 +65,13 @@ void main() {
       for (final pair in pairs)
         _pairKey(pair): {'games': 0, 'wins': 0, 'draws': 0, 'losses': 0, 'score': 0},
     };
+    final pairAbilityUsage = <String, Map<String, int>>{
+      for (final pair in pairs)
+        _pairKey(pair): {
+          'total': 0,
+          for (final force in NexusForce.values) force.name: 0,
+        },
+    };
 
     for (var a = 0; a < pairs.length; a++) {
       for (var b = 0; b < pairs.length; b++) {
@@ -98,6 +105,9 @@ void main() {
               persona: persona,
             );
             if (ability != null) {
+              final usage = pairAbilityUsage[_pairKey(selected[player]!)]!;
+              usage['total'] = usage['total']! + 1;
+              usage[ability.force.name] = usage[ability.force.name]! + 1;
               state = NexusAbilityEngine.apply(state, ability);
               _recordTacticalImpact(round, before, state, player, ability: ability);
             } else {
@@ -190,6 +200,7 @@ void main() {
             'draws': entry.value['draws'],
             'losses': entry.value['losses'],
             'meanJudgeScore': entry.value['score']! / entry.value['games']!,
+            'abilityUsage': pairAbilityUsage[entry.key],
           },
       },
     };
