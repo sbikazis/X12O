@@ -343,8 +343,15 @@ void main() {
         isTrue,
         reason: persona.label,
       );
+      final challengerWinRate = challengerWins / personaMatches;
+      expect(
+        challengerWinRate,
+        inInclusiveRange(.40, .60),
+        reason: '${persona.label} win rate must stay within the balance band',
+      );
       personaReport[persona.label] = {
         'matches': personaMatches,
+        'challengerWinRate': challengerWinRate,
         'challengerWins': challengerWins,
         'challengerLosses': challengerLosses,
         'draws': draws,
