@@ -395,6 +395,18 @@ void main() {
               'wins': entry.value['wins'],
               'losses': entry.value['losses'],
               'draws': entry.value['draws'],
+              'firstSeatGames': entry.value['firstSeatGames'],
+              'firstSeatWins': entry.value['firstSeatWins'],
+              'secondSeatGames': entry.value['secondSeatGames'],
+              'secondSeatWins': entry.value['secondSeatWins'],
+              'firstSeatWinRate':
+                  entry.value['firstSeatWins']! / entry.value['firstSeatGames']!,
+              'secondSeatWinRate':
+                  entry.value['secondSeatWins']! / entry.value['secondSeatGames']!,
+              'seatSplit':
+                  (entry.value['firstSeatWins']! / entry.value['firstSeatGames']! -
+                          entry.value['secondSeatWins']! / entry.value['secondSeatGames']!)
+                      .abs(),
               'winRate': entry.value['wins']! / entry.value['games']!,
               'meanJudgeScore':
                   entry.value['score']! / entry.value['games']!,
