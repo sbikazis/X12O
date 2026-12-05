@@ -7,6 +7,9 @@ import 'package:x12o/game/nexus/nexus_types.dart';
 
 HexCoord _rotate(HexCoord cell) => HexCoord(-cell.q, -cell.r);
 
+String _pairName(Set<NexusForce> pair) =>
+    (pair.map((force) => force.name).toList()..sort()).join('+');
+
 NexusPlayer _swap(NexusPlayer player) => player.opponent;
 
 NexusState _mirrorAndSwap(NexusState state) {
@@ -64,12 +67,19 @@ NexusState _mirrorAndSwap(NexusState state) {
     },
     tideLinks: state.tideLinks.map((link) => NexusTideLink(
       owner: _swap(link.owner),
-      nodeId: link.nodeId,
-      connectedNodeId: link.connectedNodeId,
+      nodeId: mirroredIds[link.nodeId] ?? link.nodeId,
+      connectedNodeId: link.connectedNodeId == null
+          ? null
+          : mirroredIds[link.connectedNodeId] ?? link.connectedNodeId,
       connectsToAnchor: link.connectsToAnchor,
     )).toList(),
     suppressedRelays: state.suppressedRelays.map(_rotate).toSet(),
     crownWardsUsed: state.crownWardsUsed.map(_rotate).toSet(),
+    crownProtectedRelays: {
+      for (final player in NexusPlayer.values)
+        _swap(player):
+            state.crownProtectedRelays[player]!.map(_rotate).toSet(),
+    },
     triadRewarded: state.triadRewarded.map(_swap).toSet(),
     bridgeRewarded: state.bridgeRewarded.map(_swap).toSet(),
     bridgeMoveDiscountReady: state.bridgeMoveDiscountReady.map(_swap).toSet(),
@@ -92,7 +102,8 @@ NexusState _mirrorAndSwap(NexusState state) {
     },
     lastDestruction: state.lastDestruction == null ? null : NexusDestructionRecord(
       owner: _swap(state.lastDestruction!.owner),
-      nodeId: state.lastDestruction!.nodeId,
+      nodeId: mirroredIds[state.lastDestruction!.nodeId] ??
+          state.lastDestruction!.nodeId,
       position: _rotate(state.lastDestruction!.position),
       destroyedBy: _swap(state.lastDestruction!.destroyedBy),
       turnNumber: state.lastDestruction!.turnNumber,
@@ -195,6 +206,114 @@ void main() {
       expect(mirrored.energyFor(player), state.energyFor(player.opponent));
       expect(mirrored.actionPointsFor(player),
           state.actionPointsFor(player.opponent));
+    }
+  });
+
+  test('mirror helper preserves temporary wards, TIDE links, and restoration records', () {
+    const pair = {NexusForce.tide, NexusForce.life};
+    final initial = NexusEngine.initialState(
+      selectedForces: const {
+        NexusPlayer.alpha: pair,
+        NexusPlayer.beta: pair,
+      },
+    );
+    final alphaNode = initial.nodes[const HexCoord(3, -1)]!;
+    final alphaNeighbor = initial.nodes[const HexCoord(2, -1)]!;
+    final state = initial.copyWith(
+      crownProtectedRelays: {
+        NexusPlayer.alpha: {const HexCoord(0, 0)},
+        NexusPlayer.beta: {const HexCoord(2, 0)},
+      },
+      tideLinks: [
+        NexusTideLink(
+          owner: NexusPlayer.alpha,
+          nodeId: alphaNode.id,
+          connectedNodeId: alphaNeighbor.id,
+        ),
+      ],
+      lastDestruction: NexusDestructionRecord(
+        owner: NexusPlayer.alpha,
+        nodeId: alphaNode.id,
+        position: alphaNode.position,
+        destroyedBy: NexusPlayer.beta,
+        turnNumber: 1,
+      ),
+    );
+    final mirrored = _mirrorAndSwap(state);
+    expect(mirrored.crownProtectedRelays[NexusPlayer.alpha],
+        {const HexCoord(-2, 0)});
+    expect(mirrored.crownProtectedRelays[NexusPlayer.beta],
+        {const HexCoord(0, 0)});
+    expect(mirrored.tideLinks.single.owner, NexusPlayer.beta);
+    expect(mirrored.tideLinks.single.nodeId,
+        mirrored.nodes[_rotate(alphaNode.position)]!.id);
+    expect(mirrored.tideLinks.single.connectedNodeId,
+        mirrored.nodes[_rotate(alphaNeighbor.position)]!.id);
+    expect(mirrored.lastDestruction!.owner, NexusPlayer.beta);
+    expect(mirrored.lastDestruction!.destroyedBy, NexusPlayer.alpha);
+    expect(mirrored.lastDestruction!.nodeId,
+        mirrored.nodes[_rotate(alphaNode.position)]!.id);
+  });
+
+  test('all force-pair matchups preserve mirror-symmetric AI decisions', () {
+    const forces = NexusForce.values;
+    final pairs = [
+      for (var i = 0; i < forces.length; i++)
+        for (var j = i + 1; j < forces.length; j++)
+          {forces[i], forces[j]},
+    ];
+
+    for (final alphaPair in pairs) {
+      for (final betaPair in pairs) {
+        var state = NexusEngine.initialState(
+          selectedForces: {
+            NexusPlayer.alpha: alphaPair,
+            NexusPlayer.beta: betaPair,
+          },
+        );
+        var mirrored = _mirrorAndSwap(state);
+        for (var decision = 0; decision < 32; decision++) {
+          final ability = NexusAi.chooseAbilityAction(
+            state,
+            difficulty: NexusAiDifficulty.strategist,
+            persona: NexusAiPersona.balanced,
+          );
+          final mirroredAbility = NexusAi.chooseAbilityAction(
+            mirrored,
+            difficulty: NexusAiDifficulty.strategist,
+            persona: NexusAiPersona.balanced,
+          );
+          expect(mirroredAbility == null, ability == null,
+              reason: '${_pairName(alphaPair)} vs ${_pairName(betaPair)} at $decision');
+          if (ability != null) {
+            final counterpart = mirroredAbility!;
+            final expected = _mirrorAbility(ability);
+            expect(counterpart.force, expected.force);
+            expect(counterpart.source, expected.source);
+            expect(counterpart.target, expected.target);
+            state = NexusAbilityEngine.apply(state, ability);
+            mirrored = NexusAbilityEngine.apply(mirrored, counterpart);
+          } else {
+            final action = NexusAi.chooseAction(
+              state,
+              difficulty: NexusAiDifficulty.strategist,
+              persona: NexusAiPersona.balanced,
+            );
+            final mirroredAction = NexusAi.chooseAction(
+              mirrored,
+              difficulty: NexusAiDifficulty.strategist,
+              persona: NexusAiPersona.balanced,
+            );
+            final expected = _mirrorAction(action);
+            expect(mirroredAction.kind, expected.kind,
+                reason: '${_pairName(alphaPair)} vs ${_pairName(betaPair)} at $decision');
+            expect(mirroredAction.source, expected.source);
+            expect(mirroredAction.target, expected.target);
+            state = NexusEngine.apply(state, action);
+            mirrored = NexusEngine.apply(mirrored, mirroredAction);
+          }
+        }
+      }
     }
   });
 
