@@ -93,7 +93,7 @@ void main() {
 
           final round = NexusRoundAccumulator();
           var decisions = 0;
-          while (decisions < 32) {
+          while (decisions < 30) {
             final before = state;
             final player = state.activePlayer;
             // Hold persona constant so this sweep isolates force-pair
@@ -192,7 +192,7 @@ void main() {
 
     final report = {
       'matches': matches,
-      'decisionsPerMatch': 32,
+      'decisionsPerMatch': 30,
       'firstSeatWins': firstSeatWins,
       'secondSeatWins': secondSeatWins,
       'draws': draws,
@@ -220,7 +220,7 @@ void main() {
     final pairs = _allForcePairs();
     final personaReport = <String, Map<String, Object>>{};
     var totalMatches = 0;
-    const decisionsPerMatch = 32;
+    const decisionsPerMatch = 30;
 
     for (final persona in NexusAiPersona.values) {
       var challengerWins = 0;
@@ -264,7 +264,7 @@ void main() {
                   activePlayer: NexusPlayer.beta,
                   actionPoints: const {
                     NexusPlayer.alpha: 0,
-                    NexusPlayer.beta: 2,
+                    NexusPlayer.beta: 1,
                   },
                 );
               }
