@@ -741,5 +741,302 @@
         }
       }
     }
+  ],
+  "formationScenarios": [
+    {
+      "id": "connected_triad_rewards_one_energy",
+      "nodes": [
+        {
+          "id": "a-1",
+          "owner": "A",
+          "position": [
+            3,
+            -1
+          ]
+        },
+        {
+          "id": "a-2",
+          "owner": "A",
+          "position": [
+            2,
+            -1
+          ]
+        },
+        {
+          "id": "a-3",
+          "owner": "A",
+          "position": [
+            3,
+            -2
+          ]
+        },
+        {
+          "id": "b-1",
+          "owner": "B",
+          "position": [
+            -3,
+            1
+          ]
+        },
+        {
+          "id": "b-2",
+          "owner": "B",
+          "position": [
+            -2,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "formations": {
+          "A": [
+            "TRIAD"
+          ],
+          "B": []
+        },
+        "energy": {
+          "A": 4,
+          "B": 3
+        },
+        "bridgeDiscount": {
+          "A": false,
+          "B": false
+        },
+        "crownProtectedRelays": {
+          "A": [],
+          "B": []
+        }
+      }
+    },
+    {
+      "id": "connected_bridge_grants_one_move_discount",
+      "nodes": [
+        {
+          "id": "a-1",
+          "owner": "A",
+          "position": [
+            2,
+            0
+          ]
+        },
+        {
+          "id": "a-2",
+          "owner": "A",
+          "position": [
+            1,
+            0
+          ]
+        },
+        {
+          "id": "a-3",
+          "owner": "A",
+          "position": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "a-4",
+          "owner": "A",
+          "position": [
+            0,
+            2
+          ]
+        },
+        {
+          "id": "b-1",
+          "owner": "B",
+          "position": [
+            -3,
+            1
+          ]
+        },
+        {
+          "id": "b-2",
+          "owner": "B",
+          "position": [
+            -2,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "formations": {
+          "A": [
+            "BRIDGE"
+          ],
+          "B": []
+        },
+        "energy": {
+          "A": 3,
+          "B": 3
+        },
+        "bridgeDiscount": {
+          "A": true,
+          "B": false
+        },
+        "crownProtectedRelays": {
+          "A": [],
+          "B": []
+        }
+      }
+    },
+    {
+      "id": "connected_crown_protects_center_relay",
+      "nodes": [
+        {
+          "id": "a-1",
+          "owner": "A",
+          "position": [
+            2,
+            0
+          ]
+        },
+        {
+          "id": "a-2",
+          "owner": "A",
+          "position": [
+            1,
+            0
+          ]
+        },
+        {
+          "id": "a-3",
+          "owner": "A",
+          "position": [
+            0,
+            -1
+          ]
+        },
+        {
+          "id": "a-4",
+          "owner": "A",
+          "position": [
+            -1,
+            1
+          ]
+        },
+        {
+          "id": "a-5",
+          "owner": "A",
+          "position": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "a-6",
+          "owner": "A",
+          "position": [
+            1,
+            -1
+          ]
+        },
+        {
+          "id": "b-1",
+          "owner": "B",
+          "position": [
+            -3,
+            1
+          ]
+        },
+        {
+          "id": "b-2",
+          "owner": "B",
+          "position": [
+            -2,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "formations": {
+          "A": [
+            "CROWN"
+          ],
+          "B": []
+        },
+        "energy": {
+          "A": 3,
+          "B": 3
+        },
+        "bridgeDiscount": {
+          "A": false,
+          "B": false
+        },
+        "crownProtectedRelays": {
+          "A": [
+            [
+              0,
+              0
+            ]
+          ],
+          "B": []
+        }
+      }
+    },
+    {
+      "id": "disconnected_triangle_does_not_count",
+      "nodes": [
+        {
+          "id": "a-1",
+          "owner": "A",
+          "position": [
+            1,
+            0
+          ]
+        },
+        {
+          "id": "a-2",
+          "owner": "A",
+          "position": [
+            0,
+            -1
+          ]
+        },
+        {
+          "id": "a-3",
+          "owner": "A",
+          "position": [
+            1,
+            -1
+          ]
+        },
+        {
+          "id": "b-1",
+          "owner": "B",
+          "position": [
+            -3,
+            1
+          ]
+        },
+        {
+          "id": "b-2",
+          "owner": "B",
+          "position": [
+            -2,
+            1
+          ]
+        }
+      ],
+      "expected": {
+        "formations": {
+          "A": [],
+          "B": []
+        },
+        "energy": {
+          "A": 3,
+          "B": 3
+        },
+        "bridgeDiscount": {
+          "A": false,
+          "B": false
+        },
+        "crownProtectedRelays": {
+          "A": [],
+          "B": []
+        }
+      }
+    }
   ]
 }
