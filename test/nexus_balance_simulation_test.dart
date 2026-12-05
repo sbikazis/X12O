@@ -86,7 +86,7 @@ void main() {
               activePlayer: NexusPlayer.beta,
               actionPoints: const {
                 NexusPlayer.alpha: 0,
-                NexusPlayer.beta: 2,
+                NexusPlayer.beta: 1,
               },
             );
           }
@@ -132,7 +132,7 @@ void main() {
                 value >= 0 && value <= NexusEngine.actionsPerTurn), isTrue);
           }
 
-          // The 32 pre-action samples represent exactly 32 equal time
+          // The 30 action samples represent exactly 30 equal time
           // intervals. Do not add a post-buzzer sample that would favor the
           // player who made the final move. Capture final formations without
           // awarding extra Relay/network control time.
