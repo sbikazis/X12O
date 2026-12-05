@@ -267,7 +267,19 @@ abstract final class NexusAi {
           NexusAiPersona.architect => .9,
           NexusAiPersona.conqueror => 1.0,
           NexusAiPersona.disruptor => .75,
-          NexusAiPersona.warden => 1.35,
+          NexusAiPersona.warden => 1.2,
+        };
+      }
+      // NOVA's overcharge is not merely a second shield: striking it drains
+      // Energy from the attacker. Price that deterrent separately so the
+      // strategist does not reject NOVA after subtracting its Energy cost.
+      if (node.overcharged) {
+        score += (initiate ? .1 : .25) * switch (persona) {
+          NexusAiPersona.balanced => 1.0,
+          NexusAiPersona.architect => 1.0,
+          NexusAiPersona.conqueror => 1.0,
+          NexusAiPersona.disruptor => 1.0,
+          NexusAiPersona.warden => .4,
         };
       }
     }
