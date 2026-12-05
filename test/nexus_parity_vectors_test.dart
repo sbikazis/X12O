@@ -6,6 +6,7 @@ import 'package:x12o/game/nexus/nexus_engine.dart';
 import 'package:x12o/game/nexus/nexus_state.dart';
 import 'package:x12o/game/nexus/nexus_abilities.dart';
 import 'package:x12o/game/nexus/nexus_types.dart';
+import 'package:x12o/game/nexus/nexus_objectives.dart';
 
 void main() {
   final vectors = jsonDecode(
