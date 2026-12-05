@@ -450,11 +450,7 @@ abstract final class NexusEngine {
           .toInt();
     }
 
-    // Both players receive one opening action before either gets a
-    // full two-action turn. This gives the second seat a response before the
-    // first player can spend its entire opening tempo.
-    final nextActionPoints =
-        completed[nextPlayer] == 0 ? 1 : actionsPerTurn;
+    final nextActionPoints = actionsPerTurn;
     final ap = Map<NexusPlayer, int>.of(state.actionPoints)
       ..[current] = 0
       ..[nextPlayer] = nextActionPoints;
