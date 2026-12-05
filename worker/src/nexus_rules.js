@@ -58,6 +58,7 @@ export function createNexusState({ players, forces, endless = false, now = Date.
     nextNodeSequence: 3, forces: { A: [...forces.A], B: [...forces.B] },
     usedForces: { A: [], B: [] }, lastForceTurn: { A: {}, B: {} },
     tideLinks: [], suppressedRelays: [], crownWardsUsed: [],
+    crownProtectedRelays: { A: [], B: [] },
     lastMove: null, lastDestruction: null,
     endless: endless === true, revision: 0, createdAt: now, updatedAt: now,
     dominanceClaim: null, winner: null, finishReason: null,
@@ -237,6 +238,15 @@ function formationTypes(state, seat) {
 }
 
 function recordRoundMetrics(state, seat, enemyConnectedBefore, destroyedEnemyCount = 0) {
+  state.crownProtectedRelays ??= { A: [], B: [] };
+  for (const owner of ["A", "B"]) {
+    for (const relay of RELAYS) {
+      if (hasCrown(state, owner, relay) &&
+          !state.crownProtectedRelays[owner].some((cell) => sameCell(cell, relay))) {
+        state.crownProtectedRelays[owner].push([...relay]);
+      }
+    }
+  }
   const enemyAfter = connectedNodeIds(state, opponent(seat)).size;
   state.roundTactical[seat] += Math.max(0, enemyConnectedBefore - enemyAfter - destroyedEnemyCount);
   for (const formation of formationTypes(state, seat)) {
@@ -329,6 +339,7 @@ function hasCrown(state, seat, relay) {
 
 export function applyNexusAbility(current, seat, command) {
   const state = clone(current), force = command?.force, source = command?.source, target = command?.target;
+  state.crownProtectedRelays ??= { A: [], B: [] };
   if (!NEXUS_FORCES.includes(force) || !abilityAvailable(state, seat, force)) fail("FORCE_UNAVAILABLE");
   if (state.active !== seat || state.status !== "playing" || state.ap[seat] < 1) fail("NOT_YOUR_TURN");
   const cost = force === "NOVA" ? 2 : 3;
@@ -377,7 +388,8 @@ export function applyNexusAbility(current, seat, command) {
     markUsed();
     const wardKey = keyOf(target);
     const wardAlreadyUsed = state.crownWardsUsed.some((cell) => keyOf(cell) === wardKey);
-    if (hasCrown(state, opponent(seat), target) && !wardAlreadyUsed) {
+    const protectedRelays = state.crownProtectedRelays[opponent(seat)] ?? [];
+    if (protectedRelays.some((cell) => sameCell(cell, target)) && !wardAlreadyUsed) {
       state.crownWardsUsed.push(target);
     } else {
       state.suppressedRelays.push(target);
@@ -403,6 +415,7 @@ export function beginNexusRound(current, firstPlayer) {
   state.usedForces = { A: [], B: [] };
   state.suppressedRelays = [];
   state.crownWardsUsed = [];
+  state.crownProtectedRelays = { A: [], B: [] };
   state.tideLinks = [];
   state.ap = { A: 2, B: 2 };
   state.active = firstPlayer;

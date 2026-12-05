@@ -62,6 +62,7 @@ class NexusState {
     List<NexusTideLink> tideLinks = const [],
     Set<HexCoord> suppressedRelays = const {},
     Set<HexCoord> crownWardsUsed = const {},
+    Map<NexusPlayer, Set<HexCoord>>? crownProtectedRelays,
     Set<NexusPlayer> triadRewarded = const {},
     Set<NexusPlayer> bridgeRewarded = const {},
     Set<NexusPlayer> bridgeMoveDiscountReady = const {},
@@ -92,6 +93,12 @@ class NexusState {
         tideLinks = List.unmodifiable(tideLinks),
         suppressedRelays = Set.unmodifiable(suppressedRelays),
         crownWardsUsed = Set.unmodifiable(crownWardsUsed),
+        crownProtectedRelays = Map.unmodifiable({
+          for (final player in NexusPlayer.values)
+            player: Set<HexCoord>.unmodifiable(
+              crownProtectedRelays?[player] ?? const <HexCoord>{},
+            ),
+        }),
         triadRewarded = Set.unmodifiable(triadRewarded),
         bridgeRewarded = Set.unmodifiable(bridgeRewarded),
         bridgeMoveDiscountReady = Set.unmodifiable(bridgeMoveDiscountReady);
@@ -144,6 +151,7 @@ class NexusState {
   final List<NexusTideLink> tideLinks;
   final Set<HexCoord> suppressedRelays;
   final Set<HexCoord> crownWardsUsed;
+  final Map<NexusPlayer, Set<HexCoord>> crownProtectedRelays;
   final Set<NexusPlayer> triadRewarded;
   final Set<NexusPlayer> bridgeRewarded;
   final Set<NexusPlayer> bridgeMoveDiscountReady;
@@ -176,6 +184,7 @@ class NexusState {
     List<NexusTideLink>? tideLinks,
     Set<HexCoord>? suppressedRelays,
     Set<HexCoord>? crownWardsUsed,
+    Map<NexusPlayer, Set<HexCoord>>? crownProtectedRelays,
     Set<NexusPlayer>? triadRewarded,
     Set<NexusPlayer>? bridgeRewarded,
     Set<NexusPlayer>? bridgeMoveDiscountReady,
@@ -201,6 +210,7 @@ class NexusState {
         tideLinks: tideLinks ?? this.tideLinks,
         suppressedRelays: suppressedRelays ?? this.suppressedRelays,
         crownWardsUsed: crownWardsUsed ?? this.crownWardsUsed,
+        crownProtectedRelays: crownProtectedRelays ?? this.crownProtectedRelays,
         triadRewarded: triadRewarded ?? this.triadRewarded,
         bridgeRewarded: bridgeRewarded ?? this.bridgeRewarded,
         bridgeMoveDiscountReady: bridgeMoveDiscountReady ?? this.bridgeMoveDiscountReady,

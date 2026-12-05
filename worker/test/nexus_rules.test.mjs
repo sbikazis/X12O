@@ -159,17 +159,27 @@ test("CHRONOS can echo the player's move from the immediately preceding own turn
   assert.equal(state.lastMove, null);
 });
 
-test("CROWN formation absorbs one CHAOS suppression per relay", () => {
+test("CROWN protection survives formation break until CHAOS consumes it", () => {
   let state = initial();
   state.forces.A = ["CHAOS", "TIDE"];
+  state.forces.B = ["NOVA", "TIDE"];
+  state.active = "B";
+  state.turnNumber = 2;
+  state.ap = {A: 0, B: 2};
+  state.energy = {A: 6, B: 6};
   state.nodes.push(
-    {id: "b-chain-1", owner: "B", position: [-2, 0], shielded: false, overcharged: false},
-    {id: "b-chain-2", owner: "B", position: [-1, 0], shielded: false, overcharged: false},
+    {id: "b-link", owner: "B", position: [-1, 1], shielded: false, overcharged: false},
     {id: "b-center", owner: "B", position: [0, 0], shielded: false, overcharged: false},
-    {id: "b-crown-1", owner: "B", position: [1, 0], shielded: false, overcharged: false},
-    {id: "b-crown-2", owner: "B", position: [0, -1], shielded: false, overcharged: false},
-    {id: "b-crown-3", owner: "B", position: [-1, 1], shielded: false, overcharged: false},
+    {id: "b-left", owner: "B", position: [0, -1], shielded: false, overcharged: false},
   );
+  state = applyNexusAction(state, "B", {type: "deploy", target: [1, 0]});
+  assert.deepEqual(state.crownProtectedRelays.B, [[0, 0]]);
+  state = applyNexusAction(state, "B", {type: "wait"});
+  state = applyNexusAction(state, "A", {type: "wait"});
+  state = applyNexusAction(state, "A", {type: "wait"});
+  state = applyNexusAction(state, "B", {type: "move", source: [0, -1], target: [1, -1]});
+  state = applyNexusAction(state, "B", {type: "wait"});
+  assert.equal(state.active, "A");
   state = applyNexusAbility(state, "A", {force: "CHAOS", target: [0, 0]});
   assert.deepEqual(state.crownWardsUsed, [[0, 0]]);
   assert.deepEqual(state.suppressedRelays, []);

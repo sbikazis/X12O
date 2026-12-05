@@ -331,8 +331,28 @@ abstract final class NexusEngine {
     return _advanceTurn(state);
   }
 
-  /// Applies one-time-per-round TRIAD and BRIDGE rewards after every
-  /// successful action, including force abilities that change connectivity.
+  /// Relays whose alternating-neighbour CROWN formation is currently complete.
+  static Set<HexCoord> crownRelays(NexusState state, NexusPlayer player) {
+    final connected = connectedNodeIds(state, player);
+    final positions = {
+      for (final node in state.nodes.values)
+        if (node.owner == player && connected.contains(node.id)) node.position,
+    };
+    const directionTriples = [[0, 2, 4], [1, 3, 5]];
+    return Set.unmodifiable({
+      for (final relay in NexusBoard.relays)
+        if (directionTriples.any((directions) {
+          final neighbors = relay.neighbors.toList(growable: false);
+          return directions.every((index) => positions.contains(neighbors[index]));
+        }))
+          relay,
+    });
+  }
+
+  /// Applies one-time-per-round TRIAD and BRIDGE rewards and records CROWN
+  /// protection when a formation is completed. Protection persists if the
+  /// formation later breaks, until a valid CHAOS attempt consumes it or the
+  /// round ends.
   static NexusState applyFormationRewards(NexusState state, NexusPlayer player) {
     final connected = connectedNodeIds(state, player);
     final nodes = state.nodes.values
@@ -378,6 +398,16 @@ abstract final class NexusEngine {
     final triadRewarded = Set<NexusPlayer>.of(state.triadRewarded);
     final bridgeRewarded = Set<NexusPlayer>.of(state.bridgeRewarded);
     final bridgeDiscounts = Set<NexusPlayer>.of(state.bridgeMoveDiscountReady);
+    final crownProtection = {
+      for (final side in NexusPlayer.values)
+        side: Set<HexCoord>.of(state.crownProtectedRelays[side] ?? const {}),
+    };
+    for (final side in NexusPlayer.values) {
+      crownProtection[side]!.addAll(crownRelays(state, side));
+    }
+    final crownProtectionChanged = NexusPlayer.values.any((side) =>
+        crownProtection[side]!.length !=
+        state.crownProtectedRelays[side]!.length);
     final energy = Map<NexusPlayer, int>.of(state.energy);
     if (hasTriad && triadRewarded.add(player)) {
       energy[player] = (state.energyFor(player) + 1).clamp(0, maxEnergy).toInt();
@@ -386,7 +416,8 @@ abstract final class NexusEngine {
       bridgeDiscounts.add(player);
     }
     if (triadRewarded.length == state.triadRewarded.length &&
-        bridgeRewarded.length == state.bridgeRewarded.length) {
+        bridgeRewarded.length == state.bridgeRewarded.length &&
+        !crownProtectionChanged) {
       return state;
     }
     return state.copyWith(
@@ -394,6 +425,7 @@ abstract final class NexusEngine {
       triadRewarded: triadRewarded,
       bridgeRewarded: bridgeRewarded,
       bridgeMoveDiscountReady: bridgeDiscounts,
+      crownProtectedRelays: crownProtection,
     );
   }
 

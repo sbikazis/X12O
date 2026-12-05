@@ -164,7 +164,54 @@ void main() {
     expect(next.nodes.containsKey(const HexCoord(2,-1)), isFalse);
   });
 
-  test('Endless force cooldown becomes ready after ten completed owner turns', () {
+  test('CROWN protection survives formation break until CHAOS consumes it', () {
+    var state = fixture(
+      active: NexusPlayer.beta,
+      forces: {NexusForce.tide},
+      nodes: [
+        n('a-root', NexusPlayer.alpha, 3, -1),
+        n('b-root', NexusPlayer.beta, -3, 1),
+        n('b-chain', NexusPlayer.beta, -2, 1),
+        n('b-link', NexusPlayer.beta, -1, 1),
+        n('b-center', NexusPlayer.beta, 0, 0),
+        n('b-left', NexusPlayer.beta, 0, -1),
+      ],
+    ).copyWith(
+      selectedForces: const {
+        NexusPlayer.alpha: {NexusForce.chaos},
+        NexusPlayer.beta: {NexusForce.tide},
+      },
+    );
+    state = NexusEngine.apply(state, NexusAction.deploy(const HexCoord(1, 0)));
+    expect(state.crownProtectedRelays[NexusPlayer.beta],
+        contains(const HexCoord(0, 0)));
+    state = NexusEngine.endTurn(state);
+    state = NexusEngine.endTurn(state);
+    state = NexusEngine.apply(
+      state,
+      NexusAction.move(const HexCoord(0, -1), const HexCoord(1, -1)),
+    );
+    state = NexusEngine.endTurn(state);
+    expect(NexusEngine.crownRelays(state, NexusPlayer.beta), isEmpty);
+    final chaos = NexusAbilityAction(
+      force: NexusForce.chaos,
+      target: const HexCoord(0, 0),
+    );
+    state = NexusAbilityEngine.apply(state, chaos);
+    expect(state.crownWardsUsed, contains(const HexCoord(0, 0)));
+    expect(state.suppressedRelays, isNot(contains(const HexCoord(0, 0))));
+    state = state.copyWith(
+      usedAbilities: const {
+        NexusPlayer.alpha: <NexusForce>{},
+        NexusPlayer.beta: <NexusForce>{},
+      },
+      energy: const {NexusPlayer.alpha: 6, NexusPlayer.beta: 6},
+    );
+    state = NexusAbilityEngine.apply(state, chaos);
+    expect(state.suppressedRelays, contains(const HexCoord(0, 0)));
+  });
+
+  test('Endless force cooldown becomes ready after ten completed owner turns', {
     final state = fixture(
       active: NexusPlayer.alpha, forces: {NexusForce.nova},
       nodes: [n('a1', NexusPlayer.alpha, 3,-1),

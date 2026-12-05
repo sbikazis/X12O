@@ -191,8 +191,9 @@ abstract final class NexusAbilityEngine {
         lastDestruction = null;
         break;
       case NexusForce.chaos:
-        final formation = NexusObjectives.crownRelays(state, player.opponent);
-        if (formation.contains(action.target) && !wards.contains(action.target)) {
+        final protectedRelays =
+            state.crownProtectedRelays[player.opponent] ?? const <HexCoord>{};
+        if (protectedRelays.contains(action.target) && !wards.contains(action.target)) {
           wards.add(action.target);
         } else {
           suppressed.add(action.target);
@@ -231,6 +232,10 @@ abstract final class NexusAbilityEngine {
     usedAbilities: {for (final p in NexusPlayer.values) p: <NexusForce>{}},
     suppressedRelays: const {},
     crownWardsUsed: const {},
+    crownProtectedRelays: const {
+      NexusPlayer.alpha: <HexCoord>{},
+      NexusPlayer.beta: <HexCoord>{},
+    },
     triadRewarded: const {},
     bridgeRewarded: const {},
     bridgeMoveDiscountReady: const {},
