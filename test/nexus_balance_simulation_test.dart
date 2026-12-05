@@ -92,10 +92,8 @@ void main() {
           }
 
           final round = NexusRoundAccumulator();
-          // The initial board occupies the first equal time interval. Then
-          // sample after each of the next 31 actions; do not add a final
-          // post-buzzer interval that would favor the last mover.
-          round.sample(state, seconds: 1);
+          // Each accepted decision contributes one equal simulation interval.
+          // Do not count the pre-action opening board as a decision interval.
           var decisions = 0;
           while (decisions < 32) {
             final before = state;
@@ -124,9 +122,7 @@ void main() {
               _recordTacticalImpact(round, before, state, player, action: action);
             }
             decisions++;
-            if (decisions < 32) {
-              round.sample(state, seconds: 1);
-            }
+            round.sample(state, seconds: 1);
 
             expect(state.nodes.length, lessThanOrEqualTo(NexusBoard.cells.length));
             expect(state.energy.values.every((value) =>
@@ -135,10 +131,9 @@ void main() {
                 value >= 0 && value <= NexusEngine.actionsPerTurn), isTrue);
           }
 
-          // The 32 action samples represent exactly 32 equal time
-          // intervals. Do not add a post-buzzer sample that would favor the
-          // player who made the final move. Capture final formations without
-          // awarding extra Relay/network control time.
+          // Exactly one interval is credited to each of the 32 accepted
+          // decisions, including the final decision. Capture final formations
+          // separately so they do not add another Relay/network interval.
           final finalFormations = NexusObjectives.formations(state);
           for (final player in NexusPlayer.values) {
             for (final formation in finalFormations.forPlayer(player)) {
@@ -276,9 +271,8 @@ void main() {
               }
 
               final round = NexusRoundAccumulator();
-              // Include the shared opening position, then one sample after
-              // each action except the final action: exactly 32 equal intervals.
-              round.sample(state, seconds: 1);
+              // Credit one equal simulation interval to each accepted action;
+              // the opening board is not an action and receives no interval.
               for (var decision = 0; decision < decisionsPerMatch; decision++) {
                 final actor = state.activePlayer;
                 final actorPersona = actor == challengerPlayer
@@ -306,9 +300,7 @@ void main() {
                     round, before, state, actor, action: action,
                   );
                 }
-                if (decision < decisionsPerMatch - 1) {
-                  round.sample(state, seconds: 1);
-                }
+                round.sample(state, seconds: 1);
               }
 
               final formations = NexusObjectives.formations(state);
