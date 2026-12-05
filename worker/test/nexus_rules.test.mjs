@@ -569,3 +569,32 @@ test("TRIAD reward cannot be farmed again after the formation is rebuilt in the 
   assert.equal(state.energy.A, 1);
   assert.equal(state.roundFormations.A.filter((item) => item === "TRIAD").length, 1);
 });
+
+
+for (const scenario of sharedVectors.formationScenarios ?? []) {
+  test(`shared Dart/Worker formation vector: ${scenario.id}`, () => {
+    let state = initial();
+    state.nodes = scenario.nodes.map((node) => ({
+      id: node.id,
+      owner: node.owner,
+      position: [...node.position],
+      shielded: false,
+      overcharged: false,
+    }));
+    state = applyNexusAction(state, "A", { type: "wait" });
+    const expected = scenario.expected;
+    for (const seat of ["A", "B"]) {
+      assert.deepEqual(
+        [...state.roundFormations[seat]].sort(),
+        [...expected.formations[seat]].sort(),
+        `formation geometry ${seat}`,
+      );
+      assert.equal(state.energy[seat], expected.energy[seat],
+        `formation Energy reward ${seat}`);
+      assert.equal(state.bridgeMoveDiscount[seat], expected.bridgeDiscount[seat],
+        `BRIDGE discount ${seat}`);
+      assert.deepEqual(state.crownProtectedRelays[seat], expected.crownProtectedRelays[seat],
+        `CROWN protection ${seat}`);
+    }
+  });
+}
