@@ -117,7 +117,7 @@ void main() {
     );
   });
 
-  test('claims dominance created for the non-active player by the last action', {
+  test('claims dominance created for the non-active player by the last action', () {
     final nodes = [
       for (final cell in NexusBoard.cells)
         if (!NexusBoard.isAnchor(cell))

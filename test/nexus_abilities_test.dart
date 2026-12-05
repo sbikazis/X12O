@@ -218,7 +218,7 @@ void main() {
     expect(next.bridgeMoveDiscountReady, contains(NexusPlayer.beta));
   });
 
-  test('CROWN protection survives formation break until CHAOS consumes it', {
+  test('CROWN protection survives formation break until CHAOS consumes it', () {
     var state = fixture(
       active: NexusPlayer.beta,
       forces: {NexusForce.tide},
