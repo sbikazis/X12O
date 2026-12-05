@@ -30,6 +30,42 @@ NexusNode n(String id, NexusPlayer owner, int q, int r, {bool shield = false}) =
   NexusNode(id: id, owner: owner, position: HexCoord(q,r), shielded: shield);
 
 void main() {
+  test('timed round reset preserves the preceding-turn LIFE and CHRONOS windows', () {
+    final state = fixture(
+      active: NexusPlayer.alpha,
+      forces: {NexusForce.life, NexusForce.chronos},
+      turn: 10,
+      nodes: [
+        n('a-1', NexusPlayer.alpha, 3, -1),
+        n('a-2', NexusPlayer.alpha, 2, -1),
+        n('b-1', NexusPlayer.beta, -3, 1),
+        n('b-2', NexusPlayer.beta, -2, 1),
+      ],
+      lastMove: NexusMoveRecord(
+        owner: NexusPlayer.alpha,
+        nodeId: 'a-1',
+        from: const HexCoord(3, -2),
+        to: const HexCoord(3, -1),
+        turnNumber: 8,
+      ),
+      lastDestruction: NexusDestructionRecord(
+        owner: NexusPlayer.alpha,
+        nodeId: 'a-restored',
+        position: const HexCoord(2, -1),
+        destroyedBy: NexusPlayer.beta,
+        turnNumber: 9,
+      ),
+    );
+    final next = NexusAbilityEngine.beginNextRound(state);
+    final available = NexusAbilityEngine.legalActions(next)
+        .map((action) => action.force)
+        .toSet();
+
+    expect(next.turnNumber, 10);
+    expect(next.roundNumber, 2);
+    expect(available, containsAll({NexusForce.life, NexusForce.chronos}));
+  });
+
   test('VOID displaces an adjacent enemy node into an empty neighbor', () {
     final state = fixture(
       active: NexusPlayer.alpha, forces: {NexusForce.voidForce},

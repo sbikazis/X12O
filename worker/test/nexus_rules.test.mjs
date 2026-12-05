@@ -3,13 +3,64 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import {
   createNexusState, connectedNodeIds, applyNexusAction, applyNexusAbility, applyNexusForfeit,
-  insideBoard, distance, publicNexusState, ANCHORS, RELAYS, STARTING_NODES, NEXUS_FORCES,
+  insideBoard, distance, publicNexusState, beginNexusRound, ANCHORS, RELAYS, STARTING_NODES, NEXUS_FORCES,
 } from "../src/nexus_rules.js";
 
 const players = { A: { id: "player-a", name: "Alpha" }, B: { id: "player-b", name: "Beta" } };
 const forces = { A: ["VOID", "TIDE"], B: ["NOVA", "LIFE"] };
 const initial = () => createNexusState({ players, forces });
 
+
+test("round start matches client turn numbering and preserves pending response and force windows", () => {
+  let state = initial();
+  state.forces.A = ["LIFE", "CHRONOS"];
+  state.energy = { A: 6, B: 3 };
+  state.turnNumber = 10;
+  state.completedTurns = { A: 5, B: 4 };
+  state.lastMove = {
+    owner: "A", nodeId: "a-1", from: [3, -2], to: [3, -1], turnNumber: 8,
+  };
+  state.lastDestruction = {
+    owner: "A", nodeId: "a-restored", position: [2, -1],
+    destroyedBy: "B", turnNumber: 9,
+  };
+  state.dominanceClaim = { player: "A", opponentCompletedTurns: 4 };
+  state.usedForces = { A: ["LIFE"], B: ["NOVA"] };
+  state.suppressedRelays = [[0, 0]];
+  state.crownWardsUsed = [[0, 0]];
+  state.crownProtectedRelays = { A: [[0, 0]], B: [] };
+  state.tideLinks = [{
+    owner: "A", nodeId: "a-1", connectedNodeId: null,
+    connectsToAnchor: true, createdAtTurn: 9,
+  }];
+  state.bridgeMoveDiscount = { A: true, B: true };
+  state.roundTactical = { A: 2, B: 1 };
+  state.roundFormations = { A: ["TRIAD"], B: ["BRIDGE"] };
+
+  const next = beginNexusRound(state, "A");
+  assert.equal(next.turnNumber, 10);
+  assert.deepEqual(next.ap, { A: 2, B: 0 });
+  assert.deepEqual(next.dominanceClaim, state.dominanceClaim);
+  assert.deepEqual(next.lastMove, state.lastMove);
+  assert.deepEqual(next.lastDestruction, state.lastDestruction);
+  assert.deepEqual(next.usedForces, { A: [], B: [] });
+  assert.deepEqual(next.suppressedRelays, []);
+  assert.deepEqual(next.crownWardsUsed, []);
+  assert.deepEqual(next.crownProtectedRelays, { A: [], B: [] });
+  assert.deepEqual(next.tideLinks, []);
+  assert.deepEqual(next.bridgeMoveDiscount, { A: false, B: false });
+  assert.deepEqual(next.roundTactical, { A: 0, B: 0 });
+  assert.deepEqual(next.roundFormations, { A: [], B: [] });
+
+  const echo = applyNexusAbility(next, "A", {
+    force: "CHRONOS", source: [3, -1], target: [3, -2],
+  });
+  const restored = applyNexusAbility(echo, "A", {
+    force: "LIFE", target: [1, -1],
+  });
+  assert.ok(restored.nodes.some((node) => node.id === "a-restored" &&
+    node.position[0] === 1 && node.position[1] === -1));
+});
 
 test("disconnect forfeit outcome awards the match to the connected rival", () => {
   const state = initial();

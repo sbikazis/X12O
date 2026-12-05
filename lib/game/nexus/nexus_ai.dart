@@ -65,7 +65,7 @@ abstract final class NexusAi {
   }) {
     final player = state.activePlayer;
     final actions = [...NexusEngine.legalActions(state)]
-      ..sort((a, b) => _compareActions(a, b, player));
+      ..sort((a, b) => _compareActions(a, b, player, persona));
     if (actions.isEmpty) {
       throw const NexusRuleViolation('The AI has no legal action.');
     }
@@ -289,11 +289,31 @@ abstract final class NexusAi {
     return qOrder != 0 ? qOrder : relativeA.r.compareTo(relativeB.r);
   }
 
+  static int _conquerorTargetPriority(NexusAction action) {
+    if (action.kind != NexusActionKind.deploy &&
+        action.kind != NexusActionKind.move) {
+      return 0;
+    }
+    final target = action.target;
+    if (target == null ||
+        target == const HexCoord(0, 0) ||
+        !NexusBoard.relays.contains(target)) {
+      return 0;
+    }
+    return 1;
+  }
+
   static int _compareActions(
     NexusAction a,
     NexusAction b,
     NexusPlayer player,
+    NexusAiPersona persona,
   ) {
+    if (persona == NexusAiPersona.conqueror) {
+      final priority = _conquerorTargetPriority(b)
+          .compareTo(_conquerorTargetPriority(a));
+      if (priority != 0) return priority;
+    }
     final kindOrder = a.kind.index.compareTo(b.kind.index);
     if (kindOrder != 0) return kindOrder;
     final sourceOrder = _compareCoordinates(a.source, b.source, player);

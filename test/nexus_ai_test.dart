@@ -2,8 +2,35 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:x12o/game/nexus/nexus_ai.dart';
 import 'package:x12o/game/nexus/nexus_engine.dart';
 import 'package:x12o/game/nexus/nexus_abilities.dart';
+import 'package:x12o/game/nexus/nexus_types.dart';
 
 void main() {
+  test('CONQUEROR breaks equal evaluations toward an available outer Relay', () {
+    var state = NexusEngine.initialState();
+    final nodes = Map<HexCoord, NexusNode>.of(state.nodes);
+    final secondNode = nodes.remove(const HexCoord(2, -1))!;
+    nodes[const HexCoord(3, -2)] =
+        secondNode.copyWith(position: const HexCoord(3, -2));
+    nodes.remove(const HexCoord(-3, 1));
+    state = state.copyWith(
+      nodes: nodes,
+      suppressedRelays: const {HexCoord(2, 0)},
+    );
+
+    final balanced = NexusAi.chooseAction(
+      state,
+      persona: NexusAiPersona.balanced,
+    );
+    final conqueror = NexusAi.chooseAction(
+      state,
+      persona: NexusAiPersona.conqueror,
+    );
+
+    expect(conqueror.kind, NexusActionKind.deploy);
+    expect(conqueror.target, const HexCoord(2, 0));
+    expect(balanced.target, isNot(const HexCoord(2, 0)));
+  });
+
   test('Nexus AI always selects a legal action', () {
     var state = NexusEngine.initialState();
     state = NexusEngine.endTurn(state);

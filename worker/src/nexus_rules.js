@@ -423,10 +423,10 @@ export function beginNexusRound(current, firstPlayer) {
   state.crownWardsUsed = [];
   state.crownProtectedRelays = { A: [], B: [] };
   state.tideLinks = [];
-  state.ap = { A: 2, B: 2 };
+  state.ap = firstPlayer === "A" ? { A: 2, B: 0 } : { A: 0, B: 2 };
   state.active = firstPlayer;
-  state.turnNumber++;
-  state.dominanceClaim = null;
+  // A round break is not a player turn: preserve turn-scoped LIFE/CHRONOS
+  // windows and any pending NEXUS DOMINANCE response across the break.
   state.roundTactical = { A: 0, B: 0 };
   state.roundFormations = { A: [], B: [] };
   state.bridgeMoveDiscount = { A: false, B: false };
