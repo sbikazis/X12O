@@ -35,6 +35,27 @@ void main() {
     );
   });
 
+  test('BALANCED strategist recognizes NOVA overcharge value', () {
+    const novaLife = {NexusForce.nova, NexusForce.life};
+    final state = NexusEngine.initialState(
+      selectedForces: const {
+        NexusPlayer.alpha: novaLife,
+        NexusPlayer.beta: {NexusForce.voidForce, NexusForce.tide},
+      },
+    );
+    final action = NexusAi.chooseAbilityAction(
+      state,
+      difficulty: NexusAiDifficulty.strategist,
+      persona: NexusAiPersona.balanced,
+    );
+
+    expect(action, isNotNull);
+    expect(action!.force, NexusForce.nova);
+    final next = NexusAbilityEngine.apply(state, action);
+    expect(next.nodes[action.target]?.shielded, isTrue);
+    expect(next.nodes[action.target]?.overcharged, isTrue);
+  });
+
   test('Nexus AI always selects a legal action', () {
     var state = NexusEngine.initialState();
     state = NexusEngine.endTurn(state);
