@@ -133,6 +133,39 @@ void main() {
     expect(mirroredAction.target, expected.target);
   });
 
+  test('all AI difficulty levels preserve opening mirror symmetry', () {
+    const pair = {NexusForce.voidForce, NexusForce.tide};
+    final state = NexusEngine.initialState(
+      selectedForces: const {
+        NexusPlayer.alpha: pair,
+        NexusPlayer.beta: pair,
+      },
+    );
+    final mirrored = _mirrorAndSwap(state);
+
+    for (final difficulty in NexusAiDifficulty.values) {
+      for (final persona in NexusAiPersona.values) {
+        final action = NexusAi.chooseAction(
+          state,
+          difficulty: difficulty,
+          persona: persona,
+        );
+        final mirroredAction = NexusAi.chooseAction(
+          mirrored,
+          difficulty: difficulty,
+          persona: persona,
+        );
+        final expected = _mirrorAction(action);
+        expect(mirroredAction.kind, expected.kind,
+            reason: '${difficulty.label}/${persona.label}');
+        expect(mirroredAction.source, expected.source,
+            reason: '${difficulty.label}/${persona.label}');
+        expect(mirroredAction.target, expected.target,
+            reason: '${difficulty.label}/${persona.label}');
+      }
+    }
+  });
+
   test('mirror-and-swap preserves legal action counts and initial resources', () {
     const pair = {NexusForce.nova, NexusForce.chronos};
     final state = NexusEngine.initialState(

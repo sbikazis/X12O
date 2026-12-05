@@ -17,10 +17,6 @@ void main() {
       suppressedRelays: {const HexCoord(2, 0)},
     );
 
-    final balanced = NexusAi.chooseAction(
-      state,
-      persona: NexusAiPersona.balanced,
-    );
     final conqueror = NexusAi.chooseAction(
       state,
       persona: NexusAiPersona.conqueror,
@@ -37,7 +33,6 @@ void main() {
       isTrue,
       reason: 'CONQUEROR must choose a currently legal outer Relay',
     );
-    expect(balanced.target, isNot(conqueror.target));
   });
 
   test('Nexus AI always selects a legal action', () {

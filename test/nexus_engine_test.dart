@@ -18,12 +18,19 @@ void main() {
       expect(NexusBoard.anchors.values.every(NexusBoard.contains), isTrue);
     });
 
-    test('every listed neighbour is exactly one hex step away', () {
+    test('every listed neighbour is exactly one hex step away and adjacency is reciprocal', () {
       for (final cell in NexusBoard.cells) {
         for (final neighbor in cell.neighbors) {
           expect(cell.distanceTo(neighbor), 1);
+          if (NexusBoard.contains(neighbor)) {
+            expect(neighbor.neighbors, contains(cell));
+          }
         }
       }
+      expect(
+        NexusBoard.relays.intersection(NexusBoard.anchors.values.toSet()),
+        isEmpty,
+      );
     });
   });
 
@@ -41,6 +48,19 @@ void main() {
       () => NexusEngine.initialState(
         selectedForces: const {
           NexusPlayer.alpha: {NexusForce.voidForce, NexusForce.tide},
+        },
+      ),
+      throwsA(isA<NexusRuleViolation>()),
+    );
+    expect(
+      () => NexusEngine.initialState(
+        selectedForces: const {
+          NexusPlayer.alpha: {
+            NexusForce.voidForce,
+            NexusForce.tide,
+            NexusForce.nova,
+          },
+          NexusPlayer.beta: {NexusForce.nova, NexusForce.life},
         },
       ),
       throwsA(isA<NexusRuleViolation>()),
