@@ -232,6 +232,9 @@ void main() {
       var challengerSecondSeatWins = 0;
       var challengerScore = 0.0;
       var baselineScore = 0.0;
+      // Pair each simulation with its 180-degree board rotation and player swap.
+      // A mirrored match must produce the same challenger outcome at the same relative seat.
+      final mirrorOutcomes = <String, int>{};
       final forcePairStats = <String, Map<String, num>>{
         for (final pair in pairs)
           _pairKey(pair): {
@@ -312,6 +315,24 @@ void main() {
                 alpha: round.performanceFor(NexusPlayer.alpha),
                 beta: round.performanceFor(NexusPlayer.beta),
               );
+              final challengerOutcome = score.winner == null
+                  ? 0
+                  : score.winner == challengerPlayer
+                      ? 1
+                      : -1;
+              final mirrorKey = '$a:$b:$challengerIsFirstSeat';
+              final mirroredOutcome = mirrorOutcomes.remove(mirrorKey);
+              if (mirroredOutcome == null) {
+                mirrorOutcomes[mirrorKey] = challengerOutcome;
+              } else {
+                expect(
+                  challengerOutcome,
+                  mirroredOutcome,
+                  reason: 'Mirrored outcome mismatch for ${persona.label}, '
+                      'force pairs ${_pairKey(pairs[a])}/${_pairKey(pairs[b])}, '
+                      'challenger ${challengerIsFirstSeat ? "first" : "second"}',
+                );
+              }
               final challengerTotal = challengerPlayer == NexusPlayer.alpha
                   ? score.alphaTotal
                   : score.betaTotal;
@@ -362,6 +383,8 @@ void main() {
         }
       }
 
+      expect(mirrorOutcomes, isEmpty,
+          reason: '${persona.label} mirror pairing must be complete');
       final personaMatches = challengerWins + challengerLosses + draws;
       expect(personaMatches, 900, reason: persona.label);
       expect(
