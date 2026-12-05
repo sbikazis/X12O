@@ -450,7 +450,7 @@ abstract final class NexusEngine {
           .toInt();
     }
 
-    final nextActionPoints = actionsPerTurn;
+    const nextActionPoints = actionsPerTurn;
     final ap = Map<NexusPlayer, int>.of(state.actionPoints)
       ..[current] = 0
       ..[nextPlayer] = nextActionPoints;
