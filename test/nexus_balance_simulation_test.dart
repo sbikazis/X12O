@@ -267,7 +267,7 @@ void main() {
                   activePlayer: NexusPlayer.beta,
                   actionPoints: const {
                     NexusPlayer.alpha: 0,
-                    NexusPlayer.beta: 1,
+                    NexusPlayer.beta: 2,
                   },
                 );
               }
