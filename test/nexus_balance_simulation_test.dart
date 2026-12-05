@@ -92,6 +92,10 @@ void main() {
           }
 
           final round = NexusRoundAccumulator();
+          // The initial board occupies the first equal time interval. Then
+          // sample after each of the next 31 actions; do not add a final
+          // post-buzzer interval that would favor the last mover.
+          round.sample(state, seconds: 1);
           var decisions = 0;
           while (decisions < 32) {
             final before = state;
@@ -119,11 +123,10 @@ void main() {
               state = NexusEngine.apply(state, action);
               _recordTacticalImpact(round, before, state, player, action: action);
             }
-            // One equal simulation-time interval belongs to every accepted
-            // action's resulting state, including the final action. This avoids
-            // systematically omitting the second seat's final move.
-            round.sample(state, seconds: 1);
             decisions++;
+            if (decisions < 32) {
+              round.sample(state, seconds: 1);
+            }
 
             expect(state.nodes.length, lessThanOrEqualTo(NexusBoard.cells.length));
             expect(state.energy.values.every((value) =>
@@ -273,6 +276,9 @@ void main() {
               }
 
               final round = NexusRoundAccumulator();
+              // Include the shared opening position, then one sample after
+              // each action except the final action: exactly 32 equal intervals.
+              round.sample(state, seconds: 1);
               for (var decision = 0; decision < decisionsPerMatch; decision++) {
                 final actor = state.activePlayer;
                 final actorPersona = actor == challengerPlayer
@@ -300,9 +306,9 @@ void main() {
                     round, before, state, actor, action: action,
                   );
                 }
-                // Count one equal interval after every action, including the
-                // final action, so neither starting seat loses its last move.
-                round.sample(state, seconds: 1);
+                if (decision < decisionsPerMatch - 1) {
+                  round.sample(state, seconds: 1);
+                }
               }
 
               final formations = NexusObjectives.formations(state);
