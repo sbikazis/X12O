@@ -274,13 +274,18 @@ abstract final class NexusAi {
       // Energy from the attacker. Price that deterrent separately so the
       // strategist does not reject NOVA after subtracting its Energy cost.
       if (node.overcharged) {
-        score += (initiate ? .1 : .25) * switch (persona) {
-          NexusAiPersona.balanced => 1.0,
-          NexusAiPersona.architect => 1.0,
-          NexusAiPersona.conqueror => 1.0,
-          NexusAiPersona.disruptor => 1.0,
-          NexusAiPersona.warden => .4,
-        };
+        final isThreatened = enemyNodes.any((enemy) =>
+            enemyConnected.contains(enemy.id) &&
+            NexusBoard.areAdjacent(node.position, enemy.position));
+        final deterrenceValue = isThreatened ? 1.5 : .15;
+        score += (initiate ? deterrenceValue * .4 : deterrenceValue) *
+            switch (persona) {
+              NexusAiPersona.balanced => 1.0,
+              NexusAiPersona.architect => 1.0,
+              NexusAiPersona.conqueror => 1.0,
+              NexusAiPersona.disruptor => 1.0,
+              NexusAiPersona.warden => .8,
+            };
       }
     }
     for (final node in enemyNodes) {
