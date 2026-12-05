@@ -258,7 +258,7 @@ abstract final class NexusAi {
               NexusAiPersona.architect => 1.65,
               NexusAiPersona.conqueror => 1.0,
               NexusAiPersona.disruptor => 1.05,
-              NexusAiPersona.warden => 1.10,
+              NexusAiPersona.warden => .9,
             }
           : (initiate ? -.6 : -2.0);
       if (node.shielded) {
@@ -267,7 +267,7 @@ abstract final class NexusAi {
           NexusAiPersona.architect => .9,
           NexusAiPersona.conqueror => 1.0,
           NexusAiPersona.disruptor => .75,
-          NexusAiPersona.warden => 1.05,
+          NexusAiPersona.warden => .9,
         };
       }
       // NOVA's overcharge is not merely a second shield: striking it drains
@@ -298,7 +298,7 @@ abstract final class NexusAi {
     score += formations.length * (initiate ? 1.0 : 2.2) *
         (persona == NexusAiPersona.architect ? 2.0 : 1.0);
     score += state.energyFor(player) * (initiate ? .3 : .55) *
-        (persona == NexusAiPersona.warden ? 1.05 : 1.0);
+        (persona == NexusAiPersona.warden ? 1.0 : 1.0);
 
     // Stronger levels explicitly price immediate tactical exposure.
     if (!initiate && state.activePlayer == opponent) {
