@@ -85,11 +85,21 @@ void main() {
             turnNumber: record['turnNumber'] as int,
           );
         }
+        final protected = <NexusPlayer, Set<HexCoord>>{
+          for (final side in NexusPlayer.values)
+            side: ((setup['crownProtectedRelays'] as Map<String, dynamic>?)?[side.shortCode]
+                    as List<dynamic>? ?? const [])
+                .map((position) => coord(position as List<dynamic>))
+                .toSet(),
+        };
         state = state.copyWith(
           nodes: nodes,
           turnNumber: setup['turnNumber'] as int? ?? state.turnNumber,
           lastDestruction: destruction,
           lastMove: move,
+          crownProtectedRelays: setup['crownProtectedRelays'] == null
+              ? state.crownProtectedRelays
+              : protected,
         );
 
         for (final rawAbility in scenario['abilities'] as List<dynamic>) {
@@ -138,6 +148,11 @@ void main() {
           final relays = (expected['suppressedRelays'] as List<dynamic>)
               .map((position) => coord(position as List<dynamic>)).toSet();
           expect(state.suppressedRelays, relays);
+        }
+        if (expected['crownWardsUsed'] != null) {
+          final wards = (expected['crownWardsUsed'] as List<dynamic>)
+              .map((position) => coord(position as List<dynamic>)).toSet();
+          expect(state.crownWardsUsed, wards);
         }
       });
     }
