@@ -107,6 +107,17 @@ class NexusState {
     Map<NexusPlayer, Set<NexusForce>>? selectedForces,
     bool endlessMode = false,
   }) {
+    final configuredForces = selectedForces ?? const {
+      NexusPlayer.alpha: {NexusForce.voidForce, NexusForce.tide},
+      NexusPlayer.beta: {NexusForce.nova, NexusForce.life},
+    };
+    if (NexusPlayer.values.any(
+      (player) => configuredForces[player]?.length != 2,
+    )) {
+      throw const NexusRuleViolation(
+        'Each player must select exactly two distinct NEXUS forces.',
+      );
+    }
     final nodes = <HexCoord, NexusNode>{};
     for (final player in NexusPlayer.values) {
       final positions = NexusBoard.startingNodes[player]!;
@@ -126,10 +137,7 @@ class NexusState {
       completedTurns: const {NexusPlayer.alpha: 0, NexusPlayer.beta: 0},
       activePlayer: NexusPlayer.alpha,
       nextNodeSequence: 3,
-      selectedForces: selectedForces ?? const {
-        NexusPlayer.alpha: {NexusForce.voidForce, NexusForce.tide},
-        NexusPlayer.beta: {NexusForce.nova, NexusForce.life},
-      },
+      selectedForces: configuredForces,
       endlessMode: endlessMode,
     );
   }

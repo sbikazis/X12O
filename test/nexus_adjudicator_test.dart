@@ -67,18 +67,57 @@ void main() {
     final opponentResponse = claim.copyWith(
       activePlayer: NexusPlayer.beta,
       turnNumber: 6,
+      completedTurns: const {
+        NexusPlayer.alpha: 2,
+        NexusPlayer.beta: 1,
+      },
     );
     expect(adjudicator.observeAfterAction(opponentResponse), isNull);
 
     final afterResponse = opponentResponse.copyWith(
       activePlayer: NexusPlayer.alpha,
       turnNumber: 7,
+      completedTurns: const {
+        NexusPlayer.alpha: 2,
+        NexusPlayer.beta: 2,
+      },
     );
     expect(adjudicator.observeAfterAction(afterResponse)?.winner, NexusPlayer.alpha);
   });
 
 
-  test('claims dominance created for the non-active player by the last action', () {
+  test('Dominance created on the final action waits exactly one opponent turn', () {
+    final nodes = [
+      for (final cell in NexusBoard.cells)
+        node('a-${cell.q}-${cell.r}', NexusPlayer.alpha, cell),
+    ];
+    final claim = boardState(
+      nodes: nodes,
+      active: NexusPlayer.beta,
+      turn: 6,
+    ).copyWith(
+      completedTurns: const {
+        NexusPlayer.alpha: 2,
+        NexusPlayer.beta: 1,
+      },
+    );
+    final adjudicator = NexusMatchAdjudicator();
+    expect(adjudicator.observeAfterAction(claim), isNull);
+    final afterOneOpponentTurn = claim.copyWith(
+      activePlayer: NexusPlayer.alpha,
+      turnNumber: 7,
+      completedTurns: const {
+        NexusPlayer.alpha: 2,
+        NexusPlayer.beta: 2,
+      },
+    );
+    expect(
+      adjudicator.observeAfterAction(afterOneOpponentTurn)?.winner,
+      NexusPlayer.alpha,
+    );
+  });
+
+  test('claims dominance created for the non-active player by the last action', {
     final nodes = [
       for (final cell in NexusBoard.cells)
         if (!NexusBoard.isAnchor(cell))

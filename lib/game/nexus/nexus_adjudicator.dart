@@ -16,7 +16,7 @@ class NexusVictory {
 /// accepted action and [checkTurnStart] immediately after each turn transition.
 class NexusMatchAdjudicator {
   NexusPlayer? _dominanceClaimant;
-  int? _claimTurnNumber;
+  int? _opponentCompletedTurnsAtClaim;
   NexusVictory? _result;
 
   NexusPlayer? get dominanceClaimant => _dominanceClaimant;
@@ -30,7 +30,9 @@ class NexusMatchAdjudicator {
       // cancels the claim; control must be maintained continuously.
       if (NexusObjectives.hasNexusDominance(state, claimant)) {
         if (state.activePlayer == claimant &&
-            state.turnNumber >= (_claimTurnNumber ?? state.turnNumber) + 2) {
+            state.completedTurnsFor(claimant.opponent) >
+                (_opponentCompletedTurnsAtClaim ??
+                    state.completedTurnsFor(claimant.opponent))) {
           _result = NexusVictory(
             winner: claimant,
             reason: NexusVictoryReason.nexusDominance,
@@ -43,13 +45,13 @@ class NexusMatchAdjudicator {
       // so a newly dominant opponent is claimed in this same adjudication,
       // matching the authoritative Worker engine.
       _dominanceClaimant = null;
-      _claimTurnNumber = null;
+      _opponentCompletedTurnsAtClaim = null;
     }
 
     for (final player in NexusPlayer.values) {
       if (NexusObjectives.hasNexusDominance(state, player)) {
         _dominanceClaimant = player;
-        _claimTurnNumber = state.turnNumber;
+        _opponentCompletedTurnsAtClaim = state.completedTurnsFor(player.opponent);
         break;
       }
     }

@@ -27,6 +27,26 @@ void main() {
     });
   });
 
+  test('initial state rejects a force selection that is not two distinct forces per player', () {
+    expect(
+      () => NexusEngine.initialState(
+        selectedForces: const {
+          NexusPlayer.alpha: {NexusForce.voidForce},
+          NexusPlayer.beta: {NexusForce.nova, NexusForce.life},
+        },
+      ),
+      throwsA(isA<NexusRuleViolation>()),
+    );
+    expect(
+      () => NexusEngine.initialState(
+        selectedForces: const {
+          NexusPlayer.alpha: {NexusForce.voidForce, NexusForce.tide},
+        },
+      ),
+      throwsA(isA<NexusRuleViolation>()),
+    );
+  });
+
   group('Nexus initial state and connectivity', () {
     test('creates two connected starting nodes for each player', () {
       final state = NexusEngine.initialState();
