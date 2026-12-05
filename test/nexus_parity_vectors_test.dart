@@ -258,4 +258,57 @@ void main() {
       });
     }
   });
+
+  group('Shared Dart/Worker NEXUS formation and reward vectors', () {
+    for (final rawScenario in vectors['formationScenarios'] as List<dynamic>) {
+      final scenario = rawScenario as Map<String, dynamic>;
+      test('matches ${scenario['id']}', () {
+        final nodes = <HexCoord, NexusNode>{};
+        for (final rawNode in scenario['nodes'] as List<dynamic>) {
+          final item = rawNode as Map<String, dynamic>;
+          final position = coord(item['position'] as List<dynamic>);
+          nodes[position] = NexusNode(
+            id: item['id'] as String,
+            owner: player(item['owner'] as String),
+            position: position,
+          );
+        }
+        final state = NexusEngine.initialState().copyWith(nodes: nodes);
+        final expected = scenario['expected'] as Map<String, dynamic>;
+        final snapshot = NexusObjectives.formations(state);
+        for (final seat in ['A', 'B']) {
+          final actual = snapshot.forPlayer(player(seat))
+              .map((formation) => formation.name.toUpperCase()).toSet();
+          final wanted = ((expected['formations'] as Map<String, dynamic>)[seat]
+                  as List<dynamic>)
+              .cast<String>().toSet();
+          expect(actual, wanted, reason: 'formation geometry for $seat');
+        }
+
+        final rewarded = NexusEngine.applyFormationRewards(
+          state,
+          NexusPlayer.alpha,
+          includeOpponent: true,
+        );
+        for (final seat in ['A', 'B']) {
+          final side = player(seat);
+          expect(rewarded.energyFor(side),
+              (expected['energy'] as Map<String, dynamic>)[seat],
+              reason: 'formation Energy reward for $seat');
+          expect(rewarded.bridgeMoveDiscountReady.contains(side),
+              (expected['bridgeDiscount'] as Map<String, dynamic>)[seat],
+              reason: 'BRIDGE discount for $seat');
+          final protected = (expected['crownProtectedRelays']
+                  as Map<String, dynamic>)[seat] as List<dynamic>;
+          expect(
+            rewarded.crownProtectedRelays[side]!
+                .map((cell) => [cell.q, cell.r]).toSet(),
+            protected.map((cell) => (cell as List<dynamic>).cast<int>().toList()).toSet(),
+            reason: 'CROWN protection for $seat',
+          );
+        }
+      });
+    }
+  });
+
 }
