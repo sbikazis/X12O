@@ -586,6 +586,84 @@
           "B": []
         }
       }
+    },
+    {
+      "id": "chaos_consumes_crown_ward_before_suppressing_relay",
+      "forces": {
+        "A": [
+          "CHAOS",
+          "TIDE"
+        ],
+        "B": [
+          "NOVA",
+          "LIFE"
+        ]
+      },
+      "setup": {
+        "positions": [
+          {
+            "id": "b-1",
+            "position": [
+              -2,
+              0
+            ]
+          }
+        ],
+        "crownProtectedRelays": {
+          "B": [
+            [
+              -2,
+              0
+            ]
+          ]
+        }
+      },
+      "abilities": [
+        {
+          "seat": "A",
+          "force": "CHAOS",
+          "target": [
+            -2,
+            0
+          ]
+        }
+      ],
+      "expected": {
+        "energy": {
+          "A": 0,
+          "B": 3
+        },
+        "ap": {
+          "A": 1,
+          "B": 0
+        },
+        "connected": {
+          "A": 2,
+          "B": 2
+        },
+        "node": {
+          "id": "b-1",
+          "position": [
+            -2,
+            0
+          ],
+          "shielded": false,
+          "overcharged": false
+        },
+        "usedForces": {
+          "A": [
+            "CHAOS"
+          ],
+          "B": []
+        },
+        "crownWardsUsed": [
+          [
+            -2,
+            0
+          ]
+        ],
+        "suppressedRelays": []
+      }
     }
   ],
   "actionScenarios": [
