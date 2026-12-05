@@ -276,7 +276,8 @@ abstract final class NexusAi {
             enemyNodes.any((enemy) =>
                 enemyConnected.contains(enemy.id) &&
                 NexusBoard.areAdjacent(enemy.position, node.position))) {
-          score += 1.4;
+          score += 1.4 *
+              (persona == NexusAiPersona.warden ? .25 : 1.0);
         }
       }
     }
