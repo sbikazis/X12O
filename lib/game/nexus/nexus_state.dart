@@ -69,9 +69,10 @@ class NexusState {
     this.lastMove,
     Map<NexusPlayer, NexusMoveRecord>? lastMovesByPlayer,
     this.lastDestruction,
-  })  : lastMovesByPlayer = Map.unmodifiable(
-          lastMovesByPlayer ?? const <NexusPlayer, NexusMoveRecord>{},
-        ),
+  })  : lastMovesByPlayer = Map.unmodifiable({
+          ...?lastMovesByPlayer,
+          if (lastMove != null) lastMove.owner: lastMove,
+        }),
         nodes = Map.unmodifiable(nodes),
         energy = Map.unmodifiable(energy),
         actionPoints = Map.unmodifiable(actionPoints),
