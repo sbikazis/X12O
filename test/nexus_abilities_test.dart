@@ -211,7 +211,7 @@ void main() {
     expect(state.suppressedRelays, contains(const HexCoord(0, 0)));
   });
 
-  test('Endless force cooldown becomes ready after ten completed owner turns', {
+  test('Endless force cooldown becomes ready after ten completed owner turns', () {
     final state = fixture(
       active: NexusPlayer.alpha, forces: {NexusForce.nova},
       nodes: [n('a1', NexusPlayer.alpha, 3,-1),
