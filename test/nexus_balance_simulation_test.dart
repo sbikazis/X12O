@@ -182,6 +182,12 @@ void main() {
     expect(decisive + draws, matches);
     expect(firstSeatWins + secondSeatWins + draws, matches);
     expect(pairStats.values.every((stats) => stats['games'] == 60), isTrue);
+    final novaUses = pairAbilityUsage.values.fold<int>(
+      0,
+      (total, usage) => total + usage[NexusForce.nova.name]!,
+    );
+    expect(novaUses, greaterThan(0),
+        reason: 'BALANCED strategist must not leave NOVA unusable in every matchup');
     expect(alphaScoreTotal + betaScoreTotal, greaterThan(0));
 
     final report = {
