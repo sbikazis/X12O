@@ -185,10 +185,10 @@ test("VOID displacement can complete the opponent BRIDGE and grant its move", ()
     {id: "b-center", owner: "B", position: [0, 0], shielded: false, overcharged: false},
     {id: "b-chain-2", owner: "B", position: [0, 1], shielded: false, overcharged: false},
     {id: "b-chain-3", owner: "B", position: [1, 1], shielded: false, overcharged: false},
-    {id: "b-victim", owner: "B", position: [2, -1], shielded: false, overcharged: false},
+    {id: "b-victim", owner: "B", position: [1, 0], shielded: false, overcharged: false},
   );
   state = applyNexusAbility(state, "A", {
-    force: "VOID", source: [2, -1], target: [2, 0],
+    force: "VOID", source: [1, 0], target: [2, 0],
   });
   assert.ok(state.roundFormations.B.includes("BRIDGE"));
   assert.equal(state.bridgeMoveDiscount.B, true);

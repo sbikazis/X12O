@@ -198,18 +198,19 @@ void main() {
       betaEnergy: 2,
       nodes: [
         n('a-root', NexusPlayer.alpha, 3, -1),
+        n('a-chain', NexusPlayer.alpha, 2, -1),
         n('b-root', NexusPlayer.beta, -3, 1),
         n('b-chain', NexusPlayer.beta, -2, 1),
         n('b-link', NexusPlayer.beta, -1, 1),
         n('b-center', NexusPlayer.beta, 0, 0),
         n('b-chain-2', NexusPlayer.beta, 0, 1),
         n('b-chain-3', NexusPlayer.beta, 1, 1),
-        n('b-victim', NexusPlayer.beta, 2, -1),
+        n('b-victim', NexusPlayer.beta, 1, 0),
       ],
     );
     final action = NexusAbilityEngine.legalActions(state).firstWhere(
       (candidate) => candidate.force == NexusForce.voidForce &&
-          candidate.source == const HexCoord(2, -1) &&
+          candidate.source == const HexCoord(1, 0) &&
           candidate.target == const HexCoord(2, 0),
     );
     final next = NexusAbilityEngine.apply(state, action);
