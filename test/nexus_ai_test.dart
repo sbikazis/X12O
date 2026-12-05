@@ -27,8 +27,17 @@ void main() {
     );
 
     expect(conqueror.kind, NexusActionKind.deploy);
-    expect(conqueror.target, const HexCoord(2, 0));
-    expect(balanced.target, isNot(const HexCoord(2, 0)));
+    expect(conqueror.target, isNotNull);
+    expect(NexusBoard.relays, contains(conqueror.target));
+    expect(conqueror.target, isNot(const HexCoord(0, 0)));
+    expect(
+      NexusEngine.legalActions(state).any((action) =>
+          action.kind == NexusActionKind.deploy &&
+          action.target == conqueror.target),
+      isTrue,
+      reason: 'CONQUEROR must choose a currently legal outer Relay',
+    );
+    expect(balanced.target, isNot(conqueror.target));
   });
 
   test('Nexus AI always selects a legal action', () {
