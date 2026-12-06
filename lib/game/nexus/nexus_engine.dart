@@ -450,11 +450,10 @@ abstract final class NexusEngine {
           .toInt();
     }
 
-    // The opening player acts once; the responder gets a full turn to answer
-    // that initiative before both sides settle into the standard AP economy.
-    final nextActionPoints = completed[nextPlayer] == 0
-        ? (completed[current] == 1 ? actionsPerTurn : 1)
-        : actionsPerTurn;
+    // Both players receive one opening action; regular turns then use the
+    // standard two-AP economy. Central Relay scoring has its own response gate.
+    final nextActionPoints =
+        completed[nextPlayer] == 0 ? 1 : actionsPerTurn;
     final ap = Map<NexusPlayer, int>.of(state.actionPoints)
       ..[current] = 0
       ..[nextPlayer] = nextActionPoints;
