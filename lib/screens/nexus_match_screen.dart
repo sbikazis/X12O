@@ -169,11 +169,17 @@ class _NexusMatchScreenState extends State<NexusMatchScreen> {
         _clock = NexusMatchClock.tick(_clock).state;
         if (_clock.phase == NexusClockPhase.ready) {
           _clock = NexusMatchClock.startNextRound(_clock);
+          final openingActionPoints =
+              _state.completedTurnsFor(_clock.activePlayer) == 0 ? 1 : 2;
           _state = NexusAbilityEngine.beginNextRound(_state).copyWith(
             activePlayer: _clock.activePlayer,
             actionPoints: {
-              NexusPlayer.alpha: _clock.activePlayer == NexusPlayer.alpha ? 2 : 0,
-              NexusPlayer.beta: _clock.activePlayer == NexusPlayer.beta ? 2 : 0,
+              NexusPlayer.alpha: _clock.activePlayer == NexusPlayer.alpha
+                  ? openingActionPoints
+                  : 0,
+              NexusPlayer.beta: _clock.activePlayer == NexusPlayer.beta
+                  ? openingActionPoints
+                  : 0,
             },
           );
           _roundAccumulator = NexusRoundAccumulator();
