@@ -49,14 +49,6 @@
           ]
         },
         {
-          "seat": "A",
-          "type": "wait"
-        },
-        {
-          "seat": "B",
-          "type": "wait"
-        },
-        {
           "seat": "B",
           "type": "wait"
         }
@@ -101,18 +93,18 @@
       ],
       "expected": {
         "nodeCount": 4,
-        "active": "A",
-        "turnNumber": 1,
+        "active": "B",
+        "turnNumber": 2,
         "energy": {
           "A": 2,
           "B": 3
         },
         "ap": {
-          "A": 1,
-          "B": 0
+          "A": 0,
+          "B": 1
         },
         "completedTurns": {
-          "A": 0,
+          "A": 1,
           "B": 0
         },
         "connected": {
