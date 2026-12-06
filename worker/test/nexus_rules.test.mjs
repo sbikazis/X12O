@@ -104,6 +104,9 @@ test("server validates turn, adjacency, AP, energy and advances turns", () => {
   assert.equal(state.ap.B, 2);
   assert.throws(() => applyNexusAction(state, "A", { type: "wait" }), /NOT_YOUR_TURN/);
   state = applyNexusAction(state, "B", { type: "wait" });
+  assert.equal(state.active, "B");
+  assert.equal(state.ap.B, 1);
+  state = applyNexusAction(state, "B", { type: "wait" });
   assert.equal(state.active, "A");
   assert.equal(state.ap.A, 2);
 });
