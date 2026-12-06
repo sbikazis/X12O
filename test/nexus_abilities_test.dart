@@ -192,6 +192,8 @@ void main() {
         NexusPlayer.alpha: {NexusForce.chronos, NexusForce.tide},
         NexusPlayer.beta: {NexusForce.nova, NexusForce.life},
       },
+    ).copyWith(
+      actionPoints: const {NexusPlayer.alpha: 2, NexusPlayer.beta: 0},
     );
     state = NexusEngine.apply(
       state,
