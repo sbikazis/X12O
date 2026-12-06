@@ -96,6 +96,34 @@ void main() {
     expect(clock.firstPlayer, NexusPlayer.alpha);
   });
 
+  test('round opener alternates across all rounds and preserves first player', () {
+    var clock = NexusClockState.start(
+      NexusMatchFormat.standardNexus,
+      firstPlayer: NexusPlayer.beta,
+    );
+
+    final expectedOpeners = [
+      NexusPlayer.beta,
+      NexusPlayer.alpha,
+      NexusPlayer.beta,
+    ];
+    for (var round = 0; round < expectedOpeners.length; round++) {
+      expect(clock.activePlayer, expectedOpeners[round]);
+      expect(clock.firstPlayer, NexusPlayer.beta);
+
+      clock = clock.copyWith(phase: NexusClockPhase.roundEnded);
+      clock = NexusMatchClock.finishRound(clock);
+      if (round == expectedOpeners.length - 1) break;
+
+      for (var second = 0; second < 30; second++) {
+        clock = NexusMatchClock.tick(clock).state;
+      }
+      clock = NexusMatchClock.startNextRound(clock);
+    }
+
+    expect(clock.phase, NexusClockPhase.finished);
+  });
+
   test('Quick Rift finishes after one judged round', () {
     var clock = NexusClockState.start(NexusMatchFormat.quickRift);
     for (var second = 0; second < 300; second++) {
