@@ -83,6 +83,19 @@ void main() {
     expect(clock.bankFor(NexusPlayer.beta), 110);
   });
 
+  test('round opener alternates even when buzzer lands mid-turn', () {
+    var clock = NexusClockState.start(NexusMatchFormat.standardNexus);
+    clock = NexusMatchClock.switchTurn(clock, NexusPlayer.beta);
+    clock = clock.copyWith(phase: NexusClockPhase.roundEnded);
+    clock = NexusMatchClock.finishRound(clock);
+    for (var second = 0; second < 30; second++) {
+      clock = NexusMatchClock.tick(clock).state;
+    }
+    clock = NexusMatchClock.startNextRound(clock);
+    expect(clock.activePlayer, NexusPlayer.beta);
+    expect(clock.firstPlayer, NexusPlayer.alpha);
+  });
+
   test('Quick Rift finishes after one judged round', () {
     var clock = NexusClockState.start(NexusMatchFormat.quickRift);
     for (var second = 0; second < 300; second++) {
