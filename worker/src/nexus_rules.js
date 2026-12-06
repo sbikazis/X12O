@@ -108,9 +108,7 @@ function advanceTurn(state) {
   state.completedTurns[current]++;
   state.active = next;
   state.turnNumber++;
-  state.ap[next] = state.completedTurns[next] === 0
-    ? (state.completedTurns[current] === 1 ? NEXUS_ACTIONS_PER_TURN : 1)
-    : NEXUS_ACTIONS_PER_TURN;
+  state.ap[next] = state.completedTurns[next] === 0 ? 1 : NEXUS_ACTIONS_PER_TURN;
   if (state.completedTurns[next] > 0) state.energy[next] = Math.min(NEXUS_ENERGY_CAP, state.energy[next] + 2);
   state.tideLinks = state.tideLinks.filter((link) => !(link.owner === next && link.createdAtTurn < state.turnNumber));
   return state;
