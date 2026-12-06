@@ -52,6 +52,7 @@ export function beginRoundClock(clock, now = Date.now()) {
     tactical: { A: 0, B: 0 },
     formations: { A: 0, B: 0 },
   };
+  clock.centerClaim = null;
 }
 
 export function suddenConvergenceFirstPlayer(lastRoundOpener) {
@@ -138,12 +139,8 @@ export function accrueNexusClock(clock, state, now = Date.now()) {
         return node?.owner === owner && connected.has(node.id);
       });
       clock.raw.outerRelayMs[owner] += relays.length * credited;
-      const center = nodeAt(state, [0, 0]);
-      if (center?.owner === owner && connected.has(center.id) &&
-          !state.suppressedRelays.some((cell) => keyOf(cell) === "0,0")) {
-        clock.raw.centerRelayMs[owner] += credited;
-      }
     }
+    accrueCentralRelayControl(clock, state, credited);
   }
   clock.lastTickAt = effectiveNow;
   return credited;
