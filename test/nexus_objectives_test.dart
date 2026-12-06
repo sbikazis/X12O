@@ -90,6 +90,50 @@ void main() {
       expect(performance.rawFor(NexusJudgeCategory.networkIntegrity), 1);
     });
 
+    test('central relay scores only after the opponent completes a response turn', () {
+      final state = stateWithNodes([
+        node('a-root', NexusPlayer.alpha, 3, -1),
+        node('a-link', NexusPlayer.alpha, 2, -1),
+        node('a-bridge', NexusPlayer.alpha, 1, -1),
+        node('a-center', NexusPlayer.alpha, 0, 0),
+      ]).copyWith(
+        completedTurns: const {
+          NexusPlayer.alpha: 1,
+          NexusPlayer.beta: 0,
+        },
+      );
+      final accumulator = NexusRoundAccumulator()..sample(state, seconds: 5);
+      expect(
+        accumulator.performanceFor(NexusPlayer.alpha).centralRelayControlSeconds,
+        0,
+      );
+
+      final afterResponse = state.copyWith(
+        completedTurns: const {
+          NexusPlayer.alpha: 1,
+          NexusPlayer.beta: 1,
+        },
+      );
+      accumulator.sample(afterResponse, seconds: 3);
+      expect(
+        accumulator.performanceFor(NexusPlayer.alpha).centralRelayControlSeconds,
+        3,
+      );
+
+      final centerLost = afterResponse.copyWith(
+        nodes: {
+          for (final entry in afterResponse.nodes.entries)
+            if (entry.key != const HexCoord(0, 0)) entry.key: entry.value,
+        },
+      );
+      accumulator.sample(centerLost, seconds: 1);
+      accumulator.sample(afterResponse, seconds: 2);
+      expect(
+        accumulator.performanceFor(NexusPlayer.alpha).centralRelayControlSeconds,
+        3,
+      );
+    });
+
     test('caps tactical impact and records each formation type once', () {
       final accumulator = NexusRoundAccumulator()
         ..recordTacticalImpact(NexusPlayer.alpha, 9)
