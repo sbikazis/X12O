@@ -146,6 +146,28 @@ export function accrueNexusClock(clock, state, now = Date.now()) {
   return credited;
 }
 
+function accrueCentralRelayControl(clock, state, credited) {
+  if (!clock.raw || credited <= 0 || state.status !== "playing") return;
+  const center = nodeAt(state, [0, 0]);
+  const connected = center ? connectedNodeIds(state, center.owner) : new Set();
+  const owner = center && connected.has(center.id) &&
+      !state.suppressedRelays.some((cell) => keyOf(cell) === "0,0")
+    ? center.owner
+    : null;
+  if (!owner) {
+    clock.centerClaim = null;
+    return;
+  }
+  const opponentTurns = state.completedTurns[owner === "A" ? "B" : "A"];
+  if (clock.centerClaim?.owner !== owner) {
+    clock.centerClaim = { owner, opponentTurnsAtClaim: opponentTurns };
+    return;
+  }
+  if (opponentTurns > clock.centerClaim.opponentTurnsAtClaim) {
+    clock.raw.centerRelayMs[owner] += credited;
+  }
+}
+
 function splitPoints(rawA, rawB, weight) {
   // Match Dart NexusJudgeScorecard: invalid/negative performance never
   // creates negative points or reverses a category result.
