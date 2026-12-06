@@ -246,13 +246,13 @@ void main() {
       expect(next.nodes[const HexCoord(2, -1)]?.overcharged, isFalse);
     });
 
-    test('both players receive one opening AP before regular two-AP turns', () {
+    test('responder receives a full opening turn to answer first-player initiative', () {
       var state = NexusEngine.initialState();
 
       expect(state.actionPointsFor(NexusPlayer.alpha), 1);
       state = NexusEngine.apply(state, NexusAction.wait());
       expect(state.activePlayer, NexusPlayer.beta);
-      expect(state.actionPointsFor(NexusPlayer.beta), 1);
+      expect(state.actionPointsFor(NexusPlayer.beta), 2);
 
       state = NexusEngine.apply(state, NexusAction.wait());
       expect(state.activePlayer, NexusPlayer.alpha);
