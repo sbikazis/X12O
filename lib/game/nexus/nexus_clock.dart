@@ -30,6 +30,7 @@ class NexusClockState {
   NexusClockState({
     required this.format,
     required this.activePlayer,
+    NexusPlayer? firstPlayer,
     required Map<NexusPlayer, int> playerBanks,
     required Map<NexusPlayer, int> timeViolations,
     this.roundNumber = 1,
@@ -38,7 +39,8 @@ class NexusClockState {
     this.breakSecondsRemaining = 0,
     this.phase = NexusClockPhase.playing,
     this.winner,
-  })  : playerBanks = Map.unmodifiable(playerBanks),
+  })  : firstPlayer = firstPlayer ?? activePlayer,
+        playerBanks = Map.unmodifiable(playerBanks),
         timeViolations = Map.unmodifiable(timeViolations);
 
   factory NexusClockState.start(
@@ -47,6 +49,7 @@ class NexusClockState {
   }) => NexusClockState(
     format: format,
     activePlayer: firstPlayer,
+    firstPlayer: firstPlayer,
     playerBanks: {
       for (final p in NexusPlayer.values) p: format.playerBankSeconds,
     },
@@ -56,6 +59,7 @@ class NexusClockState {
 
   final NexusMatchFormat format;
   final NexusPlayer activePlayer;
+  final NexusPlayer firstPlayer;
   final Map<NexusPlayer, int> playerBanks;
   final Map<NexusPlayer, int> timeViolations;
   final int roundNumber;
@@ -81,6 +85,7 @@ class NexusClockState {
   }) => NexusClockState(
     format: format,
     activePlayer: activePlayer ?? this.activePlayer,
+    firstPlayer: this.firstPlayer,
     playerBanks: playerBanks ?? this.playerBanks,
     timeViolations: timeViolations ?? this.timeViolations,
     roundNumber: roundNumber ?? this.roundNumber,
@@ -199,7 +204,9 @@ abstract final class NexusMatchClock {
 
   static NexusClockState startNextRound(NexusClockState state) {
     if (state.phase != NexusClockPhase.ready) return state;
-    final nextPlayer = state.activePlayer.opponent;
+    final nextPlayer = state.roundNumber.isOdd
+        ? state.firstPlayer.opponent
+        : state.firstPlayer;
     return state.copyWith(
       activePlayer: nextPlayer,
       roundNumber: state.roundNumber + 1,
