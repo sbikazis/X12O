@@ -619,7 +619,7 @@ jobs:
           }));
           const expiryFirstTurnState = await expiryFirstTurnUpdate;
           assert.equal(expiryFirstTurnState.state.active, 'B');
-          assert.equal(expiryFirstTurnState.state.ap.B, 2);
+          assert.equal(expiryFirstTurnState.state.ap.B, 1);
           assert.equal(expiryFirstTurnState.state.revision, 1);
 
           const expiryDeadline = Date.now() + 25_000;
