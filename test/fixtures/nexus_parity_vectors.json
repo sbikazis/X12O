@@ -58,7 +58,7 @@
         "active": "B",
         "turnNumber": 2,
         "energy": {
-          "A": 2,
+          "A": 3,
           "B": 3
         },
         "ap": {
