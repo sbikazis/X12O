@@ -222,6 +222,8 @@ A Relay is controlled by a player only while it contains that player's connected
 
 Relay control is recorded continuously by the server as time intervals. There are no separate per-turn Influence points in the implementation baseline; this avoids conflicting point thresholds between one-round and three-round formats.
 
+**Central Relay response window:** central-control judge time starts only after the controlling player retains the connected, unsuppressed centre through the opponent's next complete turn. A loss of control, disconnection, or suppression cancels the pending claim; a later recapture starts a new response window. Outer Relay time continues to accrue normally. This prevents first-action initiative from creating immediate central-score credit before the opponent can respond.
+
 ## 8.2 Immediate victory conditions
 
 **NEXUS DOMINANCE**
