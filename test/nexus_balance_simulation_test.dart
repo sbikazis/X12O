@@ -134,9 +134,9 @@ void main() {
                 value >= 0 && value <= NexusEngine.actionsPerTurn), isTrue);
           }
 
-          // Exactly one interval is credited to each of the 32 accepted
-          // decisions, including the final decision. Capture final formations
-          // separately so they do not add another Relay/network interval.
+          // The initial board plus the first 29 post-action states represent
+          // the 30 elapsed intervals before the final buzzer. Capture final
+          // formations separately so they add no extra Relay/network time.
           final finalFormations = NexusObjectives.formations(state);
           for (final player in NexusPlayer.values) {
             for (final formation in finalFormations.forPlayer(player)) {
