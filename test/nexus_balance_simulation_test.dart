@@ -92,8 +92,8 @@ void main() {
           }
 
           final round = NexusRoundAccumulator();
-          // Each accepted decision contributes one equal simulation interval.
-          // Do not count the pre-action opening board as a decision interval.
+          // Treat each completed turn as one equal simulation interval. The opening
+          // board is not a completed turn and receives no interval.
           var decisions = 0;
           while (decisions < 32) {
             final before = state;
@@ -291,8 +291,8 @@ void main() {
               // The turn-boundary accumulator is the fair turn-based comparison:
               // one equal interval per completed turn, not per accepted action.
               final turnBoundaryRound = NexusRoundAccumulator();
-              // Credit one equal simulation interval to each accepted action;
-              // the opening board is not an action and receives no interval.
+              // The per-action accumulator below is diagnostic only; the scored
+              // comparison uses completed-turn samples.
               for (var decision = 0; decision < decisionsPerMatch; decision++) {
                 final actor = state.activePlayer;
                 final actorPersona = actor == challengerPlayer
