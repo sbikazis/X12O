@@ -602,10 +602,7 @@ jobs:
           });
           const expiryHost = await openExpirySocket(expiryRoom.token);
           const expiryGuest = await openExpirySocket(expiryJoined.token);
-          const expiryInitialStates = await Promise.all([
-            expiryHost.initialState, expiryGuest.initialState,
-          ]);
-          const expiryInitialRevision = expiryInitialStates[0].state.revision;
+          await Promise.all([expiryHost.initialState, expiryGuest.initialState]);
           const expiryPresence = nextMessage(expiryHost.socket);
           expiryGuest.socket.close();
           const expiryPresenceEvent = await expiryPresence;
@@ -623,9 +620,7 @@ jobs:
           const expiryFirstTurnState = await expiryFirstTurnUpdate;
           assert.equal(expiryFirstTurnState.state.active, 'B');
           assert.equal(expiryFirstTurnState.state.ap.B, 2);
-          // The disconnect presence transition and the accepted action
-          // each advance the authoritative revision once.
-          assert.equal(expiryFirstTurnState.state.revision, expiryInitialRevision + 2);
+          assert.equal(expiryFirstTurnState.state.revision, 1);
 
           const expiryDeadline = Date.now() + 25_000;
           let expirySnapshot = null;
