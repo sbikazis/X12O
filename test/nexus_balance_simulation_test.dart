@@ -86,16 +86,17 @@ void main() {
               activePlayer: NexusPlayer.beta,
               actionPoints: const {
                 NexusPlayer.alpha: 0,
-                NexusPlayer.beta: 2,
+                NexusPlayer.beta: 1,
               },
             );
           }
 
           final round = NexusRoundAccumulator();
-          // Treat each completed turn as one equal simulation interval. The opening
-          // board is not a completed turn and receives no interval.
+          // Match the live clock: score the shared opening board, then each
+          // completed second except the final buzzer boundary.
+          round.sample(state, seconds: 1);
           var decisions = 0;
-          while (decisions < 32) {
+          while (decisions < 30) {
             final before = state;
             final player = state.activePlayer;
             // Hold persona constant so this sweep isolates force-pair
@@ -122,11 +123,7 @@ void main() {
               _recordTacticalImpact(round, before, state, player, action: action);
             }
             decisions++;
-            // One equal interval represents a completed player turn, not each
-            // individual action. The live accumulator is clock-driven; sampling
-            // after both AP are spent avoids granting the opening player two
-            // score snapshots before the opponent can respond.
-            if (state.turnNumber != before.turnNumber) {
+            if (decisions < 30) {
               round.sample(state, seconds: 1);
             }
 
@@ -196,7 +193,7 @@ void main() {
 
     final report = {
       'matches': matches,
-      'decisionsPerMatch': 32,
+      'decisionsPerMatch': 30,
       'firstSeatWins': firstSeatWins,
       'secondSeatWins': secondSeatWins,
       'draws': draws,
@@ -224,7 +221,7 @@ void main() {
     final pairs = _allForcePairs();
     final personaReport = <String, Map<String, Object>>{};
     var totalMatches = 0;
-    const decisionsPerMatch = 32;
+    const decisionsPerMatch = 30;
 
     for (final persona in NexusAiPersona.values) {
       var challengerWins = 0;
@@ -234,10 +231,6 @@ void main() {
       var secondSeatWins = 0;
       var challengerFirstSeatWins = 0;
       var challengerSecondSeatWins = 0;
-      var boundaryFirstSeatWins = 0;
-      var boundarySecondSeatWins = 0;
-      var perActionFirstSeatWins = 0;
-      var perActionSecondSeatWins = 0;
       var challengerScore = 0.0;
       var baselineScore = 0.0;
       final firstSeatCategoryTotals = <NexusJudgeCategory, double>{
@@ -281,18 +274,15 @@ void main() {
                   activePlayer: NexusPlayer.beta,
                   actionPoints: const {
                     NexusPlayer.alpha: 0,
-                    NexusPlayer.beta: 2,
+                    NexusPlayer.beta: 1,
                   },
                 );
               }
 
               final round = NexusRoundAccumulator();
-              // The per-action accumulator reproduces the old test approximation.
-              // The turn-boundary accumulator is the fair turn-based comparison:
-              // one equal interval per completed turn, not per accepted action.
-              final turnBoundaryRound = NexusRoundAccumulator();
-              // The per-action accumulator below is diagnostic only; the scored
-              // comparison uses completed-turn samples.
+              // The match clock accrues the shared opening position, then one
+              // equal interval after each action except the final buzzer boundary.
+              round.sample(state, seconds: 1);
               for (var decision = 0; decision < decisionsPerMatch; decision++) {
                 final actor = state.activePlayer;
                 final actorPersona = actor == challengerPlayer
@@ -309,9 +299,6 @@ void main() {
                   _recordTacticalImpact(
                     round, before, state, actor, ability: ability,
                   );
-                  _recordTacticalImpact(
-                    turnBoundaryRound, before, state, actor, ability: ability,
-                  );
                 } else {
                   final action = NexusAi.chooseAction(
                     state,
@@ -322,13 +309,9 @@ void main() {
                   _recordTacticalImpact(
                     round, before, state, actor, action: action,
                   );
-                  _recordTacticalImpact(
-                    turnBoundaryRound, before, state, actor, action: action,
-                  );
                 }
-                round.sample(state, seconds: 1);
-                if (state.turnNumber != before.turnNumber) {
-                  turnBoundaryRound.sample(state, seconds: 1);
+                if (decision < decisionsPerMatch - 1) {
+                  round.sample(state, seconds: 1);
                 }
               }
 
@@ -336,34 +319,12 @@ void main() {
               for (final player in NexusPlayer.values) {
                 for (final formation in formations.forPlayer(player)) {
                   round.recordFormation(player, formation);
-                  turnBoundaryRound.recordFormation(player, formation);
                 }
               }
-              final perActionScore = NexusJudgeScorecard.score(
+              final score = NexusJudgeScorecard.score(
                 alpha: round.performanceFor(NexusPlayer.alpha),
                 beta: round.performanceFor(NexusPlayer.beta),
               );
-              final boundaryScore = NexusJudgeScorecard.score(
-                alpha: turnBoundaryRound.performanceFor(NexusPlayer.alpha),
-                beta: turnBoundaryRound.performanceFor(NexusPlayer.beta),
-              );
-              final boundaryWinner = boundaryScore.winner;
-              final perActionWinner = perActionScore.winner;
-              if (boundaryWinner == null) {
-                // A tie is not credited to either seat.
-              } else if ((boundaryWinner == NexusPlayer.alpha) == alphaStarts) {
-                boundaryFirstSeatWins++;
-              } else {
-                boundarySecondSeatWins++;
-              }
-              if (perActionWinner != null) {
-                if ((perActionWinner == NexusPlayer.alpha) == alphaStarts) {
-                  perActionFirstSeatWins++;
-                } else {
-                  perActionSecondSeatWins++;
-                }
-              }
-              final score = boundaryScore;
               final challengerIsFirstSeat = challengerIsAlpha == alphaStarts;
               final challengerOutcome = score.winner == null
                   ? 0
@@ -468,18 +429,6 @@ void main() {
             challengerFirstSeatWins / (personaMatches ~/ 2),
         'challengerSecondSeatWinRate':
             challengerSecondSeatWins / (personaMatches ~/ 2),
-        'turnBoundaryDiagnostic': {
-          'firstSeatWins': boundaryFirstSeatWins,
-          'secondSeatWins': boundarySecondSeatWins,
-          'seatSplit': (boundaryFirstSeatWins - boundarySecondSeatWins).abs() /
-              (personaMatches - draws),
-        },
-        'perActionDiagnostic': {
-          'firstSeatWins': perActionFirstSeatWins,
-          'secondSeatWins': perActionSecondSeatWins,
-          'seatSplit': (perActionFirstSeatWins - perActionSecondSeatWins).abs() /
-              (perActionFirstSeatWins + perActionSecondSeatWins),
-        },
         'meanChallengerScore': challengerScore / personaMatches,
         'meanBalancedScore': baselineScore / personaMatches,
         'challengerCategoryMeansBySeat': {
