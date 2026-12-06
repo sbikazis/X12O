@@ -255,6 +255,9 @@ void main() {
       expect(state.actionPointsFor(NexusPlayer.beta), 2);
 
       state = NexusEngine.apply(state, NexusAction.wait());
+      expect(state.activePlayer, NexusPlayer.beta);
+      expect(state.actionPointsFor(NexusPlayer.beta), 1);
+      state = NexusEngine.apply(state, NexusAction.wait());
       expect(state.activePlayer, NexusPlayer.alpha);
       expect(state.actionPointsFor(NexusPlayer.alpha), 2);
       expect(state.energyFor(NexusPlayer.alpha), 5);
