@@ -46,6 +46,28 @@ test("charges only the active player's bank and integrates relay/network control
   assert.equal(clock.raw.ownedNodeMs.B, 20000);
 });
 
+test("central relay control scores only after the opponent completes a response turn", () => {
+  const state = createNexusState({players, forces});
+  state.nodes.push(
+    {id: "a-3", owner: "A", position: [1, -1], shielded: false, overcharged: false},
+    {id: "a-4", owner: "A", position: [0, 0], shielded: false, overcharged: false},
+  );
+  state.completedTurns = {A: 1, B: 0};
+  const clock = createNexusClock("quick_rift", 1_000);
+  beginRoundClock(clock, 1_000);
+
+  accrueNexusClock(clock, state, 6_000);
+  assert.equal(clock.raw.centerRelayMs.A, 0);
+
+  state.completedTurns.B = 1;
+  accrueNexusClock(clock, state, 8_000);
+  assert.equal(clock.raw.centerRelayMs.A, 2_000);
+
+  state.nodes = state.nodes.filter((node) => node.id !== "a-4");
+  accrueNexusClock(clock, state, 9_000);
+  assert.equal(clock.centerClaim, null);
+});
+
 test("round buzzer clamps elapsed time exactly and never charges beyond the boundary", () => {
   const state = createNexusState({players, forces});
   const clock = createNexusClock("quick_rift", 1_000);
