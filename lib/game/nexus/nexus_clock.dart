@@ -49,7 +49,7 @@ class NexusClockState {
   }) => NexusClockState(
     format: format,
     activePlayer: firstPlayer,
-    firstPlayer: firstPlayer,
+    firstPlayer: firstPlayer ?? this.firstPlayer,
     playerBanks: {
       for (final p in NexusPlayer.values) p: format.playerBankSeconds,
     },
@@ -74,6 +74,7 @@ class NexusClockState {
 
   NexusClockState copyWith({
     NexusPlayer? activePlayer,
+    NexusPlayer? firstPlayer,
     Map<NexusPlayer, int>? playerBanks,
     Map<NexusPlayer, int>? timeViolations,
     int? roundNumber,
