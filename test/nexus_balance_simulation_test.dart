@@ -7,6 +7,7 @@ import 'package:x12o/game/nexus/nexus_engine.dart';
 import 'package:x12o/game/nexus/nexus_objectives.dart';
 import 'package:x12o/game/nexus/nexus_state.dart';
 import 'package:x12o/game/nexus/nexus_types.dart';
+import 'support/nexus_state_mirror.dart';
 
 String _pairKey(Set<NexusForce> pair) {
   final names = pair.map((force) => force.name).toList()..sort();
@@ -80,16 +81,19 @@ void main() {
             NexusPlayer.alpha: pairs[a],
             NexusPlayer.beta: pairs[b],
           };
-          var state = NexusEngine.initialState(selectedForces: selected);
-          if (!alphaStarts) {
-            state = state.copyWith(
-              activePlayer: NexusPlayer.beta,
-              actionPoints: const {
-                NexusPlayer.alpha: 0,
-                NexusPlayer.beta: 1,
-              },
-            );
-          }
+          // [selected] is the desired final ownership. Reverse it before
+          // constructing a Beta-opening state, then mirror-and-swap the
+          // complete initial state so anchors, nodes, forces, and AP all match.
+          final initialSelected = alphaStarts
+              ? selected
+              : <NexusPlayer, Set<NexusForce>>{
+                  NexusPlayer.alpha: selected[NexusPlayer.beta]!,
+                  NexusPlayer.beta: selected[NexusPlayer.alpha]!,
+                };
+          var state = NexusEngine.initialState(
+            selectedForces: initialSelected,
+          );
+          if (!alphaStarts) state = mirrorAndSwapNexusState(state);
 
           final round = NexusRoundAccumulator();
           // Match the live clock: score the shared opening board, then each
@@ -264,20 +268,24 @@ void main() {
               final challengerPlayer = challengerIsAlpha
                   ? NexusPlayer.alpha
                   : NexusPlayer.beta;
+              // [selected] describes final logical ownership. Reverse it
+              // before construction and mirror the entire state for a Beta
+              // opening; changing activePlayer/AP alone leaves Alpha's spatial
+              // side and anchor unchanged and is not a valid seat reversal.
               final selected = <NexusPlayer, Set<NexusForce>>{
                 NexusPlayer.alpha: challengerIsAlpha ? pairs[a] : pairs[b],
                 NexusPlayer.beta: challengerIsAlpha ? pairs[b] : pairs[a],
               };
-              var state = NexusEngine.initialState(selectedForces: selected);
-              if (!alphaStarts) {
-                state = state.copyWith(
-                  activePlayer: NexusPlayer.beta,
-                  actionPoints: const {
-                    NexusPlayer.alpha: 0,
-                    NexusPlayer.beta: 1,
-                  },
-                );
-              }
+              final initialSelected = alphaStarts
+                  ? selected
+                  : <NexusPlayer, Set<NexusForce>>{
+                      NexusPlayer.alpha: selected[NexusPlayer.beta]!,
+                      NexusPlayer.beta: selected[NexusPlayer.alpha]!,
+                    };
+              var state = NexusEngine.initialState(
+                selectedForces: initialSelected,
+              );
+              if (!alphaStarts) state = mirrorAndSwapNexusState(state);
 
               final round = NexusRoundAccumulator();
               // The match clock accrues the shared opening position, then one
