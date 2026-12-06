@@ -450,7 +450,9 @@ abstract final class NexusEngine {
           .toInt();
     }
 
-    const nextActionPoints = actionsPerTurn;
+    // Give each player one response action before either side receives a
+    // full two-action turn. This removes the first player's two-action opening.
+    final nextActionPoints = completed[nextPlayer] == 0 ? 1 : actionsPerTurn;
     final ap = Map<NexusPlayer, int>.of(state.actionPoints)
       ..[current] = 0
       ..[nextPlayer] = nextActionPoints;
