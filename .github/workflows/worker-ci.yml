@@ -513,18 +513,11 @@ jobs:
           const staleResync = await nextMessage(nexusGuestSocket);
           assert.equal(staleResync.type, 'state');
           assert.equal(staleResync.state.revision, 1);
-          const nexusHostTurn = nextMessage(nexusHostSocket);
-          const nexusGuestTurn = nextMessage(nexusGuestSocket);
-          nexusHostSocket.send(JSON.stringify({
-            protocol: 1, type: 'action', seq: 1, action: {type: 'wait'},
-          }));
-          const nexusTurnUpdates = await Promise.all([nexusHostTurn, nexusGuestTurn]);
-          assert.equal(nexusTurnUpdates[0].state.active, 'B');
-          assert.equal(nexusTurnUpdates[1].state.ap.B, 2);
+          // Both seats receive one action in the opening before regular turns.
           const novaHostUpdate = nextMessage(nexusHostSocket);
           const novaGuestUpdate = nextMessage(nexusGuestSocket);
           nexusGuestSocket.send(JSON.stringify({
-            protocol: 1, type: 'ability', seq: 2,
+            protocol: 1, type: 'ability', seq: 1,
             ability: {force: 'NOVA', target: [-3, 1]},
           }));
           const novaUpdates = await Promise.all([novaHostUpdate, novaGuestUpdate]);
@@ -533,7 +526,7 @@ jobs:
           assert.equal(novaUpdates[1].state.energy.B, 1);
           const surrenderHostUpdate = nextMessage(nexusHostSocket);
           const surrenderGuestUpdate = nextMessage(nexusGuestSocket);
-          nexusHostSocket.send(JSON.stringify({protocol: 1, type: 'surrender', seq: 3}));
+          nexusHostSocket.send(JSON.stringify({protocol: 1, type: 'surrender', seq: 2}));
           const surrenderUpdates = await Promise.all([surrenderHostUpdate, surrenderGuestUpdate]);
           assert.equal(surrenderUpdates[0].state.status, 'finished');
           assert.equal(surrenderUpdates[1].state.winner, 'B');
