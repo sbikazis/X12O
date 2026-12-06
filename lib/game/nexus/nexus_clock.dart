@@ -85,7 +85,7 @@ class NexusClockState {
   }) => NexusClockState(
     format: format,
     activePlayer: activePlayer ?? this.activePlayer,
-    firstPlayer: this.firstPlayer,
+    firstPlayer: firstPlayer,
     playerBanks: playerBanks ?? this.playerBanks,
     timeViolations: timeViolations ?? this.timeViolations,
     roundNumber: roundNumber ?? this.roundNumber,
