@@ -66,16 +66,16 @@ NexusState mirrorAndSwapNexusState(NexusState state) {
           : mirroredIds[link.connectedNodeId] ?? link.connectedNodeId,
       connectsToAnchor: link.connectsToAnchor,
     )).toList(),
-    suppressedRelays: state.suppressedRelays.map(_rotate).toSet(),
-    crownWardsUsed: state.crownWardsUsed.map(_rotate).toSet(),
+    suppressedRelays: state.suppressedRelays.map(_rotateCell).toSet(),
+    crownWardsUsed: state.crownWardsUsed.map(_rotateCell).toSet(),
     crownProtectedRelays: {
       for (final player in NexusPlayer.values)
         _swapPlayer(player):
-            state.crownProtectedRelays[player]!.map(_rotate).toSet(),
+            state.crownProtectedRelays[player]!.map(_rotateCell).toSet(),
     },
-    triadRewarded: state.triadRewarded.map(_swap).toSet(),
-    bridgeRewarded: state.bridgeRewarded.map(_swap).toSet(),
-    bridgeMoveDiscountReady: state.bridgeMoveDiscountReady.map(_swap).toSet(),
+    triadRewarded: state.triadRewarded.map(_swapPlayer).toSet(),
+    bridgeRewarded: state.bridgeRewarded.map(_swapPlayer).toSet(),
+    bridgeMoveDiscountReady: state.bridgeMoveDiscountReady.map(_swapPlayer).toSet(),
     lastMove: state.lastMove == null ? null : NexusMoveRecord(
       owner: _swapPlayer(state.lastMove!.owner),
       nodeId: mirroredIds[state.lastMove!.nodeId] ?? state.lastMove!.nodeId,
