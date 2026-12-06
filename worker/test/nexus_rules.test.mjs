@@ -84,7 +84,7 @@ test("initial anchors connect both starting networks", () => {
   assert.equal(connectedNodeIds(state, "A").size, 2);
   assert.equal(connectedNodeIds(state, "B").size, 2);
   assert.equal(state.energy.A, 3);
-  assert.equal(state.ap.A, 2);
+  assert.equal(state.ap.A, 1);
 });
 
 test("rejects malformed force selection and illegal deploys without mutating input", () => {
@@ -99,11 +99,13 @@ test("server validates turn, adjacency, AP, energy and advances turns", () => {
   let state = initial();
   state = applyNexusAction(state, "A", { type: "deploy", target: [3, -2] });
   assert.equal(state.nodes.length, 5);
-  assert.equal(state.ap.A, 1);
-  state = applyNexusAction(state, "A", { type: "wait" });
+  assert.equal(state.ap.A, 0);
   assert.equal(state.active, "B");
-  assert.equal(state.ap.B, 2);
+  assert.equal(state.ap.B, 1);
   assert.throws(() => applyNexusAction(state, "A", { type: "wait" }), /NOT_YOUR_TURN/);
+  state = applyNexusAction(state, "B", { type: "wait" });
+  assert.equal(state.active, "A");
+  assert.equal(state.ap.A, 2);
 });
 
 test("a move that disconnects a node updates authoritative connectivity", () => {
@@ -114,6 +116,7 @@ test("a move that disconnects a node updates authoritative connectivity", () => 
 
 test("FORTIFY and STRIKE enforce shields and legal targets", () => {
   let state = initial();
+  state.ap.A = 2;
   state = applyNexusAction(state, "A", { type: "fortify", target: [3, -1] });
   assert.equal(state.nodes.find((node) => node.id === "a-1").shielded, true);
   state.nodes = state.nodes.filter((node) => node.id !== "b-1");
@@ -199,6 +202,7 @@ test("LIFE restores a node destroyed during the immediately preceding opponent t
 
 test("CHRONOS can echo the player's move from the immediately preceding own turn", () => {
   let state = initial();
+  state.ap.A = 2;
   state.forces.A = ["CHRONOS", "TIDE"];
   state = applyNexusAction(state, "A", {type: "move", source: [3, -1], target: [3, -2]});
   state = applyNexusAction(state, "A", {type: "wait"});
@@ -255,6 +259,7 @@ test("VOID displacement can complete the opponent BRIDGE and grant its move", ()
 
 test("CROWN protection survives formation break until CHAOS consumes it", () => {
   let state = initial();
+  state.completedTurns = { A: 1, B: 1 };
   state.forces.A = ["CHAOS", "TIDE"];
   state.forces.B = ["NOVA", "TIDE"];
   state.active = "B";
@@ -343,6 +348,7 @@ test("claims dominance for the non-active player when the previous action create
 
 test("NEXUS DOMINANCE requires holding five connected relays through the opponent's full turn", () => {
   let state = initial();
+  state.ap.A = 2;
   const positions = [
     [2, 0], [1, 0], [0, 0], [0, 1], [0, 2],
     [-1, 2], [-2, 2], [-2, 1], [-2, 0],
@@ -391,6 +397,7 @@ const sharedVectors = JSON.parse(readFileSync(
 for (const scenario of sharedVectors.actionScenarios ?? []) {
   test(`shared Dart/Worker action vector: ${scenario.id}`, () => {
     let state = initial();
+    state.ap.A = 2;
     const setup = scenario.setup ?? {};
     for (const position of setup.positions ?? []) {
       const node = state.nodes.find((item) => item.id === position.id);
@@ -489,6 +496,7 @@ for (const scenario of sharedVectors.abilityScenarios ?? []) {
       players,
       forces: scenario.forces,
     });
+    state.ap.A = 2;
     const setup = scenario.setup ?? {};
     for (const position of setup.positions ?? []) {
       const node = state.nodes.find((item) => item.id === position.id);
@@ -547,6 +555,7 @@ test("TRIAD grants one Energy the first time it is completed in a round", () => 
 
 test("BRIDGE grants a one-use free-Energy MOVE without refunding other actions", () => {
   let state = initial();
+  state.ap.A = 2;
   const alpha = state.nodes.filter((node) => node.owner === "A");
   alpha[0].position = [2, 0];
   alpha[1].position = [1, 0];
@@ -572,6 +581,7 @@ test("BRIDGE grants a one-use free-Energy MOVE without refunding other actions",
 
 test("TRIAD reward cannot be farmed again after the formation is rebuilt in the same round", () => {
   let state = initial();
+  state.ap.A = 2;
   state.energy.A = 2;
   state = applyNexusAction(state, "A", { type: "deploy", target: [3, -2] });
   assert.equal(state.energy.A, 2);
