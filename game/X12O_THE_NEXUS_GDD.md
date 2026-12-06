@@ -129,7 +129,7 @@ A temporary TIDE link is represented as a temporary graph edge, not as a physica
 
 ## 5.1 Action Points (AP)
 
-Each player receives **2 AP at the start of each turn**. AP do not carry over. Each listed action costs 1 AP. A player may end a turn early; unused AP are lost. A turn ends when the player has spent 2 AP or chooses End Turn.
+At the start of a match, each player receives **1 AP on their first turn**. This gives both players one opening action before either can take a full turn. After a player has completed that first turn, they receive **2 AP at the start of every subsequent turn**. AP do not carry over. Each listed action costs 1 AP. A player may end a turn early; unused AP are lost. A turn ends when the player has spent their available AP or chooses End Turn.
 
 ## 5.2 Energy
 
