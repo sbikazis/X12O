@@ -122,7 +122,13 @@ void main() {
               _recordTacticalImpact(round, before, state, player, action: action);
             }
             decisions++;
-            round.sample(state, seconds: 1);
+            // One equal interval represents a completed player turn, not each
+            // individual action. The live accumulator is clock-driven; sampling
+            // after both AP are spent avoids granting the opening player two
+            // score snapshots before the opponent can respond.
+            if (state.turnNumber != before.turnNumber) {
+              round.sample(state, seconds: 1);
+            }
 
             expect(state.nodes.length, lessThanOrEqualTo(NexusBoard.cells.length));
             expect(state.energy.values.every((value) =>
@@ -230,6 +236,8 @@ void main() {
       var challengerSecondSeatWins = 0;
       var boundaryFirstSeatWins = 0;
       var boundarySecondSeatWins = 0;
+      var perActionFirstSeatWins = 0;
+      var perActionSecondSeatWins = 0;
       var challengerScore = 0.0;
       var baselineScore = 0.0;
       final firstSeatCategoryTotals = <NexusJudgeCategory, double>{
@@ -279,10 +287,9 @@ void main() {
               }
 
               final round = NexusRoundAccumulator();
-              // Diagnostic only: sample at the end of each pair of completed turns,
-              // so the opening player cannot bank two action-snapshots before the
-              // opponent's first response. This is compared with the per-action
-              // approximation below; it does not replace authoritative clock scoring.
+              // The per-action accumulator reproduces the old test approximation.
+              // The turn-boundary accumulator is the fair turn-based comparison:
+              // one equal interval per completed turn, not per accepted action.
               final turnBoundaryRound = NexusRoundAccumulator();
               // Credit one equal simulation interval to each accepted action;
               // the opening board is not an action and receives no interval.
@@ -320,7 +327,7 @@ void main() {
                   );
                 }
                 round.sample(state, seconds: 1);
-                if ((decision + 1) % 4 == 0) {
+                if (state.turnNumber != before.turnNumber) {
                   turnBoundaryRound.sample(state, seconds: 1);
                 }
               }
@@ -332,11 +339,16 @@ void main() {
                   turnBoundaryRound.recordFormation(player, formation);
                 }
               }
+              final perActionScore = NexusJudgeScorecard.score(
+                alpha: round.performanceFor(NexusPlayer.alpha),
+                beta: round.performanceFor(NexusPlayer.beta),
+              );
               final boundaryScore = NexusJudgeScorecard.score(
                 alpha: turnBoundaryRound.performanceFor(NexusPlayer.alpha),
                 beta: turnBoundaryRound.performanceFor(NexusPlayer.beta),
               );
               final boundaryWinner = boundaryScore.winner;
+              final perActionWinner = perActionScore.winner;
               if (boundaryWinner == null) {
                 // A tie is not credited to either seat.
               } else if ((boundaryWinner == NexusPlayer.alpha) == alphaStarts) {
@@ -344,10 +356,14 @@ void main() {
               } else {
                 boundarySecondSeatWins++;
               }
-              final score = NexusJudgeScorecard.score(
-                alpha: round.performanceFor(NexusPlayer.alpha),
-                beta: round.performanceFor(NexusPlayer.beta),
-              );
+              if (perActionWinner != null) {
+                if ((perActionWinner == NexusPlayer.alpha) == alphaStarts) {
+                  perActionFirstSeatWins++;
+                } else {
+                  perActionSecondSeatWins++;
+                }
+              }
+              final score = boundaryScore;
               final challengerIsFirstSeat = challengerIsAlpha == alphaStarts;
               final challengerOutcome = score.winner == null
                   ? 0
@@ -457,6 +473,12 @@ void main() {
           'secondSeatWins': boundarySecondSeatWins,
           'seatSplit': (boundaryFirstSeatWins - boundarySecondSeatWins).abs() /
               (personaMatches - draws),
+        },
+        'perActionDiagnostic': {
+          'firstSeatWins': perActionFirstSeatWins,
+          'secondSeatWins': perActionSecondSeatWins,
+          'seatSplit': (perActionFirstSeatWins - perActionSecondSeatWins).abs() /
+              (perActionFirstSeatWins + perActionSecondSeatWins),
         },
         'meanChallengerScore': challengerScore / personaMatches,
         'meanBalancedScore': baselineScore / personaMatches,
