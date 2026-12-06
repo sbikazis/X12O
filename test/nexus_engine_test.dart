@@ -83,7 +83,7 @@ void main() {
       expect(state.activePlayer, NexusPlayer.alpha);
       expect(state.energyFor(NexusPlayer.alpha), 3);
       expect(state.energyFor(NexusPlayer.beta), 3);
-      expect(state.actionPointsFor(NexusPlayer.alpha), 2);
+      expect(state.actionPointsFor(NexusPlayer.alpha), 1);
     });
 
     test('moving a bridge node immediately disconnects its dependent node', () {
@@ -116,9 +116,9 @@ void main() {
 
       expect(next.nodes[const HexCoord(1, -1)]?.owner, NexusPlayer.alpha);
       expect(next.energyFor(NexusPlayer.alpha), 2);
-      expect(next.actionPointsFor(NexusPlayer.alpha), 1);
-      expect(next.activePlayer, NexusPlayer.alpha);
-      expect(next.actionPointsFor(NexusPlayer.beta), 0);
+      expect(next.actionPointsFor(NexusPlayer.alpha), 0);
+      expect(next.activePlayer, NexusPlayer.beta);
+      expect(next.actionPointsFor(NexusPlayer.beta), 1);
       expect(
         NexusEngine.connectedNodeIds(next, NexusPlayer.alpha),
         contains('a-3'),
@@ -137,7 +137,7 @@ void main() {
       );
       expect(state.nodes, hasLength(4));
       expect(state.energyFor(NexusPlayer.alpha), 3);
-      expect(state.actionPointsFor(NexusPlayer.alpha), 2);
+      expect(state.actionPointsFor(NexusPlayer.alpha), 1);
     });
 
     test('Fortify grants one Shield and prevents stacking', () {
@@ -246,26 +246,26 @@ void main() {
       expect(next.nodes[const HexCoord(2, -1)]?.overcharged, isFalse);
     });
 
-    test('each player receives two Action Points on every turn', () {
+    test('both players receive one opening AP before regular two-AP turns', () {
       var state = NexusEngine.initialState();
 
-      expect(state.actionPointsFor(NexusPlayer.alpha), 2);
-      state = NexusEngine.apply(state, NexusAction.wait());
-      expect(state.activePlayer, NexusPlayer.alpha);
       expect(state.actionPointsFor(NexusPlayer.alpha), 1);
-
-      state = NexusEngine.apply(state, NexusAction.wait());
-      expect(state.activePlayer, NexusPlayer.beta);
-      expect(state.actionPointsFor(NexusPlayer.beta), 2);
-      expect(state.energyFor(NexusPlayer.beta), 3);
-
       state = NexusEngine.apply(state, NexusAction.wait());
       expect(state.activePlayer, NexusPlayer.beta);
       expect(state.actionPointsFor(NexusPlayer.beta), 1);
+
       state = NexusEngine.apply(state, NexusAction.wait());
       expect(state.activePlayer, NexusPlayer.alpha);
       expect(state.actionPointsFor(NexusPlayer.alpha), 2);
       expect(state.energyFor(NexusPlayer.alpha), 5);
+
+      state = NexusEngine.apply(state, NexusAction.wait());
+      expect(state.activePlayer, NexusPlayer.alpha);
+      expect(state.actionPointsFor(NexusPlayer.alpha), 1);
+      state = NexusEngine.apply(state, NexusAction.wait());
+      expect(state.activePlayer, NexusPlayer.beta);
+      expect(state.actionPointsFor(NexusPlayer.beta), 2);
+      expect(state.energyFor(NexusPlayer.beta), 5);
     });
   });
 
@@ -284,7 +284,9 @@ void main() {
     });
 
     test('BRIDGE grants one free MOVE and exposes it even at zero Energy', () {
-      final initial = NexusEngine.initialState();
+      final initial = NexusEngine.initialState().copyWith(
+        actionPoints: const {NexusPlayer.alpha: 2, NexusPlayer.beta: 0},
+      );
       final nodes = Map<HexCoord, NexusNode>.of(initial.nodes);
       final first = nodes.remove(const HexCoord(3, -1))!;
       final second = nodes.remove(const HexCoord(2, -1))!;
