@@ -94,6 +94,7 @@ void main() {
         };
         state = state.copyWith(
           nodes: nodes,
+          actionPoints: const {NexusPlayer.alpha: 2, NexusPlayer.beta: 0},
           turnNumber: setup['turnNumber'] as int? ?? state.turnNumber,
           lastDestruction: destruction,
           lastMove: move,
@@ -182,7 +183,10 @@ void main() {
             overcharged: item['overcharged'] as bool?,
           );
         }
-        var state = NexusEngine.initialState().copyWith(nodes: nodes);
+        var state = NexusEngine.initialState().copyWith(
+          nodes: nodes,
+          actionPoints: const {NexusPlayer.alpha: 2, NexusPlayer.beta: 0},
+        );
 
         for (final raw in scenario['actions'] as List<dynamic>) {
           final command = raw as Map<String, dynamic>;
