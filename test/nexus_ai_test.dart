@@ -41,6 +41,8 @@ void main() {
         NexusPlayer.alpha: {NexusForce.nova, NexusForce.tide},
         NexusPlayer.beta: {NexusForce.voidForce, NexusForce.life},
       },
+    ).copyWith(
+      actionPoints: const {NexusPlayer.alpha: 2, NexusPlayer.beta: 0},
     );
     final nodes = Map<HexCoord, NexusNode>.of(state.nodes);
     const betaChain = [
