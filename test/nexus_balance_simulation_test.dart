@@ -230,6 +230,12 @@ void main() {
       var challengerSecondSeatWins = 0;
       var challengerScore = 0.0;
       var baselineScore = 0.0;
+      final firstSeatCategoryTotals = <NexusJudgeCategory, double>{
+        for (final category in NexusJudgeCategory.values) category: 0,
+      };
+      final secondSeatCategoryTotals = <NexusJudgeCategory, double>{
+        for (final category in NexusJudgeCategory.values) category: 0,
+      };
       // Pair each simulation with its 180-degree board rotation and player swap.
       // A mirrored match must produce the same challenger outcome at the same relative seat.
       final mirrorOutcomes = <String, int>{};
@@ -332,6 +338,16 @@ void main() {
                       'challenger ${challengerIsFirstSeat ? "first" : "second"}',
                 );
               }
+              final challengerCategoryScores = challengerPlayer == NexusPlayer.alpha
+                  ? score.alphaByCategory
+                  : score.betaByCategory;
+              final categoryTotals = challengerIsFirstSeat
+                  ? firstSeatCategoryTotals
+                  : secondSeatCategoryTotals;
+              for (final category in NexusJudgeCategory.values) {
+                categoryTotals[category] = categoryTotals[category]! +
+                    challengerCategoryScores[category]!;
+              }
               final challengerTotal = challengerPlayer == NexusPlayer.alpha
                   ? score.alphaTotal
                   : score.betaTotal;
@@ -409,6 +425,18 @@ void main() {
             challengerSecondSeatWins / (personaMatches ~/ 2),
         'meanChallengerScore': challengerScore / personaMatches,
         'meanBalancedScore': baselineScore / personaMatches,
+        'challengerCategoryMeansBySeat': {
+          'first': {
+            for (final category in NexusJudgeCategory.values)
+              category.name: firstSeatCategoryTotals[category]! /
+                  (personaMatches ~/ 2),
+          },
+          'second': {
+            for (final category in NexusJudgeCategory.values)
+              category.name: secondSeatCategoryTotals[category]! /
+                  (personaMatches ~/ 2),
+          },
+        },
         'forcePairResults': {
           for (final entry in forcePairStats.entries)
             entry.key: {
