@@ -138,7 +138,7 @@ class NexusState {
     return NexusState(
       nodes: nodes,
       energy: const {NexusPlayer.alpha: 3, NexusPlayer.beta: 3},
-      actionPoints: const {NexusPlayer.alpha: 2, NexusPlayer.beta: 0},
+      actionPoints: const {NexusPlayer.alpha: 1, NexusPlayer.beta: 0},
       completedTurns: const {NexusPlayer.alpha: 0, NexusPlayer.beta: 0},
       activePlayer: NexusPlayer.alpha,
       nextNodeSequence: 3,
