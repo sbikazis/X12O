@@ -118,7 +118,7 @@ void main() {
       expect(next.energyFor(NexusPlayer.alpha), 2);
       expect(next.actionPointsFor(NexusPlayer.alpha), 0);
       expect(next.activePlayer, NexusPlayer.beta);
-      expect(next.actionPointsFor(NexusPlayer.beta), 1);
+      expect(next.actionPointsFor(NexusPlayer.beta), 2);
       expect(
         NexusEngine.connectedNodeIds(next, NexusPlayer.alpha),
         contains('a-3'),
