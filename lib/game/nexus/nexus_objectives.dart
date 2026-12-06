@@ -326,6 +326,8 @@ class NexusRoundAccumulator {
   final Map<NexusPlayer, double> _centralRelaySeconds = {
     for (final p in NexusPlayer.values) p: 0,
   };
+  NexusPlayer? _centerClaimant;
+  int? _centerOpponentTurnsAtClaim;
   final Map<NexusPlayer, double> _tacticalImpact = {
     for (final p in NexusPlayer.values) p: 0,
   };
@@ -344,10 +346,6 @@ class NexusRoundAccumulator {
       _outerRelaySeconds[player] =
           _outerRelaySeconds[player]! +
           held.where((relay) => relay != center).length * seconds;
-      if (held.contains(center)) {
-        _centralRelaySeconds[player] =
-            _centralRelaySeconds[player]! + seconds;
-      }
       final connected = NexusEngine.connectedNodeIds(state, player);
       final ownedCount =
           state.nodes.values.where((node) => node.owner == player).length;
@@ -356,6 +354,30 @@ class NexusRoundAccumulator {
       _connectedNodeSeconds[player] =
           _connectedNodeSeconds[player]! + connected.length * seconds;
     }
+
+    // Central control only scores after the opponent has completed one full
+    // response turn while the same connected player keeps the center.
+    NexusPlayer? centerOwner;
+    for (final player in NexusPlayer.values) {
+      if (control.forPlayer(player).contains(center)) {
+        centerOwner = player;
+        break;
+      }
+    }
+    if (centerOwner == null) {
+      _centerClaimant = null;
+      _centerOpponentTurnsAtClaim = null;
+    } else if (_centerClaimant != centerOwner) {
+      _centerClaimant = centerOwner;
+      _centerOpponentTurnsAtClaim =
+          state.completedTurnsFor(centerOwner.opponent);
+    } else if (state.completedTurnsFor(centerOwner.opponent) >
+        (_centerOpponentTurnsAtClaim ??
+            state.completedTurnsFor(centerOwner.opponent))) {
+      _centralRelaySeconds[centerOwner] =
+          _centralRelaySeconds[centerOwner]! + seconds;
+    }
+
     final formations = NexusObjectives.formations(state);
     for (final player in NexusPlayer.values) {
       _formations[player]!.addAll(formations.forPlayer(player));
