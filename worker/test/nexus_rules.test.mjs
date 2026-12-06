@@ -206,6 +206,7 @@ test("CHRONOS can echo the player's move from the immediately preceding own turn
   state.forces.A = ["CHRONOS", "TIDE"];
   state = applyNexusAction(state, "A", {type: "move", source: [3, -1], target: [3, -2]});
   state = applyNexusAction(state, "A", {type: "wait"});
+  state.ap.B = 2;
   // Simulate a room snapshot written before per-seat move history existed.
   delete state.lastMoves;
   state = applyNexusAction(state, "B", {
@@ -304,6 +305,7 @@ test("CORE COLLAPSE is adjudicated at the start of a turn when no recovery exist
 
 test("five outer relays without the central Relay do not trigger NEXUS DOMINANCE", () => {
   let state = initial();
+  state.ap.A = 2;
   state.nodes = [];
   for (let q = -3; q <= 3; q++) {
     for (let r = -3; r <= 3; r++) {
@@ -361,6 +363,7 @@ test("NEXUS DOMINANCE requires holding five connected relays through the opponen
   assert.equal(state.dominanceClaim.player, "A");
   state = applyNexusAction(state, "A", {type: "wait"});
   assert.equal(state.active, "B");
+  state.ap.B = 2;
   state = applyNexusAction(state, "B", {type: "wait"});
   assert.equal(state.status, "playing");
   state = applyNexusAction(state, "B", {type: "wait"});
