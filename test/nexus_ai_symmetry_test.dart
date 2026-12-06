@@ -111,114 +111,6 @@ NexusState _mirrorAndSwap(NexusState state) {
     ),
   );
 
-  test('mirrored first-seat reversal preserves every judge category', () {
-    const pair = {NexusForce.voidForce, NexusForce.tide};
-    var first = NexusEngine.initialState(selectedForces: const {
-      NexusPlayer.alpha: pair,
-      NexusPlayer.beta: pair,
-    });
-    var second = _mirrorAndSwap(first);
-    final firstRound = NexusRoundAccumulator();
-    final secondRound = NexusRoundAccumulator();
-
-    void recordImpact(
-      NexusRoundAccumulator round,
-      NexusState before,
-      NexusState after,
-      NexusPlayer actor, {
-      NexusAction? action,
-      NexusAbilityAction? ability,
-    }) {
-      if (action?.kind == NexusActionKind.strike && action?.target != null) {
-        final victim = before.nodes[action!.target];
-        round.recordTacticalImpact(actor, victim?.shielded == true ? .5 : 2);
-      }
-      final enemyBefore = NexusEngine.connectedNodeIds(before, actor.opponent);
-      final enemyAfter = NexusEngine.connectedNodeIds(after, actor.opponent);
-      final stillPresent = after.nodes.values.map((node) => node.id).toSet();
-      round.recordTacticalImpact(
-        actor,
-        enemyBefore.difference(enemyAfter).where(stillPresent.contains).length.toDouble(),
-      );
-      if (ability?.force == NexusForce.voidForce &&
-          before.nodes[ability?.source]?.shielded == true) {
-        round.recordTacticalImpact(actor, .5);
-      }
-    }
-
-    for (var decision = 0; decision < 32; decision++) {
-      for (final simulation in [
-        (first, firstRound, true),
-        (second, secondRound, false),
-      ]) {
-        final state = simulation.$1;
-        final round = simulation.$2;
-        final before = state;
-        final actor = state.activePlayer;
-        final ability = NexusAi.chooseAbilityAction(
-          state,
-          difficulty: NexusAiDifficulty.strategist,
-          persona: NexusAiPersona.balanced,
-        );
-        if (ability != null) {
-          final next = NexusAbilityEngine.apply(state, ability);
-          recordImpact(round, before, next, actor, ability: ability);
-          if (simulation.$3) {
-            first = next;
-          } else {
-            second = next;
-          }
-        } else {
-          final action = NexusAi.chooseAction(
-            state,
-            difficulty: NexusAiDifficulty.strategist,
-            persona: NexusAiPersona.balanced,
-          );
-          final next = NexusEngine.apply(state, action);
-          recordImpact(round, before, next, actor, action: action);
-          if (simulation.$3) {
-            first = next;
-          } else {
-            second = next;
-          }
-        }
-        round.sample(simulation.$3 ? first : second, seconds: 1);
-      }
-    }
-
-    for (final player in NexusPlayer.values) {
-      for (final formation in NexusObjectives.formations(first).forPlayer(player)) {
-        firstRound.recordFormation(player, formation);
-      }
-      for (final formation in NexusObjectives.formations(second).forPlayer(player)) {
-        secondRound.recordFormation(player, formation);
-      }
-    }
-
-    final firstScore = NexusJudgeScorecard.score(
-      alpha: firstRound.performanceFor(NexusPlayer.alpha),
-      beta: firstRound.performanceFor(NexusPlayer.beta),
-    );
-    final secondScore = NexusJudgeScorecard.score(
-      alpha: secondRound.performanceFor(NexusPlayer.alpha),
-      beta: secondRound.performanceFor(NexusPlayer.beta),
-    );
-
-    for (final category in NexusJudgeCategory.values) {
-      expect(
-        firstScore.alphaByCategory[category],
-        closeTo(secondScore.betaByCategory[category]!, 0.000001),
-        reason: 'Alpha first-seat vs mirrored Beta second-seat: $category',
-      );
-      expect(
-        firstScore.betaByCategory[category],
-        closeTo(secondScore.alphaByCategory[category]!, 0.000001),
-        reason: 'Beta second-seat vs mirrored Alpha first-seat: $category',
-      );
-    }
-    expect(firstScore.alphaTotal, closeTo(secondScore.betaTotal, 0.000001));
-    expect(firstScore.betaTotal, closeTo(secondScore.alphaTotal, 0.000001));
-  });
 
 }
 
@@ -492,4 +384,114 @@ void main() {
       }
     }
   });
+  test('mirrored first-seat reversal preserves every judge category', () {
+    const pair = {NexusForce.voidForce, NexusForce.tide};
+    var first = NexusEngine.initialState(selectedForces: const {
+      NexusPlayer.alpha: pair,
+      NexusPlayer.beta: pair,
+    });
+    var second = _mirrorAndSwap(first);
+    final firstRound = NexusRoundAccumulator();
+    final secondRound = NexusRoundAccumulator();
+
+    void recordImpact(
+      NexusRoundAccumulator round,
+      NexusState before,
+      NexusState after,
+      NexusPlayer actor, {
+      NexusAction? action,
+      NexusAbilityAction? ability,
+    }) {
+      if (action?.kind == NexusActionKind.strike && action?.target != null) {
+        final victim = before.nodes[action!.target];
+        round.recordTacticalImpact(actor, victim?.shielded == true ? .5 : 2);
+      }
+      final enemyBefore = NexusEngine.connectedNodeIds(before, actor.opponent);
+      final enemyAfter = NexusEngine.connectedNodeIds(after, actor.opponent);
+      final stillPresent = after.nodes.values.map((node) => node.id).toSet();
+      round.recordTacticalImpact(
+        actor,
+        enemyBefore.difference(enemyAfter).where(stillPresent.contains).length.toDouble(),
+      );
+      if (ability?.force == NexusForce.voidForce &&
+          before.nodes[ability?.source]?.shielded == true) {
+        round.recordTacticalImpact(actor, .5);
+      }
+    }
+
+    for (var decision = 0; decision < 32; decision++) {
+      for (final simulation in [
+        (first, firstRound, true),
+        (second, secondRound, false),
+      ]) {
+        final state = simulation.$1;
+        final round = simulation.$2;
+        final before = state;
+        final actor = state.activePlayer;
+        final ability = NexusAi.chooseAbilityAction(
+          state,
+          difficulty: NexusAiDifficulty.strategist,
+          persona: NexusAiPersona.balanced,
+        );
+        if (ability != null) {
+          final next = NexusAbilityEngine.apply(state, ability);
+          recordImpact(round, before, next, actor, ability: ability);
+          if (simulation.$3) {
+            first = next;
+          } else {
+            second = next;
+          }
+        } else {
+          final action = NexusAi.chooseAction(
+            state,
+            difficulty: NexusAiDifficulty.strategist,
+            persona: NexusAiPersona.balanced,
+          );
+          final next = NexusEngine.apply(state, action);
+          recordImpact(round, before, next, actor, action: action);
+          if (simulation.$3) {
+            first = next;
+          } else {
+            second = next;
+          }
+        }
+        round.sample(simulation.$3 ? first : second, seconds: 1);
+      }
+    }
+
+    for (final player in NexusPlayer.values) {
+      for (final formation in NexusObjectives.formations(first).forPlayer(player)) {
+        firstRound.recordFormation(player, formation);
+      }
+      for (final formation in NexusObjectives.formations(second).forPlayer(player)) {
+        secondRound.recordFormation(player, formation);
+      }
+    }
+
+    final firstScore = NexusJudgeScorecard.score(
+      alpha: firstRound.performanceFor(NexusPlayer.alpha),
+      beta: firstRound.performanceFor(NexusPlayer.beta),
+    );
+    final secondScore = NexusJudgeScorecard.score(
+      alpha: secondRound.performanceFor(NexusPlayer.alpha),
+      beta: secondRound.performanceFor(NexusPlayer.beta),
+    );
+
+    for (final category in NexusJudgeCategory.values) {
+      expect(
+        firstScore.alphaByCategory[category],
+        closeTo(secondScore.betaByCategory[category]!, 0.000001),
+        reason: 'Alpha first-seat vs mirrored Beta second-seat: $category',
+      );
+      expect(
+        firstScore.betaByCategory[category],
+        closeTo(secondScore.alphaByCategory[category]!, 0.000001),
+        reason: 'Beta second-seat vs mirrored Alpha first-seat: $category',
+      );
+    }
+    expect(firstScore.alphaTotal, closeTo(secondScore.betaTotal, 0.000001));
+    expect(firstScore.betaTotal, closeTo(secondScore.alphaTotal, 0.000001));
+  });
+
+
 }
