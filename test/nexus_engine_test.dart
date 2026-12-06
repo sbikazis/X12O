@@ -118,7 +118,7 @@ void main() {
       expect(next.energyFor(NexusPlayer.alpha), 2);
       expect(next.actionPointsFor(NexusPlayer.alpha), 0);
       expect(next.activePlayer, NexusPlayer.beta);
-      expect(next.actionPointsFor(NexusPlayer.beta), 2);
+      expect(next.actionPointsFor(NexusPlayer.beta), 1);
       expect(
         NexusEngine.connectedNodeIds(next, NexusPlayer.alpha),
         contains('a-3'),
@@ -246,17 +246,14 @@ void main() {
       expect(next.nodes[const HexCoord(2, -1)]?.overcharged, isFalse);
     });
 
-    test('responder receives a full opening turn to answer first-player initiative', () {
+    test('both players receive one opening AP before regular two-AP turns', () {
       var state = NexusEngine.initialState();
 
       expect(state.actionPointsFor(NexusPlayer.alpha), 1);
       state = NexusEngine.apply(state, NexusAction.wait());
       expect(state.activePlayer, NexusPlayer.beta);
-      expect(state.actionPointsFor(NexusPlayer.beta), 2);
-
-      state = NexusEngine.apply(state, NexusAction.wait());
-      expect(state.activePlayer, NexusPlayer.beta);
       expect(state.actionPointsFor(NexusPlayer.beta), 1);
+
       state = NexusEngine.apply(state, NexusAction.wait());
       expect(state.activePlayer, NexusPlayer.alpha);
       expect(state.actionPointsFor(NexusPlayer.alpha), 2);
