@@ -261,47 +261,65 @@ abstract final class NexusAi {
         .toList()
       ..sort((a, b) => _compareCoordinates(a.position, b.position, player));
 
+    final connectedWeight = initiate ? 1.2 : 2.4;
+    final connectedMultiplier = switch (persona) {
+      NexusAiPersona.balanced => 1.0,
+      NexusAiPersona.architect => 1.65,
+      NexusAiPersona.conqueror => 1.0,
+      NexusAiPersona.disruptor => 1.05,
+      NexusAiPersona.warden => .8,
+    };
+    final shieldMultiplier = switch (persona) {
+      NexusAiPersona.balanced => 1.0,
+      NexusAiPersona.architect => .9,
+      NexusAiPersona.conqueror => 1.0,
+      NexusAiPersona.disruptor => .75,
+      NexusAiPersona.warden => .7,
+    };
+    final overchargeMultiplier =
+        persona == NexusAiPersona.warden ? .25 : 1.0;
+
     for (final node in ownNodes) {
-      final connectedWeight = initiate ? 1.2 : 2.4;
       score += ownConnected.contains(node.id)
-          ? connectedWeight * switch (persona) {
-              NexusAiPersona.balanced => 1.0,
-              NexusAiPersona.architect => 1.65,
-              NexusAiPersona.conqueror => 1.0,
-              NexusAiPersona.disruptor => 1.05,
-              NexusAiPersona.warden => .8,
-            }
+          ? connectedWeight * connectedMultiplier
           : (initiate ? -.6 : -2.0);
       if (node.shielded) {
-        score += (initiate ? .4 : .8) * switch (persona) {
-          NexusAiPersona.balanced => 1.0,
-          NexusAiPersona.architect => .9,
-          NexusAiPersona.conqueror => 1.0,
-          NexusAiPersona.disruptor => .75,
-          NexusAiPersona.warden => .7,
-        };
-        // NOVA's overcharge is strategically valuable when a connected enemy
-        // can immediately strike or displace this node; it also drains the
-        // attacker, unlike an ordinary Shield.
+        score += (initiate ? .4 : .8) * shieldMultiplier;
+        // NOVA's overcharge is valuable when it can punish an enemy strike.
         if (node.overcharged &&
             enemyNodes.any((enemy) =>
                 enemyConnected.contains(enemy.id) &&
                 NexusBoard.areAdjacent(enemy.position, node.position))) {
-          score += 1.4 *
-              (persona == NexusAiPersona.warden ? .25 : 1.0);
+          score += 1.4 * overchargeMultiplier;
         }
       }
     }
     for (final node in enemyNodes) {
-      score -= (enemyConnected.contains(node.id) ? 1.5 : -.5) *
-          (persona == NexusAiPersona.disruptor ? 2.0 : 1.0);
+      // Minimax evaluation is relative: an enemy connected node, Shield,
+      // or overcharge must carry the same value as the corresponding friendly
+      // asset. The previous fixed enemy penalty underpriced the opponent's
+      // network, especially for ARCHITECT's high connected-network emphasis.
+      score -= enemyConnected.contains(node.id)
+          ? connectedWeight * connectedMultiplier
+          : (initiate ? -.6 : -2.0);
+      if (node.shielded) {
+        score -= (initiate ? .4 : .8) * shieldMultiplier;
+        if (node.overcharged &&
+            ownNodes.any((own) =>
+                ownConnected.contains(own.id) &&
+                NexusBoard.areAdjacent(own.position, node.position))) {
+          score -= 1.4 * overchargeMultiplier;
+        }
+      }
     }
 
-
-    final formations = NexusObjectives.formations(state).forPlayer(player);
-    score += formations.length * (initiate ? 1.0 : 2.2) *
+    final formations = NexusObjectives.formations(state);
+    score += (formations.forPlayer(player).length -
+            formations.forPlayer(opponent).length) *
+        (initiate ? 1.0 : 2.2) *
         (persona == NexusAiPersona.architect ? 2.0 : 1.0);
-    score += state.energyFor(player) * (initiate ? .3 : .55) *
+    score += (state.energyFor(player) - state.energyFor(opponent)) *
+        (initiate ? .3 : .55) *
         (persona == NexusAiPersona.warden ? .85 : 1.0);
 
     // Stronger levels explicitly price immediate tactical exposure.
