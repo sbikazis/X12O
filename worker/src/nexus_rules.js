@@ -53,7 +53,7 @@ export function createNexusState({ players, forces, endless = false, now = Date.
     protocol: NEXUS_PROTOCOL_VERSION,
     status: "playing",
     players: { A: { id: players.A.id, name: players.A.name }, B: { id: players.B.id, name: players.B.name } },
-    nodes, energy: { A: 3, B: 3 }, ap: { A: 2, B: 0 },
+    nodes, energy: { A: 3, B: 3 }, ap: { A: 1, B: 0 },
     completedTurns: { A: 0, B: 0 }, active: "A", turnNumber: 1,
     nextNodeSequence: 3, forces: { A: [...forces.A], B: [...forces.B] },
     usedForces: { A: [], B: [] }, lastForceTurn: { A: {}, B: {} },
@@ -108,7 +108,7 @@ function advanceTurn(state) {
   state.completedTurns[current]++;
   state.active = next;
   state.turnNumber++;
-  state.ap[next] = NEXUS_ACTIONS_PER_TURN;
+  state.ap[next] = state.completedTurns[next] === 0 ? 1 : NEXUS_ACTIONS_PER_TURN;
   if (state.completedTurns[next] > 0) state.energy[next] = Math.min(NEXUS_ENERGY_CAP, state.energy[next] + 2);
   state.tideLinks = state.tideLinks.filter((link) => !(link.owner === next && link.createdAtTurn < state.turnNumber));
   return state;
