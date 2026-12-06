@@ -438,7 +438,10 @@ export function beginNexusRound(current, firstPlayer) {
   state.crownWardsUsed = [];
   state.crownProtectedRelays = { A: [], B: [] };
   state.tideLinks = [];
-  state.ap = firstPlayer === "A" ? { A: 2, B: 0 } : { A: 0, B: 2 };
+  const openingAp = state.completedTurns[firstPlayer] === 0 ? 1 : NEXUS_ACTIONS_PER_TURN;
+  state.ap = firstPlayer === "A"
+    ? { A: openingAp, B: 0 }
+    : { A: 0, B: openingAp };
   state.active = firstPlayer;
   // A round break is not a player turn: preserve turn-scoped LIFE/CHRONOS
   // windows and any pending NEXUS DOMINANCE response across the break.
