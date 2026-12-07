@@ -7,14 +7,13 @@ NexusPlayer _swapPlayer(NexusPlayer player) => player.opponent;
 
 NexusState mirrorAndSwapNexusState(NexusState state) {
   final nodes = <HexCoord, NexusNode>{};
-  var alphaSequence = 1;
-  var betaSequence = 1;
   final mirroredIds = <String, String>{};
   for (final node in state.nodes.values) {
     final owner = _swapPlayer(node.owner);
-    final id = owner == NexusPlayer.alpha
-        ? 'a-${alphaSequence++}'
-        : 'b-${betaSequence++}';
+    // Keep the original global sequence suffix. Engine-created IDs share one
+    // match-wide counter; per-player renumbering can collide with the retained
+    // nextNodeSequence when the mirrored state accepts its next deployment.
+    final id = '${owner.shortCode.toLowerCase()}${node.id.substring(1)}';
     final position = _rotateCell(node.position);
     mirroredIds[node.id] = id;
     nodes[position] = NexusNode(
