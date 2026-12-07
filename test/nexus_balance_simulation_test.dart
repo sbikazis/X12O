@@ -96,11 +96,12 @@ void main() {
           if (!alphaStarts) state = mirrorAndSwapNexusState(state);
 
           final round = NexusRoundAccumulator();
-          // Each accepted decision contributes one equal scoring interval.
-          // Sampling after every action (including the final one) gives both
-          // seats exactly 15 intervals in this 30-decision audit.
+          // Each decision consumes the next one-second interval. Accrue the
+          // state that existed during that interval before applying its action;
+          // include the initial board and exclude the final post-buzzer state.
           var decisions = 0;
           while (decisions < 30) {
+            round.sample(state, seconds: 1);
             final before = state;
             final player = state.activePlayer;
             // Hold persona constant so this sweep isolates force-pair
@@ -127,7 +128,6 @@ void main() {
               _recordTacticalImpact(round, before, state, player, action: action);
             }
             decisions++;
-            round.sample(state, seconds: 1);
 
             expect(state.nodes.length, lessThanOrEqualTo(NexusBoard.cells.length));
             expect(state.energy.values.every((value) =>
@@ -136,9 +136,8 @@ void main() {
                 value >= 0 && value <= NexusEngine.actionsPerTurn), isTrue);
           }
 
-          // The initial board plus the first 29 post-action states represent
-          // the 30 elapsed intervals before the final buzzer. Capture final
-          // formations separately so they add no extra Relay/network time.
+          // Capture final formations separately so the final board affects
+          // formation mastery but adds no post-buzzer Relay/network time.
           final finalFormations = NexusObjectives.formations(state);
           for (final player in NexusPlayer.values) {
             for (final formation in finalFormations.forPlayer(player)) {
@@ -286,9 +285,10 @@ void main() {
               if (!alphaStarts) state = mirrorAndSwapNexusState(state);
 
               final round = NexusRoundAccumulator();
-              // One equal scoring interval follows every accepted decision.
-              // This keeps the 30-action audit symmetric: 15 intervals per seat.
+              // Sample the board state for the interval before the next action.
+              // This includes the initial state and excludes the post-buzzer state.
               for (var decision = 0; decision < decisionsPerMatch; decision++) {
+                round.sample(state, seconds: 1);
                 final actor = state.activePlayer;
                 final actorPersona = actor == challengerPlayer
                     ? persona
@@ -315,7 +315,6 @@ void main() {
                     round, before, state, actor, action: action,
                   );
                 }
-                round.sample(state, seconds: 1);
               }
 
               final formations = NexusObjectives.formations(state);
