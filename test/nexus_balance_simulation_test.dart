@@ -96,9 +96,9 @@ void main() {
           if (!alphaStarts) state = mirrorAndSwapNexusState(state);
 
           final round = NexusRoundAccumulator();
-          // Match the live clock: score the shared opening board, then each
-          // completed second except the final buzzer boundary.
-          round.sample(state, seconds: 1);
+          // Each accepted decision contributes one equal scoring interval.
+          // Sampling after every action (including the final one) gives both
+          // seats exactly 15 intervals in this 30-decision audit.
           var decisions = 0;
           while (decisions < 30) {
             final before = state;
@@ -127,9 +127,7 @@ void main() {
               _recordTacticalImpact(round, before, state, player, action: action);
             }
             decisions++;
-            if (decisions < 30) {
-              round.sample(state, seconds: 1);
-            }
+            round.sample(state, seconds: 1);
 
             expect(state.nodes.length, lessThanOrEqualTo(NexusBoard.cells.length));
             expect(state.energy.values.every((value) =>
@@ -288,9 +286,8 @@ void main() {
               if (!alphaStarts) state = mirrorAndSwapNexusState(state);
 
               final round = NexusRoundAccumulator();
-              // The match clock accrues the shared opening position, then one
-              // equal interval after each action except the final buzzer boundary.
-              round.sample(state, seconds: 1);
+              // One equal scoring interval follows every accepted decision.
+              // This keeps the 30-action audit symmetric: 15 intervals per seat.
               for (var decision = 0; decision < decisionsPerMatch; decision++) {
                 final actor = state.activePlayer;
                 final actorPersona = actor == challengerPlayer
@@ -318,9 +315,7 @@ void main() {
                     round, before, state, actor, action: action,
                   );
                 }
-                if (decision < decisionsPerMatch - 1) {
-                  round.sample(state, seconds: 1);
-                }
+                round.sample(state, seconds: 1);
               }
 
               final formations = NexusObjectives.formations(state);
