@@ -48,8 +48,97 @@ void _recordTacticalImpact(
   }
 }
 
+void _runSeatHorizonDiagnostic() {
+  final pairs = _allForcePairs();
+  final results = <String, Map<String, num>>{};
+  for (final horizon in [32, 64, 128]) {
+    var firstSeatWins = 0;
+    var secondSeatWins = 0;
+    var draws = 0;
+    var alphaScore = 0.0;
+    var betaScore = 0.0;
+    for (var a = 0; a < pairs.length; a++) {
+      for (var b = 0; b < pairs.length; b++) {
+        for (final alphaStarts in [true, false]) {
+          final selected = <NexusPlayer, Set<NexusForce>>{
+            NexusPlayer.alpha: pairs[a],
+            NexusPlayer.beta: pairs[b],
+          };
+          var state = NexusEngine.initialState(selectedForces: selected);
+          if (!alphaStarts) {
+            state = state.copyWith(
+              activePlayer: NexusPlayer.beta,
+              actionPoints: const {
+                NexusPlayer.alpha: 0,
+                NexusPlayer.beta: 2,
+              },
+            );
+          }
+          final round = NexusRoundAccumulator();
+          for (var decision = 0; decision < horizon; decision++) {
+            final before = state;
+            final actor = state.activePlayer;
+            final ability = NexusAi.chooseAbilityAction(
+              state,
+              difficulty: NexusAiDifficulty.strategist,
+              persona: NexusAiPersona.balanced,
+            );
+            if (ability != null) {
+              state = NexusAbilityEngine.apply(state, ability);
+              _recordTacticalImpact(round, before, state, actor, ability: ability);
+            } else {
+              final action = NexusAi.chooseAction(
+                state,
+                difficulty: NexusAiDifficulty.strategist,
+                persona: NexusAiPersona.balanced,
+              );
+              state = NexusEngine.apply(state, action);
+              _recordTacticalImpact(round, before, state, actor, action: action);
+            }
+            round.sample(state, seconds: 1);
+          }
+          final formations = NexusObjectives.formations(state);
+          for (final player in NexusPlayer.values) {
+            for (final formation in formations.forPlayer(player)) {
+              round.recordFormation(player, formation);
+            }
+          }
+          final score = NexusJudgeScorecard.score(
+            alpha: round.performanceFor(NexusPlayer.alpha),
+            beta: round.performanceFor(NexusPlayer.beta),
+          );
+          alphaScore += score.alphaTotal;
+          betaScore += score.betaTotal;
+          if (score.winner == null) {
+            draws++;
+          } else if ((score.winner == NexusPlayer.alpha) == alphaStarts) {
+            firstSeatWins++;
+          } else {
+            secondSeatWins++;
+          }
+        }
+      }
+    }
+    results['$horizon'] = {
+      'matches': pairs.length * pairs.length * 2,
+      'firstSeatWins': firstSeatWins,
+      'secondSeatWins': secondSeatWins,
+      'draws': draws,
+      'firstSeatWinRate': firstSeatWins / (firstSeatWins + secondSeatWins + draws),
+      'meanAlphaScore': alphaScore / (pairs.length * pairs.length * 2),
+      'meanBetaScore': betaScore / (pairs.length * pairs.length * 2),
+    };
+  }
+  // ignore: avoid_print
+  print('NEXUS_SEAT_HORIZON_DIAGNOSTIC ${jsonEncode(results)}');
+}
+
 // Deterministic offline sweep: 15 force pairs × 15 opponents × both first seats; one simulation time unit per accepted decision.
 void main() {
+  test('seat advantage is measured across longer deterministic match horizons', () {
+    _runSeatHorizonDiagnostic();
+  });
+
   test('all force pairs survive deterministic judge-scorecard simulations from both starts', () {
     final pairs = _allForcePairs();
     expect(pairs, hasLength(15));
