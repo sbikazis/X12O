@@ -495,4 +495,112 @@ void main() {
     }
   });
 
+
+  test('fixed-clock seat diagnostic samples one-second ticks independently of actions', () {
+    // Six force pairs cover all six powers. Every ordered pairing is played
+    // from both opening seats: 72 matches, each with a fixed 300-second clock.
+    // AI actions are scheduled twice per second (0.5s cadence); score evidence
+    // is sampled only at integer-second boundaries, matching the live screen.
+    final pairs = _allForcePairs().take(6).toList(growable: false);
+    const durationSeconds = 300;
+    const actionsPerSecond = 2;
+    var firstSeatWins = 0;
+    var secondSeatWins = 0;
+    var draws = 0;
+    final categoryTotals = <NexusJudgeCategory, Map<NexusPlayer, double>>{
+      for (final category in NexusJudgeCategory.values)
+        category: {NexusPlayer.alpha: 0, NexusPlayer.beta: 0},
+    };
+
+    for (final alphaPair in pairs) {
+      for (final betaPair in pairs) {
+        for (final alphaStarts in [true, false]) {
+          final selected = <NexusPlayer, Set<NexusForce>>{
+            NexusPlayer.alpha: alphaPair,
+            NexusPlayer.beta: betaPair,
+          };
+          var state = NexusEngine.initialState(selectedForces: selected);
+          if (!alphaStarts) {
+            state = state.copyWith(
+              activePlayer: NexusPlayer.beta,
+              actionPoints: const {
+                NexusPlayer.alpha: 0,
+                NexusPlayer.beta: 2,
+              },
+            );
+          }
+
+          final round = NexusRoundAccumulator();
+          for (var second = 0; second < durationSeconds; second++) {
+            // Same ordering as NexusMatchScreen._onClockTick: sample the
+            // currently-held board once, then let actions occur between ticks.
+            round.sample(state);
+            for (var actionSlot = 0; actionSlot < actionsPerSecond; actionSlot++) {
+              if (state.finished) break;
+              final actor = state.activePlayer;
+              final before = state;
+              final ability = NexusAi.chooseAbilityAction(
+                state,
+                difficulty: NexusAiDifficulty.strategist,
+                persona: NexusAiPersona.balanced,
+              );
+              if (ability != null) {
+                state = NexusAbilityEngine.apply(state, ability);
+                _recordTacticalImpact(round, before, state, actor, ability: ability);
+              } else {
+                final action = NexusAi.chooseAction(
+                  state,
+                  difficulty: NexusAiDifficulty.strategist,
+                  persona: NexusAiPersona.balanced,
+                );
+                state = NexusEngine.apply(state, action);
+                _recordTacticalImpact(round, before, state, actor, action: action);
+              }
+            }
+          }
+
+          final alpha = round.performanceFor(NexusPlayer.alpha);
+          final beta = round.performanceFor(NexusPlayer.beta);
+          final score = NexusJudgeScorecard.score(alpha: alpha, beta: beta);
+          for (final category in NexusJudgeCategory.values) {
+            categoryTotals[category]![NexusPlayer.alpha] =
+                categoryTotals[category]![NexusPlayer.alpha]! +
+                score.alphaByCategory[category]!;
+            categoryTotals[category]![NexusPlayer.beta] =
+                categoryTotals[category]![NexusPlayer.beta]! +
+                score.betaByCategory[category]!;
+          }
+          if (score.winner == null) {
+            draws++;
+          } else if ((score.winner == NexusPlayer.alpha) == alphaStarts) {
+            firstSeatWins++;
+          } else {
+            secondSeatWins++;
+          }
+        }
+      }
+    }
+
+    const matches = 72;
+    expect(firstSeatWins + secondSeatWins + draws, matches);
+    final report = {
+      'matches': matches,
+      'durationSeconds': durationSeconds,
+      'actionsPerSecond': actionsPerSecond,
+      'actionsPerMatch': durationSeconds * actionsPerSecond,
+      'firstSeatWins': firstSeatWins,
+      'secondSeatWins': secondSeatWins,
+      'draws': draws,
+      'categoryMeanPoints': {
+        for (final category in NexusJudgeCategory.values)
+          category.name: {
+            'alpha': categoryTotals[category]![NexusPlayer.alpha]! / matches,
+            'beta': categoryTotals[category]![NexusPlayer.beta]! / matches,
+          },
+      },
+    };
+    // ignore: avoid_print
+    print('NEXUS_FIXED_CLOCK_DIAGNOSTIC ${jsonEncode(report)}');
+  });
+
 }
