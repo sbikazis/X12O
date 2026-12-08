@@ -667,15 +667,15 @@ void main() {
     expect(rotate(NexusBoard.anchors[NexusPlayer.beta]!),
         NexusBoard.anchors[NexusPlayer.alpha]);
     expect(
-      NexusBoard.startingNodes[NexusPlayer.alpha]!.map(rotate).toSet(),
-      NexusBoard.startingNodes[NexusPlayer.beta]!.toSet(),
+      NexusBoard.startingNodes[NexusPlayer.alpha]!.map(rotate),
+      unorderedEquals(NexusBoard.startingNodes[NexusPlayer.beta]!),
     );
     expect(
-      NexusBoard.startingNodes[NexusPlayer.beta]!.map(rotate).toSet(),
-      NexusBoard.startingNodes[NexusPlayer.alpha]!.toSet(),
+      NexusBoard.startingNodes[NexusPlayer.beta]!.map(rotate),
+      unorderedEquals(NexusBoard.startingNodes[NexusPlayer.alpha]!),
     );
-    expect(NexusBoard.relays.map(rotate).toSet(), NexusBoard.relays);
-    expect(NexusBoard.cells.map(rotate).toSet(), NexusBoard.cells);
+    expect(NexusBoard.relays.map(rotate), unorderedEquals(NexusBoard.relays));
+    expect(NexusBoard.cells.map(rotate), unorderedEquals(NexusBoard.cells));
   });
 
 }
