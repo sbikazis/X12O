@@ -496,20 +496,35 @@ void main() {
   });
 
 
-  test('fixed-clock seat diagnostic samples one-second ticks independently of actions', () {
+  test('fixed-clock diagnostic attributes score and raw control to starting seats', () {
     // Six force pairs cover all six powers. Every ordered pairing is played
     // from both opening seats: 72 matches, each with a fixed 300-second clock.
-    // AI actions are scheduled twice per second (0.5s cadence); score evidence
-    // is sampled only at integer-second boundaries, matching the live screen.
+    // AI actions are scheduled twice per second; judge evidence is sampled
+    // only at integer-second boundaries, matching the live clock tick.
     final pairs = _allForcePairs().take(6).toList(growable: false);
     const durationSeconds = 300;
     const actionsPerSecond = 2;
     var firstSeatWins = 0;
     var secondSeatWins = 0;
     var draws = 0;
-    final categoryTotals = <NexusJudgeCategory, Map<NexusPlayer, double>>{
+    final categoryTotals = <NexusJudgeCategory, Map<String, double>>{
       for (final category in NexusJudgeCategory.values)
-        category: {NexusPlayer.alpha: 0, NexusPlayer.beta: 0},
+        category: {'firstSeat': 0, 'secondSeat': 0},
+    };
+    final rawTotals = <String, Map<String, double>>{
+      for (final metric in [
+        'outerRelayControlSeconds',
+        'centralRelayControlSeconds',
+        'connectedNodeSeconds',
+        'totalOwnedNodeSeconds',
+        'tacticalImpactUnits',
+        'formationPoints',
+      ])
+        metric: {'firstSeat': 0, 'secondSeat': 0},
+    };
+    final identityTotals = <NexusPlayer, Map<String, double>>{
+      for (final player in NexusPlayer.values)
+        player: {'centralRelayControlSeconds': 0, 'outerRelayControlSeconds': 0},
     };
 
     for (final alphaPair in pairs) {
@@ -532,8 +547,6 @@ void main() {
 
           final round = NexusRoundAccumulator();
           for (var second = 0; second < durationSeconds; second++) {
-            // Same ordering as NexusMatchScreen._onClockTick: sample the
-            // currently-held board once, then let actions occur between ticks.
             round.sample(state);
             for (var actionSlot = 0; actionSlot < actionsPerSecond; actionSlot++) {
               if (state.finished) break;
@@ -562,17 +575,47 @@ void main() {
           final alpha = round.performanceFor(NexusPlayer.alpha);
           final beta = round.performanceFor(NexusPlayer.beta);
           final score = NexusJudgeScorecard.score(alpha: alpha, beta: beta);
+          final firstPlayer = alphaStarts ? NexusPlayer.alpha : NexusPlayer.beta;
+          final secondPlayer = firstPlayer.opponent;
+          final performance = {
+            NexusPlayer.alpha: alpha,
+            NexusPlayer.beta: beta,
+          };
           for (final category in NexusJudgeCategory.values) {
-            categoryTotals[category]![NexusPlayer.alpha] =
-                categoryTotals[category]![NexusPlayer.alpha]! +
-                score.alphaByCategory[category]!;
-            categoryTotals[category]![NexusPlayer.beta] =
-                categoryTotals[category]![NexusPlayer.beta]! +
-                score.betaByCategory[category]!;
+            categoryTotals[category]!['firstSeat'] =
+                categoryTotals[category]!['firstSeat']! +
+                (firstPlayer == NexusPlayer.alpha
+                    ? score.alphaByCategory[category]!
+                    : score.betaByCategory[category]!);
+            categoryTotals[category]!['secondSeat'] =
+                categoryTotals[category]!['secondSeat']! +
+                (secondPlayer == NexusPlayer.alpha
+                    ? score.alphaByCategory[category]!
+                    : score.betaByCategory[category]!);
+          }
+          for (final player in NexusPlayer.values) {
+            final p = performance[player]!;
+            final seat = player == firstPlayer ? 'firstSeat' : 'secondSeat';
+            rawTotals['outerRelayControlSeconds']![seat] =
+                rawTotals['outerRelayControlSeconds']![seat]! + p.outerRelayControlSeconds;
+            rawTotals['centralRelayControlSeconds']![seat] =
+                rawTotals['centralRelayControlSeconds']![seat]! + p.centralRelayControlSeconds;
+            rawTotals['connectedNodeSeconds']![seat] =
+                rawTotals['connectedNodeSeconds']![seat]! + p.connectedNodeSeconds;
+            rawTotals['totalOwnedNodeSeconds']![seat] =
+                rawTotals['totalOwnedNodeSeconds']![seat]! + p.totalOwnedNodeSeconds;
+            rawTotals['tacticalImpactUnits']![seat] =
+                rawTotals['tacticalImpactUnits']![seat]! + p.tacticalImpactUnits;
+            rawTotals['formationPoints']![seat] =
+                rawTotals['formationPoints']![seat]! + p.formationPoints;
+            identityTotals[player]!['centralRelayControlSeconds'] =
+                identityTotals[player]!['centralRelayControlSeconds']! + p.centralRelayControlSeconds;
+            identityTotals[player]!['outerRelayControlSeconds'] =
+                identityTotals[player]!['outerRelayControlSeconds']! + p.outerRelayControlSeconds;
           }
           if (score.winner == null) {
             draws++;
-          } else if ((score.winner == NexusPlayer.alpha) == alphaStarts) {
+          } else if (score.winner == firstPlayer) {
             firstSeatWins++;
           } else {
             secondSeatWins++;
@@ -591,16 +634,48 @@ void main() {
       'firstSeatWins': firstSeatWins,
       'secondSeatWins': secondSeatWins,
       'draws': draws,
-      'categoryMeanPoints': {
+      'categoryMeanPointsBySeat': {
         for (final category in NexusJudgeCategory.values)
           category.name: {
-            'alpha': categoryTotals[category]![NexusPlayer.alpha]! / matches,
-            'beta': categoryTotals[category]![NexusPlayer.beta]! / matches,
+            'firstSeat': categoryTotals[category]!['firstSeat']! / matches,
+            'secondSeat': categoryTotals[category]!['secondSeat']! / matches,
+          },
+      },
+      'rawMeanBySeat': {
+        for (final metric in rawTotals.keys)
+          metric: {
+            'firstSeat': rawTotals[metric]!['firstSeat']! / matches,
+            'secondSeat': rawTotals[metric]!['secondSeat']! / matches,
+          },
+      },
+      'rawMeanByPlayerIdentity': {
+        for (final player in NexusPlayer.values)
+          player.name: {
+            for (final metric in identityTotals[player]!.keys)
+              metric: identityTotals[player]![metric]! / matches,
           },
       },
     };
     // ignore: avoid_print
     print('NEXUS_FIXED_CLOCK_DIAGNOSTIC ${jsonEncode(report)}');
+  });
+
+  test('starting anchors and deployment cells are exact 180-degree mirrors', () {
+    HexCoord rotate(HexCoord cell) => HexCoord(-cell.q, -cell.r);
+    expect(rotate(NexusBoard.anchors[NexusPlayer.alpha]!),
+        NexusBoard.anchors[NexusPlayer.beta]);
+    expect(rotate(NexusBoard.anchors[NexusPlayer.beta]!),
+        NexusBoard.anchors[NexusPlayer.alpha]);
+    expect(
+      NexusBoard.startingNodes[NexusPlayer.alpha]!.map(rotate).toSet(),
+      NexusBoard.startingNodes[NexusPlayer.beta]!.toSet(),
+    );
+    expect(
+      NexusBoard.startingNodes[NexusPlayer.beta]!.map(rotate).toSet(),
+      NexusBoard.startingNodes[NexusPlayer.alpha]!.toSet(),
+    );
+    expect(NexusBoard.relays.map(rotate).toSet(), NexusBoard.relays);
+    expect(NexusBoard.cells.map(rotate).toSet(), NexusBoard.cells);
   });
 
 }
