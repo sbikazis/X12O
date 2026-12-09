@@ -680,7 +680,7 @@ void main() {
 
 
 
-NexusState _mirrorInitialState(NexusState state) {
+NexusState mirrorInitialState(NexusState state) {
   HexCoord rotate(HexCoord cell) => HexCoord(-cell.q, -cell.r);
   NexusPlayer swap(NexusPlayer player) => player.opponent;
   final nodes = <HexCoord, NexusNode>{};
@@ -728,7 +728,7 @@ NexusState _mirrorInitialState(NexusState state) {
   );
 }
 
-void _runCrossedMirrorDiagnostic() {
+void runCrossedMirrorDiagnostic() {
   const pairs = <Set<NexusForce>>[
     {NexusForce.voidForce, NexusForce.tide},
     {NexusForce.nova, NexusForce.life},
@@ -756,7 +756,7 @@ void _runCrossedMirrorDiagnostic() {
     for (final player in ['alpha', 'beta']) {
       for (final side in ['alphaHome', 'betaHome']) {
         for (final metric in rawMetrics) {
-          final key = '${factor}/${player}/${side}/${metric}';
+          final key = '$factor/$player/$side/$metric';
           totals[key] = {'sum': 0};
           sampleCounts[key] = 0;
         }
@@ -766,7 +766,7 @@ void _runCrossedMirrorDiagnostic() {
   final categoryTotals = <String, double>{
     for (final category in NexusJudgeCategory.values)
       for (final factor in ['firstSeat', 'secondSeat'])
-        '${factor}/${category.name}': 0,
+        '$factor/${category.name}': 0,
   };
 
   for (final alphaPair in pairs) {
@@ -789,7 +789,7 @@ void _runCrossedMirrorDiagnostic() {
 
         for (var mirrorIndex = 0; mirrorIndex < variants; mirrorIndex++) {
           final mirrored = mirrorIndex == 1;
-          var state = mirrored ? _mirrorInitialState(opening) : opening;
+          var state = mirrored ? mirrorInitialState(opening) : opening;
           final firstPlayer = state.activePlayer;
           final round = NexusRoundAccumulator();
           for (var second = 0; second < durationSeconds; second++) {
@@ -861,7 +861,7 @@ void _runCrossedMirrorDiagnostic() {
               'formationPoints': performance.formationPoints,
             };
             for (final entry in values.entries) {
-              final key = '${seat}/${playerName}/${side}/${entry.key}';
+              final key = '$seat/$playerName/$side/${entry.key}';
               totals[key]!['sum'] = totals[key]!['sum']! + entry.value;
               sampleCounts[key] = sampleCounts[key]! + 1;
             }
@@ -908,7 +908,7 @@ void _runCrossedMirrorDiagnostic() {
 }
 
   test('crossed mirror diagnostic separates first seat, physical side, and player identity', () {
-    _runCrossedMirrorDiagnostic();
+    runCrossedMirrorDiagnostic();
   });
 
 }
