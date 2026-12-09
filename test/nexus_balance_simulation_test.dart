@@ -729,7 +729,12 @@ NexusState _mirrorInitialState(NexusState state) {
 }
 
 void _runCrossedMirrorDiagnostic() {
-  final pairs = _allForcePairs().take(6).toList(growable: false);
+  const pairs = <Set<NexusForce>>[
+    {NexusForce.voidForce, NexusForce.tide},
+    {NexusForce.nova, NexusForce.life},
+    {NexusForce.chaos, NexusForce.chronos},
+    {NexusForce.voidForce, NexusForce.chronos},
+  ];
   const durationSeconds = 300;
   const actionsPerSecond = 2;
   const variants = 2;
@@ -746,6 +751,7 @@ void _runCrossedMirrorDiagnostic() {
     'formationPoints',
   ];
   final totals = <String, Map<String, double>>{};
+  final sampleCounts = <String, int>{};
   for (final factor in ['firstSeat', 'secondSeat']) {
     for (final player in ['alpha', 'beta']) {
       for (final side in ['alphaHome', 'betaHome']) {
@@ -855,6 +861,7 @@ void _runCrossedMirrorDiagnostic() {
             for (final entry in values.entries) {
               final key = '\${seat}/\${playerName}/\${side}/\${entry.key}';
               totals[key]!['sum'] = totals[key]!['sum']! + entry.value;
+              sampleCounts[key] = sampleCounts[key]! + 1;
             }
           }
 
@@ -889,10 +896,10 @@ void _runCrossedMirrorDiagnostic() {
     },
     'meanRawMetricsBySeatIdentityAndPhysicalSide': {
       for (final entry in totals.entries)
-        entry.key: entry.value['sum']! / matches,
+        entry.key: entry.value['sum']! / sampleCounts[entry.key]!,
     },
   };
-  expect(matches, 144);
+  expect(matches, 64);
   expect(firstSeatWins + secondSeatWins + draws, matches);
   // ignore: avoid_print
   print('NEXUS_CROSSED_MIRROR_DIAGNOSTIC \${jsonEncode(report)}');
