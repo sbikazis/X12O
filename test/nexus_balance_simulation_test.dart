@@ -214,7 +214,11 @@ void _runOpeningApDiagnostic() {
 }
 
 // Deterministic offline sweep: 15 force pairs × 15 opponents × both first seats; one simulation time unit per accepted decision.
-void main() {\n  test('opening AP variants quantify first-seat advantage before changing rules', () {\n    _runOpeningApDiagnostic();\n  });\n
+void main() {
+  test('opening AP variants quantify first-seat advantage before changing rules', () {
+    _runOpeningApDiagnostic();
+  });
+
   test('seat advantage is measured across longer deterministic match horizons', () {
     _runSeatHorizonDiagnostic();
   });
