@@ -678,4 +678,228 @@ void main() {
     expect(NexusBoard.cells.map(rotate), unorderedEquals(NexusBoard.cells));
   });
 
+
+
+NexusState _mirrorInitialState(NexusState state) {
+  HexCoord rotate(HexCoord cell) => HexCoord(-cell.q, -cell.r);
+  NexusPlayer swap(NexusPlayer player) => player.opponent;
+  final nodes = <HexCoord, NexusNode>{};
+  var alphaId = 1;
+  var betaId = 1;
+  for (final node in state.nodes.values) {
+    final owner = swap(node.owner);
+    final id = owner == NexusPlayer.alpha
+        ? 'a-\${alphaId++}'
+        : 'b-\${betaId++}';
+    final position = rotate(node.position);
+    nodes[position] = NexusNode(
+      id: id,
+      owner: owner,
+      position: position,
+      shielded: node.shielded,
+      overcharged: node.overcharged,
+    );
+  }
+  return NexusState(
+    nodes: nodes,
+    energy: {
+      for (final player in NexusPlayer.values)
+        swap(player): state.energyFor(player),
+    },
+    actionPoints: {
+      for (final player in NexusPlayer.values)
+        swap(player): state.actionPointsFor(player),
+    },
+    completedTurns: {
+      for (final player in NexusPlayer.values)
+        swap(player): state.completedTurnsFor(player),
+    },
+    activePlayer: swap(state.activePlayer),
+    turnNumber: state.turnNumber,
+    nextNodeSequence: state.nextNodeSequence,
+    finished: state.finished,
+    winner: state.winner == null ? null : swap(state.winner!),
+    roundNumber: state.roundNumber,
+    endlessMode: state.endlessMode,
+    selectedForces: {
+      for (final player in NexusPlayer.values)
+        swap(player): state.forcesFor(player),
+    },
+  );
+}
+
+void _runCrossedMirrorDiagnostic() {
+  final pairs = _allForcePairs().take(6).toList(growable: false);
+  const durationSeconds = 300;
+  const actionsPerSecond = 2;
+  const variants = 2;
+  var matches = 0;
+  var firstSeatWins = 0;
+  var secondSeatWins = 0;
+  var draws = 0;
+  final rawMetrics = [
+    'centralRelayControlSeconds',
+    'outerRelayControlSeconds',
+    'connectedNodeSeconds',
+    'totalOwnedNodeSeconds',
+    'tacticalImpactUnits',
+    'formationPoints',
+  ];
+  final totals = <String, Map<String, double>>{};
+  for (final factor in ['firstSeat', 'secondSeat']) {
+    for (final player in ['alpha', 'beta']) {
+      for (final side in ['alphaHome', 'betaHome']) {
+        for (final metric in rawMetrics) {
+          totals['\${factor}/\${player}/\${side}/\${metric}'] = {'sum': 0};
+        }
+      }
+    }
+  }
+  final categoryTotals = <String, double>{
+    for (final category in NexusJudgeCategory.values)
+      for (final factor in ['firstSeat', 'secondSeat'])
+        '\${factor}/\${category.name}': 0,
+  };
+
+  for (final alphaPair in pairs) {
+    for (final betaPair in pairs) {
+      for (final alphaStarts in [true, false]) {
+        final selected = <NexusPlayer, Set<NexusForce>>{
+          NexusPlayer.alpha: alphaPair,
+          NexusPlayer.beta: betaPair,
+        };
+        var opening = NexusEngine.initialState(selectedForces: selected);
+        if (!alphaStarts) {
+          opening = opening.copyWith(
+            activePlayer: NexusPlayer.beta,
+            actionPoints: const {
+              NexusPlayer.alpha: 0,
+              NexusPlayer.beta: 2,
+            },
+          );
+        }
+
+        for (var mirrorIndex = 0; mirrorIndex < variants; mirrorIndex++) {
+          final mirrored = mirrorIndex == 1;
+          var state = mirrored ? _mirrorInitialState(opening) : opening;
+          final firstPlayer = state.activePlayer;
+          final round = NexusRoundAccumulator();
+          for (var second = 0; second < durationSeconds; second++) {
+            round.sample(state);
+            for (var slot = 0; slot < actionsPerSecond; slot++) {
+              if (state.finished) break;
+              final actor = state.activePlayer;
+              final before = state;
+              final ability = NexusAi.chooseAbilityAction(
+                state,
+                difficulty: NexusAiDifficulty.strategist,
+                persona: NexusAiPersona.balanced,
+              );
+              if (ability != null) {
+                state = NexusAbilityEngine.apply(state, ability);
+                _recordTacticalImpact(
+                  round, before, state, actor, ability: ability,
+                );
+              } else {
+                final action = NexusAi.chooseAction(
+                  state,
+                  difficulty: NexusAiDifficulty.strategist,
+                  persona: NexusAiPersona.balanced,
+                );
+                state = NexusEngine.apply(state, action);
+                _recordTacticalImpact(
+                  round, before, state, actor, action: action,
+                );
+              }
+            }
+          }
+
+          final alpha = round.performanceFor(NexusPlayer.alpha);
+          final beta = round.performanceFor(NexusPlayer.beta);
+          final score = NexusJudgeScorecard.score(alpha: alpha, beta: beta);
+          final performances = {
+            NexusPlayer.alpha: alpha,
+            NexusPlayer.beta: beta,
+          };
+          for (final category in NexusJudgeCategory.values) {
+            final firstPoints = firstPlayer == NexusPlayer.alpha
+                ? score.alphaByCategory[category]!
+                : score.betaByCategory[category]!;
+            categoryTotals['firstSeat/\${category.name}'] =
+                categoryTotals['firstSeat/\${category.name}']! + firstPoints;
+            final secondPoints = firstPlayer == NexusPlayer.alpha
+                ? score.betaByCategory[category]!
+                : score.alphaByCategory[category]!;
+            categoryTotals['secondSeat/\${category.name}'] =
+                categoryTotals['secondSeat/\${category.name}']! + secondPoints;
+          }
+
+          for (final player in NexusPlayer.values) {
+            final performance = performances[player]!;
+            final seat = player == firstPlayer ? 'firstSeat' : 'secondSeat';
+            final alphaHome = mirrored
+                ? player == NexusPlayer.beta
+                : player == NexusPlayer.alpha;
+            final side = alphaHome ? 'alphaHome' : 'betaHome';
+            final playerName = player.name;
+            final values = {
+              'centralRelayControlSeconds':
+                  performance.centralRelayControlSeconds,
+              'outerRelayControlSeconds':
+                  performance.outerRelayControlSeconds,
+              'connectedNodeSeconds': performance.connectedNodeSeconds,
+              'totalOwnedNodeSeconds': performance.totalOwnedNodeSeconds,
+              'tacticalImpactUnits': performance.tacticalImpactUnits,
+              'formationPoints': performance.formationPoints,
+            };
+            for (final entry in values.entries) {
+              final key = '\${seat}/\${playerName}/\${side}/\${entry.key}';
+              totals[key]!['sum'] = totals[key]!['sum']! + entry.value;
+            }
+          }
+
+          if (score.winner == null) {
+            draws++;
+          } else if (score.winner == firstPlayer) {
+            firstSeatWins++;
+          } else {
+            secondSeatWins++;
+          }
+          matches++;
+        }
+      }
+    }
+  }
+
+  final report = {
+    'matches': matches,
+    'baseForcePairings': pairs.length * pairs.length * 2,
+    'mirrorVariantsPerPairing': variants,
+    'durationSeconds': durationSeconds,
+    'actionsPerSecond': actionsPerSecond,
+    'firstSeatWins': firstSeatWins,
+    'secondSeatWins': secondSeatWins,
+    'draws': draws,
+    'meanCategoryPointsBySeat': {
+      for (final category in NexusJudgeCategory.values)
+        category.name: {
+          'firstSeat': categoryTotals['firstSeat/\${category.name}']! / matches,
+          'secondSeat': categoryTotals['secondSeat/\${category.name}']! / matches,
+        },
+    },
+    'meanRawMetricsBySeatIdentityAndPhysicalSide': {
+      for (final entry in totals.entries)
+        entry.key: entry.value['sum']! / matches,
+    },
+  };
+  expect(matches, 144);
+  expect(firstSeatWins + secondSeatWins + draws, matches);
+  // ignore: avoid_print
+  print('NEXUS_CROSSED_MIRROR_DIAGNOSTIC \${jsonEncode(report)}');
+}
+
+  test('crossed mirror diagnostic separates first seat, physical side, and player identity', () {
+    _runCrossedMirrorDiagnostic();
+  });
+
 }
