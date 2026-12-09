@@ -133,8 +133,88 @@ void _runSeatHorizonDiagnostic() {
   print('NEXUS_SEAT_HORIZON_DIAGNOSTIC ${jsonEncode(results)}');
 }
 
+
+void _runOpeningApDiagnostic() {
+  final pairs = _allForcePairs();
+  final reports = <String, Map<String, num>>{};
+  for (final openingAp in [1, 2]) {
+    var firstSeatWins = 0;
+    var secondSeatWins = 0;
+    var draws = 0;
+    for (var a = 0; a < pairs.length; a++) {
+      for (var b = 0; b < pairs.length; b++) {
+        for (final alphaStarts in [true, false]) {
+          final selected = <NexusPlayer, Set<NexusForce>>{
+            NexusPlayer.alpha: pairs[a],
+            NexusPlayer.beta: pairs[b],
+          };
+          var state = NexusEngine.initialState(selectedForces: selected);
+          final first = alphaStarts ? NexusPlayer.alpha : NexusPlayer.beta;
+          final second = first.opponent;
+          state = state.copyWith(
+            activePlayer: first,
+            actionPoints: {
+              first: openingAp,
+              second: 0,
+            },
+          );
+          final round = NexusRoundAccumulator();
+          for (var decision = 0; decision < 32; decision++) {
+            final before = state;
+            final actor = state.activePlayer;
+            final ability = NexusAi.chooseAbilityAction(
+              state,
+              difficulty: NexusAiDifficulty.strategist,
+              persona: NexusAiPersona.balanced,
+            );
+            if (ability != null) {
+              state = NexusAbilityEngine.apply(state, ability);
+              _recordTacticalImpact(round, before, state, actor, ability: ability);
+            } else {
+              final action = NexusAi.chooseAction(
+                state,
+                difficulty: NexusAiDifficulty.strategist,
+                persona: NexusAiPersona.balanced,
+              );
+              state = NexusEngine.apply(state, action);
+              _recordTacticalImpact(round, before, state, actor, action: action);
+            }
+            round.sample(state, seconds: 1);
+          }
+          final formations = NexusObjectives.formations(state);
+          for (final player in NexusPlayer.values) {
+            for (final formation in formations.forPlayer(player)) {
+              round.recordFormation(player, formation);
+            }
+          }
+          final score = NexusJudgeScorecard.score(
+            alpha: round.performanceFor(NexusPlayer.alpha),
+            beta: round.performanceFor(NexusPlayer.beta),
+          );
+          if (score.winner == null) {
+            draws++;
+          } else if (score.winner == first) {
+            firstSeatWins++;
+          } else {
+            secondSeatWins++;
+          }
+        }
+      }
+    }
+    reports['firstSeatOpeningAp=$openingAp'] = {
+      'matches': pairs.length * pairs.length * 2,
+      'firstSeatWins': firstSeatWins,
+      'secondSeatWins': secondSeatWins,
+      'draws': draws,
+      'firstSeatWinRate': firstSeatWins / (firstSeatWins + secondSeatWins + draws),
+    };
+  }
+  // ignore: avoid_print
+  print('NEXUS_OPENING_AP_DIAGNOSTIC ${jsonEncode(reports)}');
+}
+
 // Deterministic offline sweep: 15 force pairs × 15 opponents × both first seats; one simulation time unit per accepted decision.
-void main() {
+void main() {\n  test('opening AP variants quantify first-seat advantage before changing rules', () {\n    _runOpeningApDiagnostic();\n  });\n
   test('seat advantage is measured across longer deterministic match horizons', () {
     _runSeatHorizonDiagnostic();
   });
