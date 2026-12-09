@@ -689,8 +689,8 @@ NexusState _mirrorInitialState(NexusState state) {
   for (final node in state.nodes.values) {
     final owner = swap(node.owner);
     final id = owner == NexusPlayer.alpha
-        ? 'a-\${alphaId++}'
-        : 'b-\${betaId++}';
+        ? 'a-${alphaId++}'
+        : 'b-${betaId++}';
     final position = rotate(node.position);
     nodes[position] = NexusNode(
       id: id,
@@ -742,21 +742,15 @@ void _runCrossedMirrorDiagnostic() {
   var firstSeatWins = 0;
   var secondSeatWins = 0;
   var draws = 0;
-  final rawMetrics = [
-    'centralRelayControlSeconds',
-    'outerRelayControlSeconds',
-    'connectedNodeSeconds',
-    'totalOwnedNodeSeconds',
-    'tacticalImpactUnits',
-    'formationPoints',
-  ];
   final totals = <String, Map<String, double>>{};
   final sampleCounts = <String, int>{};
   for (final factor in ['firstSeat', 'secondSeat']) {
     for (final player in ['alpha', 'beta']) {
       for (final side in ['alphaHome', 'betaHome']) {
         for (final metric in rawMetrics) {
-          totals['\${factor}/\${player}/\${side}/\${metric}'] = {'sum': 0};
+          final key = '${factor}/${player}/${side}/${metric}';
+          totals[key] = {'sum': 0};
+          sampleCounts[key] = 0;
         }
       }
     }
@@ -764,7 +758,7 @@ void _runCrossedMirrorDiagnostic() {
   final categoryTotals = <String, double>{
     for (final category in NexusJudgeCategory.values)
       for (final factor in ['firstSeat', 'secondSeat'])
-        '\${factor}/\${category.name}': 0,
+        '${factor}/${category.name}': 0,
   };
 
   for (final alphaPair in pairs) {
@@ -831,13 +825,13 @@ void _runCrossedMirrorDiagnostic() {
             final firstPoints = firstPlayer == NexusPlayer.alpha
                 ? score.alphaByCategory[category]!
                 : score.betaByCategory[category]!;
-            categoryTotals['firstSeat/\${category.name}'] =
-                categoryTotals['firstSeat/\${category.name}']! + firstPoints;
+            categoryTotals['firstSeat/${category.name}'] =
+                categoryTotals['firstSeat/${category.name}']! + firstPoints;
             final secondPoints = firstPlayer == NexusPlayer.alpha
                 ? score.betaByCategory[category]!
                 : score.alphaByCategory[category]!;
-            categoryTotals['secondSeat/\${category.name}'] =
-                categoryTotals['secondSeat/\${category.name}']! + secondPoints;
+            categoryTotals['secondSeat/${category.name}'] =
+                categoryTotals['secondSeat/${category.name}']! + secondPoints;
           }
 
           for (final player in NexusPlayer.values) {
@@ -859,7 +853,7 @@ void _runCrossedMirrorDiagnostic() {
               'formationPoints': performance.formationPoints,
             };
             for (final entry in values.entries) {
-              final key = '\${seat}/\${playerName}/\${side}/\${entry.key}';
+              final key = '${seat}/${playerName}/${side}/${entry.key}';
               totals[key]!['sum'] = totals[key]!['sum']! + entry.value;
               sampleCounts[key] = sampleCounts[key]! + 1;
             }
@@ -890,8 +884,8 @@ void _runCrossedMirrorDiagnostic() {
     'meanCategoryPointsBySeat': {
       for (final category in NexusJudgeCategory.values)
         category.name: {
-          'firstSeat': categoryTotals['firstSeat/\${category.name}']! / matches,
-          'secondSeat': categoryTotals['secondSeat/\${category.name}']! / matches,
+          'firstSeat': categoryTotals['firstSeat/${category.name}']! / matches,
+          'secondSeat': categoryTotals['secondSeat/${category.name}']! / matches,
         },
     },
     'meanRawMetricsBySeatIdentityAndPhysicalSide': {
@@ -902,7 +896,7 @@ void _runCrossedMirrorDiagnostic() {
   expect(matches, 64);
   expect(firstSeatWins + secondSeatWins + draws, matches);
   // ignore: avoid_print
-  print('NEXUS_CROSSED_MIRROR_DIAGNOSTIC \${jsonEncode(report)}');
+  print('NEXUS_CROSSED_MIRROR_DIAGNOSTIC ${jsonEncode(report)}');
 }
 
   test('crossed mirror diagnostic separates first seat, physical side, and player identity', () {
