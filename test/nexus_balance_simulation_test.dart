@@ -742,6 +742,14 @@ void _runCrossedMirrorDiagnostic() {
   var firstSeatWins = 0;
   var secondSeatWins = 0;
   var draws = 0;
+  const rawMetrics = [
+    'centralRelayControlSeconds',
+    'outerRelayControlSeconds',
+    'connectedNodeSeconds',
+    'totalOwnedNodeSeconds',
+    'tacticalImpactUnits',
+    'formationPoints',
+  ];
   final totals = <String, Map<String, double>>{};
   final sampleCounts = <String, int>{};
   for (final factor in ['firstSeat', 'secondSeat']) {
