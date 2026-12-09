@@ -845,9 +845,10 @@ void runCrossedMirrorDiagnostic() {
           for (final player in NexusPlayer.values) {
             final performance = performances[player]!;
             final seat = player == firstPlayer ? 'firstSeat' : 'secondSeat';
-            final alphaHome = mirrored
-                ? player == NexusPlayer.beta
-                : player == NexusPlayer.alpha;
+            // Anchors are fixed by player identity in NexusBoard. The
+            // mirrored state rotates coordinates AND swaps owners, so Alpha
+            // remains on Alpha's physical anchor side in both variants.
+            final alphaHome = player == NexusPlayer.alpha;
             final side = alphaHome ? 'alphaHome' : 'betaHome';
             final playerName = player.name;
             final values = {
@@ -896,7 +897,7 @@ void runCrossedMirrorDiagnostic() {
           'secondSeat': categoryTotals['secondSeat/${category.name}']! / matches,
         },
     },
-    'meanRawMetricsBySeatIdentityAndPhysicalSide': {
+    'meanRawMetricsBySeatIdentityAndAnchorSide': {
       for (final entry in totals.entries)
         entry.key: entry.value['sum']! / sampleCounts[entry.key]!,
     },
@@ -907,7 +908,7 @@ void runCrossedMirrorDiagnostic() {
   print('NEXUS_CROSSED_MIRROR_DIAGNOSTIC ${jsonEncode(report)}');
 }
 
-  test('crossed mirror diagnostic separates first seat, physical side, and player identity', () {
+  test('crossed mirror diagnostic reports seat, identity, and fixed anchor side', () {
     runCrossedMirrorDiagnostic();
   });
 
