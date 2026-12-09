@@ -752,14 +752,16 @@ void runCrossedMirrorDiagnostic() {
   ];
   final totals = <String, Map<String, double>>{};
   final sampleCounts = <String, int>{};
+  // Anchor side is fixed by player identity in the current engine.
+  // Only initialize reachable seat/player/anchor combinations; impossible
+  // Cartesian combinations would have zero samples and produce NaN means.
   for (final factor in ['firstSeat', 'secondSeat']) {
     for (final player in ['alpha', 'beta']) {
-      for (final side in ['alphaHome', 'betaHome']) {
-        for (final metric in rawMetrics) {
-          final key = '$factor/$player/$side/$metric';
-          totals[key] = {'sum': 0};
-          sampleCounts[key] = 0;
-        }
+      final side = player == 'alpha' ? 'alphaHome' : 'betaHome';
+      for (final metric in rawMetrics) {
+        final key = '$factor/$player/$side/$metric';
+        totals[key] = {'sum': 0};
+        sampleCounts[key] = 0;
       }
     }
   }
