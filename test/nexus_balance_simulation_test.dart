@@ -311,7 +311,11 @@ void _runOpeningCentralRelayDiagnostic() {
 
 // Deterministic offline sweep: 15 force pairs × 15 opponents × both first seats; one simulation time unit per accepted decision.
 void main() {
-  test('opening central Relay control identifies first-response conversion', () {\n    _runOpeningCentralRelayDiagnostic();\n  });\n\n  test('opening AP variants quantify first-seat advantage before changing rules', () {
+  test('opening central Relay control identifies first-response conversion', () {
+    _runOpeningCentralRelayDiagnostic();
+  });
+
+  test('opening AP variants quantify first-seat advantage before changing rules', () {
     _runOpeningApDiagnostic();
   });
 
