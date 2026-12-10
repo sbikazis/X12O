@@ -313,15 +313,15 @@ void _runOpeningCentralRelayDiagnostic() {
 void main() {
   test('opening central Relay control identifies first-response conversion', () {
     _runOpeningCentralRelayDiagnostic();
-  });
+  }, skip: !const bool.fromEnvironment('NEXUS_RUN_EXTENDED_DIAGNOSTICS'));
 
   test('opening AP variants quantify first-seat advantage before changing rules', () {
     _runOpeningApDiagnostic();
-  });
+  }, skip: !const bool.fromEnvironment('NEXUS_RUN_EXTENDED_DIAGNOSTICS'));
 
   test('seat advantage is measured across longer deterministic match horizons', () {
     _runSeatHorizonDiagnostic();
-  });
+  }, skip: !const bool.fromEnvironment('NEXUS_RUN_EXTENDED_DIAGNOSTICS'));
 
   test('all force pairs survive deterministic judge-scorecard simulations from both starts', () {
     final pairs = _allForcePairs();
@@ -842,7 +842,7 @@ void main() {
     };
     // ignore: avoid_print
     print('NEXUS_FIXED_CLOCK_DIAGNOSTIC ${jsonEncode(report)}');
-  });
+  }, skip: !const bool.fromEnvironment('NEXUS_RUN_EXTENDED_DIAGNOSTICS'));
 
   test('starting anchors and deployment cells are exact 180-degree mirrors', () {
     HexCoord rotate(HexCoord cell) => HexCoord(-cell.q, -cell.r);
@@ -1096,6 +1096,6 @@ void runCrossedMirrorDiagnostic() {
 
   test('crossed mirror diagnostic reports seat, identity, and fixed anchor side', () {
     runCrossedMirrorDiagnostic();
-  });
+  }, skip: !const bool.fromEnvironment('NEXUS_RUN_EXTENDED_DIAGNOSTICS'));
 
 }
