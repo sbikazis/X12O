@@ -90,7 +90,9 @@ void main() {
     await tester.pump();
     expect(find.text('2 / 3'), findsOneWidget);
 
-    await tester.tap(find.text('ACTION DEADLINE — AUTO PASS').last);
+    final finalEvent = find.text('EVENT 3  ·  REV 0');
+    await tester.ensureVisible(finalEvent);
+    await tester.tap(finalEvent);
     await tester.pump();
     expect(find.text('3 / 3'), findsOneWidget);
 
