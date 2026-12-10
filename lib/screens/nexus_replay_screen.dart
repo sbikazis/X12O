@@ -27,6 +27,14 @@ class _NexusReplayScreenState extends State<NexusReplayScreen> {
     super.dispose();
   }
 
+  void _seekTo(int step) {
+    _playTimer?.cancel();
+    setState(() {
+      _playing = false;
+      _step = step;
+    });
+  }
+
   void _togglePlayback(int maxStep) {
     if (_playing) {
       _playTimer?.cancel();
@@ -265,17 +273,11 @@ class _NexusReplayScreenState extends State<NexusReplayScreen> {
                     min: 0,
                     max: (frames.length - 1).toDouble(),
                     divisions: frames.length > 1 ? frames.length - 1 : null,
-                    onChanged: (value) {
-                      _playTimer?.cancel();
-                      setState(() {
-                        _playing = false;
-                        _step = value.round();
-                      });
-                    },
+                    onChanged: (value) => _seekTo(value.round()),
                   ),
                   Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                     IconButton(
-                      onPressed: selected > 0 ? () => setState(() => _step = selected - 1) : null,
+                      onPressed: selected > 0 ? () => _seekTo(selected - 1) : null,
                       icon: const Icon(Icons.skip_previous_rounded),
                       color: Palette.cyan,
                       tooltip: 'PREVIOUS EVENT',
@@ -287,7 +289,7 @@ class _NexusReplayScreenState extends State<NexusReplayScreen> {
                       tooltip: _playing ? 'PAUSE REPLAY' : 'PLAY REPLAY',
                     ),
                     IconButton(
-                      onPressed: selected < frames.length - 1 ? () => setState(() => _step = selected + 1) : null,
+                      onPressed: selected < frames.length - 1 ? () => _seekTo(selected + 1) : null,
                       icon: const Icon(Icons.skip_next_rounded),
                       color: Palette.cyan,
                       tooltip: 'NEXT EVENT',
@@ -320,13 +322,7 @@ class _NexusReplayScreenState extends State<NexusReplayScreen> {
                   color: Colors.transparent,
                   child: InkWell(
                     borderRadius: BorderRadius.circular(13),
-                    onTap: () {
-                      _playTimer?.cancel();
-                      setState(() {
-                        _playing = false;
-                        _step = eventIndex;
-                      });
-                    },
+                    onTap: () => _seekTo(eventIndex),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   SizedBox(
                     width: 42,
