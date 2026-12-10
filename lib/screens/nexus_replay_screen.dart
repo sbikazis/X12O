@@ -8,8 +8,9 @@ import '../widgets/nexus_board_widget.dart';
 import '../online/nexus_online_client.dart';
 
 class NexusReplayScreen extends StatefulWidget {
-  const NexusReplayScreen({super.key, required this.matchId});
+  const NexusReplayScreen({super.key, required this.matchId, this.replayLoader});
   final String matchId;
+  final Future<NexusReplayData> Function(String matchId)? replayLoader;
 
   @override
   State<NexusReplayScreen> createState() => _NexusReplayScreenState();
@@ -55,10 +56,14 @@ class _NexusReplayScreenState extends State<NexusReplayScreen> {
     });
   }
 
+  Future<NexusReplayData> _loadReplay() =>
+      widget.replayLoader?.call(widget.matchId) ??
+      NexusOnlineClient.fetchReplay(widget.matchId);
+
   @override
   void initState() {
     super.initState();
-    _replay = NexusOnlineClient.fetchReplay(widget.matchId);
+    _replay = _loadReplay();
   }
 
   String _coord(dynamic value) {
@@ -183,7 +188,7 @@ class _NexusReplayScreenState extends State<NexusReplayScreen> {
                 ),
                 const SizedBox(height: 16),
                 OutlinedButton.icon(
-                  onPressed: () => setState(() => _replay = NexusOnlineClient.fetchReplay(widget.matchId)),
+                  onPressed: () => setState(() => _replay = _loadReplay()),
                   icon: const Icon(Icons.refresh_rounded),
                   label: const Text('TRY AGAIN'),
                 ),
