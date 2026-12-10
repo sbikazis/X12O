@@ -307,14 +307,27 @@ class _NexusReplayScreenState extends State<NexusReplayScreen> {
               Text('${replay.events.length} RECORDS', style: const TextStyle(color: Palette.muted, fontSize: 8, fontWeight: FontWeight.w800)),
             ]),
             const SizedBox(height: 12),
-            ...replay.events.map((event) {
+            ...replay.events.asMap().entries.map((entry) {
+              final event = entry.value;
+              final eventIndex = entry.key;
               final actor = event['actor']?.toString();
               final isAlpha = actor == 'A';
               final color = actor == null ? Palette.gold : isAlpha ? Palette.cyan : Palette.violet;
               final detail = _eventDetail(event);
               return Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(13),
+                    onTap: () {
+                      _playTimer?.cancel();
+                      setState(() {
+                        _playing = false;
+                        _step = eventIndex;
+                      });
+                    },
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   SizedBox(
                     width: 42,
                     child: Padding(
@@ -358,7 +371,9 @@ class _NexusReplayScreenState extends State<NexusReplayScreen> {
                       ]),
                     ),
                   ),
-                ]),
+                    ]),
+                  ),
+                ),
               );
             }),
           ],
