@@ -104,6 +104,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 950));
     expect(find.text('2 / 3'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 950));
+    expect(find.text('3 / 3'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 950));
     expect(find.byTooltip('PLAY REPLAY'), findsOneWidget);
   });
 }
