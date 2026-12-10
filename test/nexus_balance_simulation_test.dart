@@ -222,9 +222,97 @@ void _runOpeningApDiagnostic() {
   print('NEXUS_OPENING_AP_DIAGNOSTIC ${jsonEncode(reports)}');
 }
 
+
+void _runOpeningCentralRelayDiagnostic() {
+  final pairs = _allForcePairs();
+  final reports = <String, Map<String, num>>{};
+  const center = HexCoord(0, 0);
+
+  for (final openingAp in [1, 2]) {
+    var firstSeatControlsAfterOpening = 0;
+    var secondSeatControlsAfterResponse = 0;
+    var firstSeatRetainsAfterResponse = 0;
+    var secondSeatTakesAfterResponse = 0;
+    var centerEmptyAfterResponse = 0;
+    var centerOccupiedAfterOpening = 0;
+
+    for (var a = 0; a < pairs.length; a++) {
+      for (var b = 0; b < pairs.length; b++) {
+        for (final alphaStarts in [true, false]) {
+          final selected = <NexusPlayer, Set<NexusForce>>{
+            NexusPlayer.alpha: pairs[a],
+            NexusPlayer.beta: pairs[b],
+          };
+          var state = NexusEngine.initialState(selectedForces: selected);
+          final first = alphaStarts ? NexusPlayer.alpha : NexusPlayer.beta;
+          final second = first.opponent;
+          state = state.copyWith(
+            activePlayer: first,
+            actionPoints: {first: openingAp, second: 0},
+          );
+
+          void playCurrentTurn() {
+            final actor = state.activePlayer;
+            while (!state.finished && state.activePlayer == actor) {
+              final ability = NexusAi.chooseAbilityAction(
+                state,
+                difficulty: NexusAiDifficulty.strategist,
+                persona: NexusAiPersona.balanced,
+              );
+              if (ability != null) {
+                state = NexusAbilityEngine.apply(state, ability);
+              } else {
+                final action = NexusAi.chooseAction(
+                  state,
+                  difficulty: NexusAiDifficulty.strategist,
+                  persona: NexusAiPersona.balanced,
+                );
+                state = NexusEngine.apply(state, action);
+              }
+            }
+          }
+
+          playCurrentTurn();
+          final afterOpening = NexusObjectives.relayControl(state);
+          final openingOwner = state.nodes[center]?.owner;
+          if (openingOwner != null) centerOccupiedAfterOpening++;
+          if (afterOpening.forPlayer(first).contains(center)) {
+            firstSeatControlsAfterOpening++;
+          }
+
+          playCurrentTurn();
+          final afterResponse = NexusObjectives.relayControl(state);
+          final responseOwner = state.nodes[center]?.owner;
+          if (afterResponse.forPlayer(second).contains(center)) {
+            secondSeatControlsAfterResponse++;
+            if (openingOwner == first) secondSeatTakesAfterResponse++;
+          } else if (afterResponse.forPlayer(first).contains(center)) {
+            firstSeatRetainsAfterResponse++;
+          } else {
+            centerEmptyAfterResponse++;
+          }
+        }
+      }
+    }
+
+    const matches = 450;
+    reports['openingAp=$openingAp'] = {
+      'matches': matches,
+      'centerOccupiedAfterOpening': centerOccupiedAfterOpening,
+      'firstSeatControlsAfterOpening': firstSeatControlsAfterOpening,
+      'firstSeatRetainsAfterResponse': firstSeatRetainsAfterResponse,
+      'secondSeatControlsAfterResponse': secondSeatControlsAfterResponse,
+      'secondSeatTakesAfterResponse': secondSeatTakesAfterResponse,
+      'centerEmptyAfterResponse': centerEmptyAfterResponse,
+    };
+  }
+  // ignore: avoid_print
+  print('NEXUS_OPENING_CENTRAL_RELAY_DIAGNOSTIC ${jsonEncode(reports)}');
+}
+
 // Deterministic offline sweep: 15 force pairs × 15 opponents × both first seats; one simulation time unit per accepted decision.
 void main() {
-  test('opening AP variants quantify first-seat advantage before changing rules', () {
+  test('opening central Relay control identifies first-response conversion', () {\n    _runOpeningCentralRelayDiagnostic();\n  });\n\n  test('opening AP variants quantify first-seat advantage before changing rules', () {
     _runOpeningApDiagnostic();
   });
 
