@@ -282,7 +282,6 @@ void _runOpeningCentralRelayDiagnostic() {
 
           playCurrentTurn();
           final afterResponse = NexusObjectives.relayControl(state);
-          final responseOwner = state.nodes[center]?.owner;
           if (afterResponse.forPlayer(second).contains(center)) {
             secondSeatControlsAfterResponse++;
             if (openingOwner == first) secondSeatTakesAfterResponse++;
