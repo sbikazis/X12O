@@ -70,8 +70,8 @@ void main() {
   );
 
   testWidgets('replay controls seek, pause playback, and jump from timeline', (tester) async {
-    await tester.view.setPhysicalSize(const Size(430, 932));
-    await tester.view.setDevicePixelRatio(1);
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
