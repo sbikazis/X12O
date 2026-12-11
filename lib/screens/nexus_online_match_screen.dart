@@ -12,6 +12,7 @@ import '../game/nexus/nexus_types.dart';
 import '../online/nexus_online_client.dart';
 import '../widgets/nexus_board_widget.dart';
 import 'nexus_tutorial_screen.dart';
+import 'nexus_replay_screen.dart';
 
 class NexusOnlineMatchScreen extends StatefulWidget {
   const NexusOnlineMatchScreen({super.key, required this.session});
@@ -375,6 +376,14 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
     setState(() => _source = null);
   }
 
+  Future<void> _openReplay() async {
+    final matchId = widget.session.matchId;
+    if (matchId == null || matchId.isEmpty) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => NexusReplayScreen(matchId: matchId),
+    ));
+  }
+
   Future<void> _surrender() async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -586,6 +595,17 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
                             return Text('R${card['round']}: ${(scores['A'] as num? ?? 0).toStringAsFixed(1)}–${(scores['B'] as num? ?? 0).toStringAsFixed(1)}',
                               style: const TextStyle(color: Palette.muted, fontSize: 8, fontWeight: FontWeight.w800));
                           }).toList(),
+                        ),
+                      ],
+                      if (widget.session.matchId != null) ...[
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: _openReplay,
+                            icon: const Icon(Icons.movie_outlined),
+                            label: const Text('VIEW MATCH REPLAY'),
+                          ),
                         ),
                       ],
                     ],
