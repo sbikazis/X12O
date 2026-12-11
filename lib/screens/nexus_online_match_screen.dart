@@ -467,7 +467,7 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
                 ? 'ENDLESS CONVERGENCE'
                 : 'ROUND ${_clock['round'] ?? 1} · ${_timeLabel(roundRemaining)}';
     final status = _state.finished
-        ? _draw ? 'MATCH DRAW' : _state.winner == _mySeat ? 'YOU WIN' : 'RIVAL WINS'
+        ? (_draw || _state.winner == null) ? 'MATCH DRAW' : _state.winner == _mySeat ? 'YOU WIN' : 'RIVAL WINS'
         : _clock['status'] == 'break'
             ? 'ROUND BREAK'
             : _myTurn ? 'YOUR TURN' : 'RIVAL TURN';
@@ -607,7 +607,7 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
                           }).toList(),
                         ),
                       ],
-                      if (widget.session.matchId != null) ...[
+                      if (widget.session.matchId != null && widget.session.matchId!.isNotEmpty) ...[
                         const SizedBox(height: 10),
                         SizedBox(
                           width: double.infinity,
