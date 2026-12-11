@@ -91,7 +91,7 @@ void main() {
     expect(find.text('2 / 3'), findsOneWidget);
 
     final finalEvent = find.text('EVENT 3  ·  REV 0');
-    await tester.ensureVisible(finalEvent);
+    await tester.scrollUntilVisible(finalEvent, 240);
     await tester.tap(finalEvent);
     await tester.pump();
     expect(find.text('3 / 3'), findsOneWidget);
