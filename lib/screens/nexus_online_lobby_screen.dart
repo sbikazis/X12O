@@ -67,7 +67,11 @@ class _NexusOnlineLobbyScreenState extends State<NexusOnlineLobbyScreen> {
         await _openMatch(ready);
       }
       if (mounted) {
-        setState(() { _busy = false; _waitingSession = null; });
+        setState(() {
+          _busy = false;
+          _waitingSession = null;
+          _cancelPrivateWait = false;
+        });
       }
     } catch (error) {
       if (mounted) {
