@@ -20,6 +20,7 @@ class _NexusOnlineLobbyScreenState extends State<NexusOnlineLobbyScreen> {
   NexusOnlineSession? _waitingSession;
   bool _busy = false;
   bool _searching = false;
+  bool _cancelPrivateWait = false;
   String? _queueTicket;
   String? _error;
 
@@ -43,7 +44,12 @@ class _NexusOnlineLobbyScreenState extends State<NexusOnlineLobbyScreen> {
     if (_busy || _forces.length != 2) {
       return;
     }
-    setState(() { _busy = true; _error = null; _waitingSession = null; });
+    setState(() {
+      _busy = true;
+      _error = null;
+      _waitingSession = null;
+      _cancelPrivateWait = false;
+    });
     try {
       final session = await NexusOnlineClient.createRoom(
         _forces.map((force) => force.title).toList(),
@@ -53,8 +59,11 @@ class _NexusOnlineLobbyScreenState extends State<NexusOnlineLobbyScreen> {
         return;
       }
       setState(() { _waitingSession = session; _busy = true; });
-      final ready = await NexusOnlineClient.waitForOpponent(session);
-      if (mounted) {
+      final ready = await NexusOnlineClient.waitForOpponent(
+        session,
+        shouldCancel: () => _cancelPrivateWait,
+      );
+      if (mounted && !_cancelPrivateWait) {
         await _openMatch(ready);
       }
       if (mounted) {
@@ -64,8 +73,11 @@ class _NexusOnlineLobbyScreenState extends State<NexusOnlineLobbyScreen> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = error.toString().replaceFirst('Bad state: ', '');
+          if (!_cancelPrivateWait) {
+            _error = error.toString().replaceFirst('Bad state: ', '');
+          }
           _waitingSession = null;
+          _cancelPrivateWait = false;
         });
       }
     }
@@ -166,6 +178,11 @@ class _NexusOnlineLobbyScreenState extends State<NexusOnlineLobbyScreen> {
     await Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => NexusOnlineMatchScreen(session: session),
     ));
+  }
+
+  void _cancelPrivateRoomWait() {
+    if (!_busy || _waitingSession == null || _cancelPrivateWait) return;
+    setState(() => _cancelPrivateWait = true);
   }
 
   Future<void> _copyCode() async {
@@ -278,7 +295,18 @@ class _NexusOnlineLobbyScreenState extends State<NexusOnlineLobbyScreen> {
                 const SizedBox(height: 8),
                 SelectableText(_waitingSession!.roomCode, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w900, letterSpacing: 5)),
                 const SizedBox(height: 8),
-                OutlinedButton.icon(onPressed: _copyCode, icon: const Icon(Icons.copy_rounded), label: const Text('COPY ROOM CODE')),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  OutlinedButton.icon(onPressed: _copyCode, icon: const Icon(Icons.copy_rounded), label: const Text('COPY ROOM CODE')),
+                  TextButton.icon(
+                    onPressed: _cancelPrivateWait ? null : _cancelPrivateRoomWait,
+                    icon: const Icon(Icons.close_rounded),
+                    label: Text(_cancelPrivateWait ? 'CANCELLING…' : 'CANCEL WAIT'),
+                  ),
+                ]),
+                if (_cancelPrivateWait) ...[
+                  const SizedBox(height: 8),
+                  const Text('Stopping the room search…', style: TextStyle(color: Palette.muted, fontSize: 10)),
+                ],
               ]),
             ),
           ],
