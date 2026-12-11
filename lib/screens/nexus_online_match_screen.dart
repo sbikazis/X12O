@@ -15,8 +15,15 @@ import 'nexus_tutorial_screen.dart';
 import 'nexus_replay_screen.dart';
 
 class NexusOnlineMatchScreen extends StatefulWidget {
-  const NexusOnlineMatchScreen({super.key, required this.session});
+  const NexusOnlineMatchScreen({
+    super.key,
+    required this.session,
+    this.connectionBuilder,
+    this.replayLoader,
+  });
   final NexusOnlineSession session;
+  final NexusOnlineConnection Function(NexusOnlineSession)? connectionBuilder;
+  final Future<NexusReplayData> Function(String matchId)? replayLoader;
 
   @override
   State<NexusOnlineMatchScreen> createState() => _NexusOnlineMatchScreenState();
@@ -194,7 +201,7 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
     }
     try {
       await _connection?.close();
-      _connection = widget.session.connect();
+      _connection = widget.connectionBuilder?.call(widget.session) ?? widget.session.connect();
       _subscription = _connection!.messages.listen(
         _onMessage,
         onError: (Object error) {
@@ -380,7 +387,10 @@ class _NexusOnlineMatchScreenState extends State<NexusOnlineMatchScreen> {
     final matchId = widget.session.matchId;
     if (matchId == null || matchId.isEmpty) return;
     await Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => NexusReplayScreen(matchId: matchId),
+      builder: (_) => NexusReplayScreen(
+        matchId: matchId,
+        replayLoader: widget.replayLoader,
+      ),
     ));
   }
 
