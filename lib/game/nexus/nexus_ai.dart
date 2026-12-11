@@ -350,7 +350,13 @@ abstract final class NexusAi {
     NexusPlayer player,
     NexusAiPersona persona,
   ) {
-    if (persona == NexusAiPersona.conqueror) {
+    // CONQUEROR's Relay preference is a tie-break only within the same
+    // expansion action class. It must not make a Relay deployment outrank
+    // a tactically superior strike, fortify, or other action.
+    if (persona == NexusAiPersona.conqueror &&
+        a.kind == b.kind &&
+        (a.kind == NexusActionKind.deploy ||
+            a.kind == NexusActionKind.move)) {
       final priority = _conquerorTargetPriority(b)
           .compareTo(_conquerorTargetPriority(a));
       if (priority != 0) return priority;

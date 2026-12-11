@@ -628,6 +628,11 @@ void main() {
         reason: persona.label,
       );
       final challengerWinRate = challengerWins / personaMatches;
+      expect(
+        challengerWinRate,
+        inInclusiveRange(.40, .60),
+        reason: '${persona.label} must remain a distinct style, not a dominant or non-viable strategy',
+      );
       personaReport[persona.label] = {
         'matches': personaMatches,
         'challengerWinRate': challengerWinRate,
