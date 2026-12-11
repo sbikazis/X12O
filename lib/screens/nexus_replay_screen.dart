@@ -190,7 +190,9 @@ class _NexusReplayScreenState extends State<NexusReplayScreen> {
                 OutlinedButton.icon(
                   onPressed: () {
                     final retry = _loadReplay();
-                    setState(() => _replay = retry);
+                    setState(() {
+                      _replay = retry;
+                    });
                   },
                   icon: const Icon(Icons.refresh_rounded),
                   label: const Text('TRY AGAIN'),
