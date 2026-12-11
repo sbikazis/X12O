@@ -47,6 +47,7 @@ void main() {
         'session': {
           'protocol': 1,
           'roomCode': 'ABCDEFGH',
+          'matchId': '00000000-0000-4000-8000-000000000002',
           'seat': 'A',
           'token': 'session-token',
           'inviteUrl': 'https://example.invalid/room',
@@ -55,6 +56,7 @@ void main() {
       });
       expect(ticket.status, 'matched');
       expect(ticket.session?.roomCode, 'ABCDEFGH');
+      expect(ticket.session?.matchId, '00000000-0000-4000-8000-000000000002');
       expect(ticket.session?.state['format'], 'standard_nexus');
     });
 
