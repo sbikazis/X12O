@@ -108,4 +108,32 @@ void main() {
     await tester.pump(const Duration(milliseconds: 950));
     expect(find.byTooltip('PLAY REPLAY'), findsOneWidget);
   });
+
+  testWidgets('replay unavailable state retries and recovers', (tester) async {
+    var attempts = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: NexusReplayScreen(
+        matchId: '00000000-0000-4000-8000-000000000001',
+        replayLoader: (_) async {
+          attempts++;
+          if (attempts == 1) throw StateError('temporary network failure');
+          return replay;
+        },
+      ),
+    ));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('REPLAY UNAVAILABLE'), findsOneWidget);
+    expect(find.textContaining('temporary network failure'), findsOneWidget);
+
+    await tester.tap(find.text('TRY AGAIN'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(attempts, 2);
+    expect(find.text('FINAL VERDICT'), findsOneWidget);
+    expect(find.text('1 / 3'), findsOneWidget);
+  });
+
 }
