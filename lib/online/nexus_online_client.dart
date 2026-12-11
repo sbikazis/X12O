@@ -253,9 +253,11 @@ abstract final class NexusOnlineClient {
   static Future<NexusOnlineSession> waitForOpponent(
     NexusOnlineSession hostSession, {
     Duration timeout = const Duration(minutes: 2),
+    bool Function()? shouldCancel,
   }) async {
     final startedAt = DateTime.now();
-    while (DateTime.now().difference(startedAt) < timeout) {
+    while (DateTime.now().difference(startedAt) < timeout &&
+        !(shouldCancel?.call() ?? false)) {
       final response = await http.get(
         Uri.parse(hostSession.apiBase + '/v2/nexus/rooms/' + hostSession.roomCode),
       ).timeout(const Duration(seconds: 10));
@@ -280,6 +282,9 @@ abstract final class NexusOnlineClient {
         );
       }
       await Future<void>.delayed(const Duration(seconds: 2));
+    }
+    if (shouldCancel?.call() ?? false) {
+      throw StateError('Waiting for a rival was cancelled.');
     }
     throw TimeoutException('No rival joined the NEXUS room in time.');
   }
