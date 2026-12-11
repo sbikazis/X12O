@@ -2,7 +2,7 @@
 
 **Purpose:** Track every visible navigation path and interactive control separately from engine/unit coverage. A control is not accepted merely because it renders; its enabled/disabled state, action, resulting state, and error path must be verified.
 
-**Current verification:** The widget suites below are authored and pushed to `main`. Their latest GitHub Actions run is pending. Nothing in this document marks a journey as passed until the latest candidate has green `flutter analyze`, `flutter test`, and Android Release build.
+**Current verification (2026-12-11):** Flutter CI run [48814020696](https://github.com/sbikazis/X12O/actions/runs/48814020696) passed on `b9f4213`: `flutter analyze`, the complete Flutter test suite (including Replay timeline navigation, autoplay, pause, and retry recovery), Android Release build, and APK artifact upload. Automated checks do not replace the physical-device gates below.
 
 ## Screen-by-screen control inventory
 
@@ -16,7 +16,7 @@
 | NEXUS Trials | Back, Field Guide, trial cards, Hint, Reset, action/force choices, Next Trial | Catalogue → first operation → Hint | Verify Reset, all eleven trial completion paths, force-action puzzles, progression persistence, locked/unlocked card states and Next Trial |
 | NEXUS Online Lobby | Guide, six force chips, format selector, Create Private Room, Find Public Rival, Cancel, Copy Code, join-code field, Join Room | Initial form controls and code-length enablement; client protocol/queue parsing covered by unit tests | Mock successful create/join/queue/cancel/copy/error responses; verify waiting-room and match navigation; two-device validation remains mandatory |
 | NEXUS Online Match | Board actions, ability actions, clock, reconnect/leave and result controls | Worker local Durable Object smoke uses two authenticated seats on independent WebSockets for synchronized actions/abilities, stale-command resync, disconnect/reconnect, 45-second forfeit and replay persistence; Flutter tests cover rival-presence message parsing and the UI displays OFFLINE on disconnect | Physical two-device checks for background/resume, real network switching, round transition, action timeout and full replay playback |
-| Replay | Retry, timeline scrubber, previous/next, play/pause/autoplay | Replay engine/event-order unit tests | Widget tests with deterministic replay fixture for all controls, empty/error/unsupported-version states |
+| Replay | Retry, timeline scrubber, previous/next, play/pause/autoplay | Deterministic widget fixture verifies timeline seeking, autoplay progression and stopping, and recovery after a failed load; replay engine/event-order unit tests remain in place | Add explicit empty/unsupported-version UI states if those states are supported by the product contract; verify a replay opened from a real completed two-device match |
 | Player Profile | Edit, refresh, match history, replay entry, cloud ladder refresh | Profile edit route smoke test | Verify profile history, cloud success/error, replay links and stale/empty states |
 | Profile Editor | Photo picker, remove photo, name/title/country/region/bio, Save | Local profile edit/save and persistence smoke test | Mock photo picker/crop, remove photo, country selection, empty-name validation and offline/cloud-sync outcomes |
 | Friends | Refresh, search/clear, send request, accept/decline, challenge, remove friend, join match | Search input and refresh smoke test | Mock every server response and verify pending/accepted/declined/duplicate/error states; no live friend mutation claimed |
@@ -31,6 +31,7 @@
 - `test/nexus_journey_interaction_test.dart`: seven-step tutorial, both-player force selection, local match action buttons, match toolbar actions, online lobby form validation and all four primary setup branches.
 - `test/nexus_board_accessibility_test.dart`: labelled NEXUS board and 37 coordinate-based semantic actions.
 - `test/profile_journey_interaction_test.dart`: profile edit/save, profile edit entry, Friends search and refresh smoke paths.
+- `test/nexus_replay_screen_test.dart`: deterministic Replay controls, timeline jump, autoplay completion, and retry-after-load-failure recovery; passed in Flutter CI run `48814020696`.
 - Existing engine/client suites cover game rules, abilities, AI, clock, replay event parsing, online protocol parsing and server parity. They do not replace screen interaction tests.
 
 ## Release acceptance gates
@@ -41,4 +42,4 @@
 4. Physical-device checks cover compact screens, text scaling, TalkBack, touch targets and reduced motion.
 5. Two independent Android devices complete private/public match, reconnect, clock/round transitions, result and replay.
 
-**Status:** Partial. Automated journey coverage is expanding; this matrix deliberately keeps untested remote flows and physical-device checks open.
+**Status:** Partial, with the current Flutter CI gate green. Replay's core widget controls now have deterministic coverage. Remote friend mutations, complete online match/reconnect/result journeys, and physical Android validation remain open; do not interpret this as full product release approval.
