@@ -30,7 +30,7 @@ class _FakeConnection implements NexusOnlineConnection {
 void main() {
   const matchId = '00000000-0000-4000-8000-000000000001';
 
-  Map<String, dynamic> finishedState() => {
+  Map<String, dynamic> finishedState({String? winner = 'A'}) => {
     'protocol': 1,
     'status': 'finished',
     'revision': 7,
@@ -54,28 +54,28 @@ void main() {
     'lastMove': null,
     'lastDestruction': null,
     'endless': false,
-    'winner': 'A',
+    'winner': winner,
   };
 
-  NexusOnlineSession session({String? replayId}) => NexusOnlineSession(
+  NexusOnlineSession session({String? replayId, String? winner = 'A'}) => NexusOnlineSession(
     protocol: 1,
     roomCode: 'ABCDEFGH',
     matchId: replayId,
     seat: 'A',
     token: 'test-token',
     inviteUrl: '',
-    state: finishedState(),
+    state: finishedState(winner: winner),
     apiBase: 'https://example.invalid',
   );
 
-  Future<void> mount(WidgetTester tester, {String? replayId}) async {
+  Future<void> mount(WidgetTester tester, {String? replayId, String? winner = 'A'}) async {
     tester.view.physicalSize = const Size(430, 932);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(MaterialApp(
       home: NexusOnlineMatchScreen(
-        session: session(replayId: replayId),
+        session: session(replayId: replayId, winner: winner),
         connectionBuilder: (_) => _FakeConnection(),
         replayLoader: (_) async => throw StateError('Replay fixture unavailable'),
       ),
