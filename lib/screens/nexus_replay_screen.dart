@@ -307,10 +307,15 @@ class _NexusReplayScreenState extends State<NexusReplayScreen> {
             Row(children: [
               const Icon(Icons.timeline_rounded, color: Palette.cyan, size: 17),
               const SizedBox(width: 8),
-              const Text('AUTHORITATIVE EVENT TIMELINE', style: TextStyle(
-                fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.1,
-              )),
-              const Spacer(),
+              const Expanded(
+                child: Text(
+                  'AUTHORITATIVE EVENT TIMELINE',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, letterSpacing: 1.1),
+                ),
+              ),
+              const SizedBox(width: 8),
               Text('${replay.events.length} RECORDS', style: const TextStyle(color: Palette.muted, fontSize: 8, fontWeight: FontWeight.w800)),
             ]),
             const SizedBox(height: 12),
