@@ -309,7 +309,7 @@ class _NexusOnlineLobbyScreenState extends State<NexusOnlineLobbyScreen> {
                 ]),
                 if (_cancelPrivateWait) ...[
                   const SizedBox(height: 8),
-                  const Text('Stopping the room search…', style: TextStyle(color: Palette.muted, fontSize: 10)),
+                  const Text('Stopping this device’s wait. The room remains joinable until it expires on the server.', style: TextStyle(color: Palette.muted, fontSize: 10)),
                 ],
               ]),
             ),
