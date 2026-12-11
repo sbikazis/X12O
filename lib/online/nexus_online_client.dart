@@ -21,6 +21,7 @@ class NexusOnlineSession {
   const NexusOnlineSession({
     required this.protocol,
     required this.roomCode,
+    this.matchId,
     required this.seat,
     required this.token,
     required this.inviteUrl,
@@ -30,6 +31,7 @@ class NexusOnlineSession {
 
   final int protocol;
   final String roomCode;
+  final String? matchId;
   final String seat;
   final String token;
   final String inviteUrl;
@@ -59,6 +61,7 @@ class NexusOnlineSession {
     return NexusOnlineSession(
       protocol: protocol,
       roomCode: json['roomCode'] as String,
+      matchId: json['matchId'] as String?,
       seat: json['seat'] as String,
       token: json['token'] as String,
       inviteUrl: json['inviteUrl'] as String? ?? '',
@@ -274,6 +277,7 @@ abstract final class NexusOnlineClient {
         return NexusOnlineSession(
           protocol: hostSession.protocol,
           roomCode: hostSession.roomCode,
+          matchId: hostSession.matchId,
           seat: hostSession.seat,
           token: hostSession.token,
           inviteUrl: hostSession.inviteUrl,
