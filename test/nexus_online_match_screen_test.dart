@@ -106,4 +106,15 @@ void main() {
     expect(find.textContaining('RESULT: Alpha'), findsOneWidget);
     expect(find.text('VIEW MATCH REPLAY'), findsNothing);
   });
+  testWidgets('completed drawn match is labelled as a draw', (tester) async {
+    await mount(tester, winner: null);
+    expect(find.text('MATCH DRAW'), findsOneWidget);
+    expect(find.textContaining('RESULT: DRAW'), findsOneWidget);
+  });
+
+  testWidgets('empty replay id does not expose an inert replay action', (tester) async {
+    await mount(tester, replayId: '');
+    expect(find.text('VIEW MATCH REPLAY'), findsNothing);
+  });
+
 }
