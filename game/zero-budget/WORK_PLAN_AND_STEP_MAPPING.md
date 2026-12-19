@@ -1,0 +1,86 @@
+# X12O — Zero-Budget Work Plan and Previous-Step Mapping
+
+- **Revision:** ZBR-001
+- **Date:** 2026-12-19
+- **Branch:** `zero-budget-redesign`
+- **Status:** Active execution plan
+- **Authority:** `REDESIGN_CHARTER.md` and owner full redesign authorization
+
+## 1. What happens to the previously agreed steps?
+
+The previous STEP 01–06 work is not discarded wholesale. It is classified as follows:
+
+| Previous work | Disposition | Reason / next action |
+|---|---|---|
+| STEP 01 — extract GDD requirements | Reuse as source material; re-extract against GDD-ZB-0.1 | The old requirements assumed Unity/mobile-first and the larger Baseline-1 scope. |
+| STEP 02 — repository audit and reuse matrix | Keep as historical audit; refresh for browser-first architecture | Legacy NEXUS code remains preserved but is not the X12O runtime. |
+| STEP 03 — system architecture | Supersede the Unity/C#/Nakama/Firebase proposal | Replace with TypeScript simulation, browser client, static hosting, and later optional server-authoritative rooms. |
+| STEP 04 — repository structure | Rework for TypeScript monorepo boundaries | Preserve old Flutter and Worker roots; isolate new X12O work. |
+| STEP 05 — contracts, commands, events, state/snapshot model | Reuse concepts, rewrite schemas | Determinism, commands, events, replay and state snapshots remain valuable, but their old C# assumptions are replaced. |
+| STEP 06 — workstation/tool audit | Keep as evidence; no Unity setup | The 2011 Mac cannot run the selected Unity toolchain. New work should be browser/GitHub/hosted-CI compatible. |
+
+## 2. New execution sequence
+
+### Workstream A — Design baseline
+1. **A01 — GDD v0.1:** establish product vision, MVP, rules, content boundaries, UX and release path.  
+   Status: Draft committed.
+2. **A02 — Requirements catalogue:** convert every GDD rule into a uniquely identified, testable requirement.
+3. **A03 — MVP scope and acceptance criteria:** define exact included/excluded functionality and measurable completion conditions.
+4. **A04 — Game rules specification:** formalize region capture, economy, structures, squad orders, combat, Core and victory.
+5. **A05 — Tactical ability specification:** define all four MVP abilities, targets, costs, cooldowns, counterplay and invalidation.
+6. **A06 — AI behavior specification:** define legal actions, strategic priorities, difficulty profiles and deterministic tie-breaks.
+7. **A07 — UI/UX specification:** screens, battlefield layout, controls, responsive behavior, accessibility and feedback states.
+8. **A08 — Visual identity brief:** original 2D/2.5D style, color/shape language, asset budget and production rules.
+
+### Workstream B — Technical foundation
+9. **B01 — Repository and package structure:** isolated new application without modifying legacy NEXUS roots.
+10. **B02 — Technology/toolchain lock:** Node/TypeScript/browser/CI versions pinned to versions supported by free hosted tooling; do not require local installs.
+11. **B03 — Simulation architecture:** pure deterministic TypeScript package and boundaries.
+12. **B04 — Data model and schemas:** entities, IDs, commands, events, state serialization and content definitions.
+13. **B05 — Tick and ordering rules:** fixed-step timing, phase order, command ordering, tie-breaks and overflow policy.
+14. **B06 — Replay and determinism:** stable serialization, state hashes, replay format and regression fixtures.
+15. **B07 — Test strategy:** unit, property, simulation, AI batch, browser and performance test layers.
+16. **B08 — Free-tier service risk review:** static hosting now; optional online room design later, with explicit quota and billing guardrails.
+
+### Workstream C — Implementation gates (not started)
+17. **C01 — Headless simulation foundation.**
+18. **C02 — Map, regions and capture.**
+19. **C03 — Economy and structures.**
+20. **C04 — Squads, movement and combat.**
+21. **C05 — Core, victory and match lifecycle.**
+22. **C06 — AI opponent and batch simulation.**
+23. **C07 — Browser battlefield and controls.**
+24. **C08 — Tactical abilities and feedback.**
+25. **C09 — Playable vertical slice and human playtest.**
+26. **C10 — Online room prototype, only after offline slice validates.**
+27. **C11 — Public web release and optional compliant support experiment.**
+
+## 3. Current progress snapshot
+
+| Item | Status | Evidence |
+|---|---|---|
+| Dedicated redesign branch | Complete | `zero-budget-redesign` |
+| Zero-budget redesign charter | Complete | `REDESIGN_CHARTER.md` |
+| Initial redesign decision log | Complete | `DECISION_LOG.md` |
+| GDD v0.1 | Draft committed | `GDD_ZERO_BUDGET_v0.1.md` |
+| Requirements catalogue | Not started | — |
+| Exact MVP rules | Partially defined in GDD; formal spec pending | — |
+| Technical architecture v0.1 | Not started | — |
+| Contracts and schemas | Not started | — |
+| Code / project / build | Not started by design | — |
+| Automated tests | Not started | — |
+| Playtest | Not started | — |
+
+## 4. Work discipline
+
+- Work in small, verifiable deliverables.
+- After each deliverable, report what was created, what changed, what remains, and any unresolved risk.
+- Use the labels **Approved**, **Provisional**, **Open**, **Implemented**, and **Verified** precisely.
+- A document is not implementation. A committed file is not a passing test.
+- Do not create a paid resource, enable billing, install software, publish a release, or change the old main branch without explicit owner authorization.
+- The owner has delegated design and technical decisions, so do not interrupt progress for routine design approvals. Record major decisions and their consequences.
+- Preserve the original GDD PDF and the legacy repository history.
+
+## 5. Immediate next deliverable
+
+**A02 — Requirements catalogue**, derived from GDD-ZB-0.1. Every requirement will have an ID, priority, description, acceptance criteria, dependencies, and verification method. This catalogue becomes the traceability base for the remaining design and engineering documents.
