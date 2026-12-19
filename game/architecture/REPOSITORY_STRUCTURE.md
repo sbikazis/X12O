@@ -27,11 +27,11 @@ X12O/
 │       └── content-validation.yml          # FUTURE — when content schema exists
 │
 ├── android/                                # EXISTING Flutter app — preserve
-├── ios/                                    # EXISTING Flutter app — preserve
 ├── lib/                                    # EXISTING Flutter app — preserve
 ├── test/                                   # EXISTING Flutter tests — preserve
 ├── worker/                                 # EXISTING Cloudflare Worker — preserve
-├── migrations/                             # EXISTING D1 migrations — preserve
+│   ├── migrations/                          # EXISTING D1 migrations — preserve
+│   └── wrangler.jsonc                       # EXISTING Worker configuration — preserve
 ├── pubspec.yaml                            # EXISTING — preserve
 ├── pubspec.lock                            # EXISTING — preserve
 ├── analysis_options.yaml                   # EXISTING — preserve
