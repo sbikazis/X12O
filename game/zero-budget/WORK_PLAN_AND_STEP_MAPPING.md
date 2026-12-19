@@ -37,10 +37,11 @@ The previous STEP 01–06 work is not discarded wholesale. It is classified as f
 7. **A07 — UI/UX specification:** screens, battlefield layout, controls, responsive behavior, accessibility and feedback states.  
    Status: Complete — `UI_UX_SPECIFICATION.md` committed; layout and interaction rules are provisional pending visual design and usability testing.
 8. **A08 — Visual identity brief:** original 2D/2.5D style, color/shape language, asset budget and production rules.  
-   Status: Next.
+   Status: Complete — `VISUAL_IDENTITY_BRIEF.md` committed; visual direction, four-region composition, Core/building/squad silhouettes, palette, typography, motion, $0 asset pipeline, performance, accessibility, and IP/licensing policy documented. Visual prototype and QA remain pending.
 
 ### Workstream B — Technical foundation
-9. **B01 — Repository and package structure:** isolated new application without modifying legacy NEXUS roots.
+9. **B01 — Repository and package structure:** isolated new application without modifying legacy NEXUS roots.  
+   Status: Next — begin by inspecting the current branch tree and defining the safest additive application boundary.
 10. **B02 — Technology/toolchain lock:** Node/TypeScript/browser/CI versions pinned to versions supported by free hosted tooling; do not require local installs.
 11. **B03 — Simulation architecture:** pure deterministic TypeScript package and boundaries.
 12. **B04 — Data model and schemas:** entities, IDs, commands, events, state serialization and content definitions.
@@ -92,4 +93,4 @@ The previous STEP 01–06 work is not discarded wholesale. It is classified as f
 
 ## 5. Immediate next deliverable
 
-**A08 — Visual Identity Brief**, defining the original visual language, map/unit/structure treatment, asset plan, and $0 production constraints.
+**B01 — Repository and package structure**, isolating the new browser application without modifying legacy NEXUS roots.
