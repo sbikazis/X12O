@@ -35,8 +35,9 @@ The previous STEP 01–06 work is not discarded wholesale. It is classified as f
 6. **A06 — AI behavior specification:** define legal actions, strategic priorities, decision cadence, command budgets, ability evaluation, and deterministic tie-breaks.  
    Status: Complete — `AI_BEHAVIOR_SPECIFICATION.md` committed; deterministic policy and fairness rules are provisional pending simulation and playtests.
 7. **A07 — UI/UX specification:** screens, battlefield layout, controls, responsive behavior, accessibility and feedback states.  
+   Status: Complete — `UI_UX_SPECIFICATION.md` committed; layout and interaction rules are provisional pending visual design and usability testing.
+8. **A08 — Visual identity brief:** original 2D/2.5D style, color/shape language, asset budget and production rules.  
    Status: Next.
-8. **A08 — Visual identity brief:** original 2D/2.5D style, color/shape language, asset budget and production rules.
 
 ### Workstream B — Technical foundation
 9. **B01 — Repository and package structure:** isolated new application without modifying legacy NEXUS roots.
@@ -91,4 +92,4 @@ The previous STEP 01–06 work is not discarded wholesale. It is classified as f
 
 ## 5. Immediate next deliverable
 
-**A07 — UI/UX Specification**, defining battlefield layout, information hierarchy, controls, responsive behavior, accessibility, and player feedback.
+**A08 — Visual Identity Brief**, defining the original visual language, map/unit/structure treatment, asset plan, and $0 production constraints.
