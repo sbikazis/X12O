@@ -427,7 +427,7 @@ These values are the single source for the first implementation data file:
 | Core income | 10 P + 5 M per 10 sec |
 | Capture base duration | 20 sec |
 | Capture speed per extra friendly squad | +25%, max +100% |
-| Forward region score | 5 points / min / region |
+| Forward region score | 5 points / owned forward region at timeout |
 | Build slots per region | 2 |
 | Maximum structures per side | 4 |
 | Maximum active squads per side | 8 |
