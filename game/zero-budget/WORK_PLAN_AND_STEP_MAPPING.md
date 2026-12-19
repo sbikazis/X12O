@@ -26,7 +26,8 @@ The previous STEP 01–06 work is not discarded wholesale. It is classified as f
    Status: Draft committed; verified by re-fetch.
 2. **A02 — Requirements catalogue:** convert every GDD rule into a uniquely identified, testable requirement.  
    Status: Complete — 70+ traceable requirements committed.
-3. **A03 — MVP scope and acceptance criteria:** define exact included/excluded functionality and measurable completion conditions.
+3. **A03 — MVP scope and acceptance criteria:** define exact included/excluded functionality and measurable completion conditions.  
+   Status: Complete — `MVP_SCOPE_AND_ACCEPTANCE_CRITERIA.md` committed; numeric gameplay balance remains provisional for A04–A06.
 4. **A04 — Game rules specification:** formalize region capture, economy, structures, squad orders, combat, Core and victory.
 5. **A05 — Tactical ability specification:** define all four MVP abilities, targets, costs, cooldowns, counterplay and invalidation.
 6. **A06 — AI behavior specification:** define legal actions, strategic priorities, difficulty profiles and deterministic tie-breaks.
@@ -64,8 +65,8 @@ The previous STEP 01–06 work is not discarded wholesale. It is classified as f
 | Zero-budget redesign charter | Complete | `REDESIGN_CHARTER.md` |
 | Initial redesign decision log | Complete | `DECISION_LOG.md` |
 | GDD v0.1 | Draft committed | `GDD_ZERO_BUDGET_v0.1.md` |
-| Requirements catalogue | Not started | — |
-| Exact MVP rules | Partially defined in GDD; formal spec pending | — |
+| Requirements catalogue | Complete | `REQUIREMENTS_CATALOGUE.md` — 70+ traceable requirements |
+| MVP scope and acceptance criteria | Complete (provisional baseline) | `MVP_SCOPE_AND_ACCEPTANCE_CRITERIA.md` |
 | Technical architecture v0.1 | Not started | — |
 | Contracts and schemas | Not started | — |
 | Code / project / build | Not started by design | — |
@@ -84,4 +85,4 @@ The previous STEP 01–06 work is not discarded wholesale. It is classified as f
 
 ## 5. Immediate next deliverable
 
-**A03 — MVP scope and acceptance criteria**, derived from GDD-ZB-0.1 and the requirements catalogue. It will lock the exact playable slice boundary, measurable exit criteria, and explicit exclusions before detailed technical architecture.
+**A04 — Game Rules Specification**, derived from the approved MVP boundary. It will formalize region capture, economy, construction, squad production/orders, movement, combat, Core, timeout, and simultaneous-event resolution. Numeric values will be an internally consistent first ruleset and remain provisional until simulation tests and playtests.
