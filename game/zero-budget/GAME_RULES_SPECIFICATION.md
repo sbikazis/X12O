@@ -101,7 +101,7 @@ A squad entering a neutral or enemy region begins capture automatically. The pla
 - Base capture duration: **20 seconds** of uninterrupted eligible presence.
 - Each additional friendly squad beyond the first adds **+25% capture speed**, up to a maximum of +100%.
 - Therefore 1, 2, 3, or 5+ squads capture in 20, 16, 13.34, and 10 seconds respectively (integer tick rounding applies).
-- Squad role does not alter capture speed.
+- Squad role does not alter capture speed. A functioning friendly Outpost in the region applies an additional +25% capture speed after the squad-count bonus. Multiple Outposts do not stack; the region cap is one Outpost effect.
 - Capture progress is stored as integer progress from 0 to 10,000 basis points.
 - Capture advances once per simulation second using an integer accumulator.
 
@@ -117,7 +117,7 @@ A squad entering a neutral or enemy region begins capture automatically. The pla
 ### 3.5 Ownership effects
 
 - Owning a region grants build permission in its free slots.
-- Each owned forward region grants **+5 Control Score per minute**.
+- Each owned forward region contributes **+5 Control Score at timeout**.
 - Home regions grant no control score.
 - Provision Farms and Workshops produce only for their current region owner.
 - Capturing a region transfers surviving structures to the new owner immediately; their production resumes for the new owner on the next economy phase.
@@ -345,12 +345,12 @@ A04 defines how abilities interact with the core rules; full targeting, costs, d
 
 ### 10.1 Control score
 
-Control score is accumulated per simulation minute:
+Control Score is a snapshot value calculated at timeout, not a continuously accumulated currency:
 - +5 points per owned forward region (R1 and R2).
 - +1 point per 100 Core HP remaining, rounded down.
 - +1 point per functioning owned structure, excluding the Core.
 
-At match timeout, compare in order:
+Formula: `5 × ownedForwardRegions + floor(remainingCoreHP / 100) + functioningOwnedStructures`. The UI may show the current projected score during the match.\n\nAt match timeout, compare in order:
 1. Higher total Control Score wins.
 2. If tied, higher remaining Core HP wins.
 3. If still tied, higher number of owned regions wins.
