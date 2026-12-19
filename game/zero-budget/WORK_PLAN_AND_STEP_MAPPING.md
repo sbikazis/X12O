@@ -32,8 +32,10 @@ The previous STEP 01–06 work is not discarded wholesale. It is classified as f
    Status: Complete — `GAME_RULES_SPECIFICATION.md` committed; first numeric ruleset is provisional pending simulation evidence.
 5. **A05 — Tactical ability specification:** define all four MVP abilities, targets, costs, cooldowns, counterplay and invalidation.  
    Status: Complete — `TACTICAL_ABILITY_SPECIFICATION.md` committed; all numeric values remain provisional pending simulation evidence.
-6. **A06 — AI behavior specification:** define legal actions, strategic priorities, decision cadence, command budgets, ability evaluation, and deterministic tie-breaks.
-7. **A07 — UI/UX specification:** screens, battlefield layout, controls, responsive behavior, accessibility and feedback states.
+6. **A06 — AI behavior specification:** define legal actions, strategic priorities, decision cadence, command budgets, ability evaluation, and deterministic tie-breaks.  
+   Status: Complete — `AI_BEHAVIOR_SPECIFICATION.md` committed; deterministic policy and fairness rules are provisional pending simulation and playtests.
+7. **A07 — UI/UX specification:** screens, battlefield layout, controls, responsive behavior, accessibility and feedback states.  
+   Status: Next.
 8. **A08 — Visual identity brief:** original 2D/2.5D style, color/shape language, asset budget and production rules.
 
 ### Workstream B — Technical foundation
@@ -89,4 +91,4 @@ The previous STEP 01–06 work is not discarded wholesale. It is classified as f
 
 ## 5. Immediate next deliverable
 
-**A06 — AI Behavior Specification**, defining decision cadence, strategic priorities, legal action generation, command budgets, ability evaluation, and deterministic tie-breaks.
+**A07 — UI/UX Specification**, defining battlefield layout, information hierarchy, controls, responsive behavior, accessibility, and player feedback.
