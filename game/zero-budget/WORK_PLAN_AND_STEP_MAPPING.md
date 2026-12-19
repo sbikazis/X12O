@@ -28,8 +28,10 @@ The previous STEP 01–06 work is not discarded wholesale. It is classified as f
    Status: Complete — 70+ traceable requirements committed.
 3. **A03 — MVP scope and acceptance criteria:** define exact included/excluded functionality and measurable completion conditions.  
    Status: Complete — `MVP_SCOPE_AND_ACCEPTANCE_CRITERIA.md` committed; numeric gameplay balance remains provisional for A04–A06.
-4. **A04 — Game rules specification:** formalize region capture, economy, structures, squad orders, combat, Core and victory.  \n   Status: Complete — `GAME_RULES_SPECIFICATION.md` committed; first numeric ruleset is provisional pending simulation evidence.
-5. **A05 — Tactical ability specification:** define all four MVP abilities, targets, costs, cooldowns, counterplay and invalidation.  \n   Status: Complete — `TACTICAL_ABILITY_SPECIFICATION.md` committed; all numeric values remain provisional pending simulation evidence.
+4. **A04 — Game rules specification:** formalize region capture, economy, structures, squad orders, combat, Core and victory.  
+   Status: Complete — `GAME_RULES_SPECIFICATION.md` committed; first numeric ruleset is provisional pending simulation evidence.
+5. **A05 — Tactical ability specification:** define all four MVP abilities, targets, costs, cooldowns, counterplay and invalidation.  
+   Status: Complete — `TACTICAL_ABILITY_SPECIFICATION.md` committed; all numeric values remain provisional pending simulation evidence.
 6. **A06 — AI behavior specification:** define legal actions, strategic priorities, decision cadence, command budgets, ability evaluation, and deterministic tie-breaks.
 7. **A07 — UI/UX specification:** screens, battlefield layout, controls, responsive behavior, accessibility and feedback states.
 8. **A08 — Visual identity brief:** original 2D/2.5D style, color/shape language, asset budget and production rules.
@@ -66,7 +68,8 @@ The previous STEP 01–06 work is not discarded wholesale. It is classified as f
 | Initial redesign decision log | Complete | `DECISION_LOG.md` |
 | GDD v0.1 | Draft committed | `GDD_ZERO_BUDGET_v0.1.md` |
 | Requirements catalogue | Complete | `REQUIREMENTS_CATALOGUE.md` — 70+ traceable requirements |
-| MVP scope and acceptance criteria | Complete (provisional baseline) | `MVP_SCOPE_AND_ACCEPTANCE_CRITERIA.md` |\n| Game rules specification | Complete (provisional ruleset) | `GAME_RULES_SPECIFICATION.md` |
+| MVP scope and acceptance criteria | Complete (provisional baseline) | `MVP_SCOPE_AND_ACCEPTANCE_CRITERIA.md` |
+| Game rules specification | Complete (provisional ruleset) | `GAME_RULES_SPECIFICATION.md` |
 | Tactical ability specification | Complete (provisional ruleset) | `TACTICAL_ABILITY_SPECIFICATION.md` |
 | Technical architecture v0.1 | Not started | — |
 | Contracts and schemas | Not started | — |
@@ -86,4 +89,4 @@ The previous STEP 01–06 work is not discarded wholesale. It is classified as f
 
 ## 5. Immediate next deliverable
 
-**A05 — Tactical Ability Specification**, defining Rally, Fortify, Recon, and Disrupt with exact targets, costs, cooldowns, durations, effects, counterplay, invalidation, and deterministic timing. The ability interaction boundaries in A04 are provisional until A05 is complete.
+**A06 — AI Behavior Specification**, defining decision cadence, strategic priorities, legal action generation, command budgets, ability evaluation, and deterministic tie-breaks.
