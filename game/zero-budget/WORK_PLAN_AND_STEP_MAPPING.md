@@ -23,8 +23,9 @@ The previous STEP 01–06 work is not discarded wholesale. It is classified as f
 
 ### Workstream A — Design baseline
 1. **A01 — GDD v0.1:** establish product vision, MVP, rules, content boundaries, UX and release path.  
-   Status: Draft committed.
-2. **A02 — Requirements catalogue:** convert every GDD rule into a uniquely identified, testable requirement.
+   Status: Draft committed; verified by re-fetch.
+2. **A02 — Requirements catalogue:** convert every GDD rule into a uniquely identified, testable requirement.  
+   Status: Complete — 70+ traceable requirements committed.
 3. **A03 — MVP scope and acceptance criteria:** define exact included/excluded functionality and measurable completion conditions.
 4. **A04 — Game rules specification:** formalize region capture, economy, structures, squad orders, combat, Core and victory.
 5. **A05 — Tactical ability specification:** define all four MVP abilities, targets, costs, cooldowns, counterplay and invalidation.
@@ -83,4 +84,4 @@ The previous STEP 01–06 work is not discarded wholesale. It is classified as f
 
 ## 5. Immediate next deliverable
 
-**A02 — Requirements catalogue**, derived from GDD-ZB-0.1. Every requirement will have an ID, priority, description, acceptance criteria, dependencies, and verification method. This catalogue becomes the traceability base for the remaining design and engineering documents.
+**A03 — MVP scope and acceptance criteria**, derived from GDD-ZB-0.1 and the requirements catalogue. It will lock the exact playable slice boundary, measurable exit criteria, and explicit exclusions before detailed technical architecture.
