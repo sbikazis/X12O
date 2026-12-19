@@ -29,8 +29,8 @@ The previous STEP 01–06 work is not discarded wholesale. It is classified as f
 3. **A03 — MVP scope and acceptance criteria:** define exact included/excluded functionality and measurable completion conditions.  
    Status: Complete — `MVP_SCOPE_AND_ACCEPTANCE_CRITERIA.md` committed; numeric gameplay balance remains provisional for A04–A06.
 4. **A04 — Game rules specification:** formalize region capture, economy, structures, squad orders, combat, Core and victory.  \n   Status: Complete — `GAME_RULES_SPECIFICATION.md` committed; first numeric ruleset is provisional pending simulation evidence.
-5. **A05 — Tactical ability specification:** define all four MVP abilities, targets, costs, cooldowns, counterplay and invalidation.
-6. **A06 — AI behavior specification:** define legal actions, strategic priorities, difficulty profiles and deterministic tie-breaks.
+5. **A05 — Tactical ability specification:** define all four MVP abilities, targets, costs, cooldowns, counterplay and invalidation.  \n   Status: Complete — `TACTICAL_ABILITY_SPECIFICATION.md` committed; all numeric values remain provisional pending simulation evidence.
+6. **A06 — AI behavior specification:** define legal actions, strategic priorities, decision cadence, command budgets, ability evaluation, and deterministic tie-breaks.
 7. **A07 — UI/UX specification:** screens, battlefield layout, controls, responsive behavior, accessibility and feedback states.
 8. **A08 — Visual identity brief:** original 2D/2.5D style, color/shape language, asset budget and production rules.
 
@@ -67,6 +67,7 @@ The previous STEP 01–06 work is not discarded wholesale. It is classified as f
 | GDD v0.1 | Draft committed | `GDD_ZERO_BUDGET_v0.1.md` |
 | Requirements catalogue | Complete | `REQUIREMENTS_CATALOGUE.md` — 70+ traceable requirements |
 | MVP scope and acceptance criteria | Complete (provisional baseline) | `MVP_SCOPE_AND_ACCEPTANCE_CRITERIA.md` |\n| Game rules specification | Complete (provisional ruleset) | `GAME_RULES_SPECIFICATION.md` |
+| Tactical ability specification | Complete (provisional ruleset) | `TACTICAL_ABILITY_SPECIFICATION.md` |
 | Technical architecture v0.1 | Not started | — |
 | Contracts and schemas | Not started | — |
 | Code / project / build | Not started by design | — |
